@@ -70,10 +70,36 @@ export async function POST(req: Request) {
       }
 
       if (biz.stripe_subscription_id) {
-        return NextResponse.json(
-          { error: 'You already have an active Premium subscription. Cancel it first if you need to change plans.' },
-          { status: 400 }
-        );
+        let stillActive = false;
+        try {
+          const sub = await stripe.subscriptions.retrieve(biz.stripe_subscription_id);
+          stillActive =
+            sub.status === 'active' ||
+            sub.status === 'trialing' ||
+            sub.status === 'past_due' ||
+            sub.status === 'unpaid';
+        } catch {
+          stillActive = false;
+        }
+
+        if (stillActive) {
+          return NextResponse.json(
+            {
+              error:
+                'You already have an active Premium subscription. Cancel it first if you need to change plans.',
+            },
+            { status: 400 }
+          );
+        }
+
+        // Stale ID after admin downgrade / canceled sub — clear so upgrade can proceed
+        await supabaseAdmin
+          .from('businesses')
+          .update({
+            stripe_subscription_id: null,
+            cancel_at_period_end: false,
+          })
+          .eq('id', businessId);
       }
 
       // Trial starts on admin approval (not at checkout). If still in trial, sync remaining days to Stripe for auto-charge.

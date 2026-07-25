@@ -216,6 +216,7 @@ function BusinessDashboardContent() {
     plan_expires_at: string | null;
     payment_failed_at: string | null;
     payment_fail_count: number;
+    cancel_at_period_end: boolean;
     logo_url?: string | null;
     lat?: number | null;
     lon?: number | null;
@@ -297,6 +298,7 @@ function BusinessDashboardContent() {
   const [bannerToRemoveId, setBannerToRemoveId] = useState<string | null>(null);
   const [removingBannerId, setRemovingBannerId] = useState<string | null>(null);
   const [cancellingTrial, setCancellingTrial] = useState(false);
+  const [cancellingPlan, setCancellingPlan] = useState(false);
   const [notificationToDelete, setNotificationToDelete] = useState<NotificationHistoryItem | null>(null);
   const [deletingNotificationId, setDeletingNotificationId] = useState<string | null>(null);
   const [insightsOpen, setInsightsOpen] = useState(false);
@@ -375,12 +377,12 @@ function BusinessDashboardContent() {
           const primary = await supabase
             .from('businesses')
             .select(
-              'id, business_name, slug, moderation_status, lifecycle_status, is_archived, plan, plan_selected_at, trial_end, plan_expires_at, payment_failed_at, payment_fail_count, logo_url, lat, lon, profile_template, theme, accent_color, slug_primary_color, slug_secondary_color, slug_use_gradient, slug_retail_search_accent_color, slug_view_detail_button_color, slug_sidebar_menu_button_color, slug_contact_action_color'
+              'id, business_name, slug, moderation_status, lifecycle_status, is_archived, plan, plan_selected_at, trial_end, plan_expires_at, payment_failed_at, payment_fail_count, cancel_at_period_end, logo_url, lat, lon, profile_template, theme, accent_color, slug_primary_color, slug_secondary_color, slug_use_gradient, slug_retail_search_accent_color, slug_view_detail_button_color, slug_sidebar_menu_button_color, slug_contact_action_color'
             )
             .eq('owner_id', userId)
             .maybeSingle();
 
-          if (primary.error && /payment_failed_at|payment_fail_count/i.test(primary.error.message || '')) {
+          if (primary.error && /payment_failed_at|payment_fail_count|cancel_at_period_end/i.test(primary.error.message || '')) {
             const fallback = await supabase
               .from('businesses')
               .select(
@@ -417,6 +419,7 @@ function BusinessDashboardContent() {
             payment_failed_at: data.payment_failed_at ? String(data.payment_failed_at) : null,
             payment_fail_count:
               typeof data.payment_fail_count === 'number' ? data.payment_fail_count : 0,
+            cancel_at_period_end: !!data.cancel_at_period_end,
             logo_url: (data.logo_url as string | null) ?? null,
             lat: typeof data.lat === 'number' ? data.lat : null,
             lon: typeof data.lon === 'number' ? data.lon : null,
@@ -472,6 +475,7 @@ function BusinessDashboardContent() {
                           trial_end: null,
                           payment_failed_at: null,
                           payment_fail_count: 0,
+                          cancel_at_period_end: false,
                           plan_selected_at: prev.plan_selected_at || new Date().toISOString(),
                         }
                       : prev
@@ -1176,6 +1180,9 @@ function BusinessDashboardContent() {
     business.plan === 'premium' &&
     !!business.trial_end &&
     new Date(business.trial_end).getTime() > Date.now();
+  const isPaidPremium =
+    !!business && business.plan === 'premium' && !isOnPremiumTrial;
+  const isPremiumCancelScheduled = isPaidPremium && !!business.cancel_at_period_end;
   const hasPaymentFailed = !!business?.payment_failed_at && business.plan === 'premium';
   const paymentFailCount = business?.payment_fail_count ?? 0;
   const paymentAttemptsLeft = Math.max(0, 3 - paymentFailCount);
@@ -1184,6 +1191,13 @@ function BusinessDashboardContent() {
     : 0;
   const trialEndsOnLabel = business?.trial_end
     ? new Date(business.trial_end).toLocaleDateString(undefined, {
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
+      })
+    : '';
+  const planExpiresOnLabel = business?.plan_expires_at
+    ? new Date(business.plan_expires_at).toLocaleDateString(undefined, {
         month: 'short',
         day: 'numeric',
         year: 'numeric',
@@ -1221,6 +1235,7 @@ function BusinessDashboardContent() {
               trial_end: null,
               payment_failed_at: null,
               payment_fail_count: 0,
+              cancel_at_period_end: false,
               plan_selected_at: new Date().toISOString(),
             }
           : prev
@@ -1237,6 +1252,62 @@ function BusinessDashboardContent() {
       toast.error(message);
     } finally {
       setCancellingTrial(false);
+    }
+  };
+
+  const handleCancelPremiumPlan = async () => {
+    if (!business?.id || cancellingPlan || isPremiumCancelScheduled) return;
+    const ok = window.confirm(
+      planExpiresOnLabel
+        ? `${t(
+            effectiveLang,
+            'Cancel Premium? You keep Premium until'
+          )} ${planExpiresOnLabel}. ${t(
+            effectiveLang,
+            'No refund for the current period. You will not be charged again.'
+          )}`
+        : t(
+            effectiveLang,
+            'Cancel Premium? You keep Premium until the end of your paid year. No refund for the current period. You will not be charged again.'
+          )
+    );
+    if (!ok) return;
+    try {
+      setCancellingPlan(true);
+      const { data: session } = await supabase.auth.getSession();
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (session?.session?.access_token) {
+        headers.Authorization = `Bearer ${session.session.access_token}`;
+      }
+      const res = await fetch('/api/stripe/cancel-premium-plan', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ businessId: business.id }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data?.error || t(effectiveLang, 'Failed to cancel plan'));
+      setBusiness((prev) =>
+        prev
+          ? {
+              ...prev,
+              cancel_at_period_end: true,
+              plan_expires_at: data.plan_expires_at
+                ? String(data.plan_expires_at)
+                : prev.plan_expires_at,
+            }
+          : prev
+      );
+      toast.success(
+        t(
+          effectiveLang,
+          'Premium cancel scheduled. You keep access until the end of your paid period. No refund.'
+        )
+      );
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : t(effectiveLang, 'Failed to cancel plan');
+      toast.error(message);
+    } finally {
+      setCancellingPlan(false);
     }
   };
 
@@ -1438,6 +1509,58 @@ function BusinessDashboardContent() {
                     ? t(effectiveLang, 'Canceling...')
                     : t(effectiveLang, 'Cancel trial')}
                 </button>
+              </div>
+            </div>
+          )}
+
+          {isPaidPremium && !isPremiumCancelScheduled && (
+            <div className="mx-4 mb-4 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3.5 sm:mx-6 dark:border-gray-700 dark:bg-gray-800/60">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+                <div className="min-w-0">
+                  <p className="text-sm font-medium text-slate-800 dark:text-slate-100">
+                    {t(effectiveLang, 'Premium plan')}
+                    {planExpiresOnLabel
+                      ? ` · ${t(effectiveLang, 'Renews')} ${planExpiresOnLabel}`
+                      : ''}
+                  </p>
+                  <p className="mt-1 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+                    {t(
+                      effectiveLang,
+                      'Cancel anytime. You keep Premium until the end of your paid year. No refund.'
+                    )}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleCancelPremiumPlan}
+                  disabled={cancellingPlan}
+                  className="inline-flex shrink-0 items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-800 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-60 dark:border-gray-600 dark:bg-gray-900/50 dark:text-gray-100 dark:hover:bg-gray-900/80"
+                >
+                  {cancellingPlan
+                    ? t(effectiveLang, 'Canceling...')
+                    : t(effectiveLang, 'Cancel plan')}
+                </button>
+              </div>
+            </div>
+          )}
+
+          {isPremiumCancelScheduled && (
+            <div className="mx-4 mb-4 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3.5 sm:mx-6 dark:border-gray-700 dark:bg-gray-800/60">
+              <div className="min-w-0">
+                <p className="text-sm font-medium text-slate-800 dark:text-slate-100">
+                  {t(effectiveLang, 'Premium cancel scheduled')}
+                </p>
+                <p className="mt-1 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+                  {planExpiresOnLabel
+                    ? `${t(effectiveLang, 'You keep Premium until')} ${planExpiresOnLabel}. ${t(
+                        effectiveLang,
+                        'No refund. You will not be charged again.'
+                      )}`
+                    : t(
+                        effectiveLang,
+                        'You keep Premium until the end of your paid period. No refund. You will not be charged again.'
+                      )}
+                </p>
               </div>
             </div>
           )}

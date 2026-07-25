@@ -242,22 +242,33 @@ export default function AdminApprovalsPage() {
     fetchBusinesses();
   }
 
-  // ✅ Apply plan using your SQL function (created in Supabase)
+  // ✅ Apply plan via admin API (cancels Stripe + clears billing when leaving Premium)
   async function applyPlan(businessId: string, plan: PlanName, years: number) {
-    const { error } = await supabase.rpc('apply_business_plan', {
-      p_business_id: businessId,
-      p_plan: plan,
-      p_years: years,
-    });
-
-    if (error) {
-      console.error('Apply plan failed:', error);
-      toast.error(`Apply plan failed: ${error.message}`);
+    try {
+      const res = await fetch(`/api/admin/businesses/${encodeURIComponent(businessId)}/plan`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ plan, years }),
+      });
+      const payload = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const msg = payload?.error || `Apply plan failed (${res.status})`;
+        console.error('Apply plan failed:', msg);
+        toast.error(msg);
+        return false;
+      }
+      toast.success(
+        plan === 'free' || payload?.stripeCanceled
+          ? 'Plan applied. Stripe subscription canceled (if any). Business can upgrade again.'
+          : 'Plan applied'
+      );
+      return true;
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Apply plan failed';
+      console.error('Apply plan failed:', err);
+      toast.error(msg);
       return false;
     }
-
-    toast.success('Plan applied');
-    return true;
   }
 
   const filteredBusinesses = useMemo(() => {
@@ -489,17 +500,20 @@ function BusinessCard({
   };
 
   const confirmAndApplyPlan = () => {
-    const message = `Apply plan "${selectedPlan}" for ${planYears} year(s) to:\n\n${biz.business_name}\n\nThis will update plan limits & expiration. Continue?`;
+    const leavingPremiumHint =
+      String(biz.plan || '').toLowerCase() === 'premium' && selectedPlan !== 'premium'
+        ? '\n\nThis cancels any Stripe subscription (no refund). The business will show as the new plan everywhere and can upgrade themselves later.'
+        : '';
+    const message = `Apply plan "${selectedPlan}" for ${planYears} year(s) to:\n\n${biz.business_name}${leavingPremiumHint}\n\nThis will update plan limits & expiration. Continue?`;
     showConfirm({
       title: 'Apply plan?',
       message,
       confirmLabel: 'Apply',
-      variant: 'default',
+      variant: selectedPlan === 'free' ? 'danger' : 'default',
       onConfirm: async () => {
         setPlanLoading(true);
-        const appliedOk = await applyPlan(selectedPlan, planYears);
+        await applyPlan(selectedPlan, planYears);
         setPlanLoading(false);
-        if (appliedOk) toast.success('Plan applied');
       },
     });
   };

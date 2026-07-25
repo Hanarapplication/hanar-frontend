@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import Stripe from "stripe";
 import { createClient } from "@supabase/supabase-js";
-import { expireAllEndedPremiumTrials } from "@/lib/businessPlanStripe";
+import { expireAllEndedPremiumTrials, expireCanceledPremiumPlans } from "@/lib/businessPlanStripe";
 import { retryFailedPremiumPayments } from "@/lib/businessPlanPaymentRetries";
 
 export async function GET(request: Request) {
@@ -30,6 +30,7 @@ export async function GET(request: Request) {
   });
 
   const trialExpiry = await expireAllEndedPremiumTrials(supabase);
+  const canceledExpiry = await expireCanceledPremiumPlans(supabase);
 
   let paymentRetries: { attempted: number; paid: number; errors: string[] } = {
     attempted: 0,
@@ -49,6 +50,8 @@ export async function GET(request: Request) {
         error: "Cron job failed",
         trialsExpired: trialExpiry.expired,
         trialErrors: trialExpiry.errors,
+        canceledExpired: canceledExpiry.expired,
+        canceledErrors: canceledExpiry.errors,
         paymentRetries,
       },
       { status: 500 }
@@ -59,6 +62,8 @@ export async function GET(request: Request) {
     ok: true,
     trialsExpired: trialExpiry.expired,
     trialErrors: trialExpiry.errors,
+    canceledExpired: canceledExpiry.expired,
+    canceledErrors: canceledExpiry.errors,
     paymentRetries,
   });
 }

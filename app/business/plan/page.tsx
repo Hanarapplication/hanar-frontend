@@ -57,6 +57,7 @@ function BusinessPlanContent() {
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState<Plan | null>(null);
+  const [cancellingPlan, setCancellingPlan] = useState(false);
   const [plans, setPlans] = useState<BusinessPlan[]>([]);
 
   const [biz, setBiz] = useState<{
@@ -65,6 +66,8 @@ function BusinessPlanContent() {
     plan_selected_at: string | null;
     trial_end: string | null;
     trial_start: string | null;
+    plan_expires_at: string | null;
+    cancel_at_period_end: boolean;
   } | null>(null);
 
   const redirectTimerRef = useRef<number | null>(null);
@@ -104,7 +107,7 @@ function BusinessPlanContent() {
         // Fetch current business
         const { data, error } = await supabase
           .from('businesses')
-          .select('id, plan, plan_selected_at, trial_end, trial_start')
+          .select('id, plan, plan_selected_at, trial_end, trial_start, plan_expires_at, cancel_at_period_end')
           .eq('owner_id', userId)
           .maybeSingle();
 
@@ -120,6 +123,7 @@ function BusinessPlanContent() {
         const selectedAt = data.plan_selected_at ? String(data.plan_selected_at) : null;
         const trialEnd = data.trial_end ? String(data.trial_end) : null;
         const trialStart = data.trial_start ? String(data.trial_start) : null;
+        const planExpiresAt = data.plan_expires_at ? String(data.plan_expires_at) : null;
 
         if (isMounted) {
           setPlans(filterPublicSelectableBusinessPlans((plansData as BusinessPlan[]) || []));
@@ -129,6 +133,8 @@ function BusinessPlanContent() {
             plan_selected_at: selectedAt,
             trial_end: trialEnd,
             trial_start: trialStart,
+            plan_expires_at: planExpiresAt,
+            cancel_at_period_end: !!data.cancel_at_period_end,
           });
         }
       } catch (err: any) {
@@ -152,6 +158,66 @@ function BusinessPlanContent() {
 
   const showDowngradeToast = () => {
     toast(t(effectiveLang, 'Downgrading will remove features. Contact us to downgrade.'));
+  };
+
+  const handleCancelPremiumPlan = async () => {
+    if (!biz?.id || cancellingPlan || biz.cancel_at_period_end) return;
+    const expiresLabel = biz.plan_expires_at
+      ? new Date(biz.plan_expires_at).toLocaleDateString(undefined, {
+          month: 'short',
+          day: 'numeric',
+          year: 'numeric',
+        })
+      : '';
+    const ok = window.confirm(
+      expiresLabel
+        ? `${t(effectiveLang, 'Cancel Premium? You keep Premium until')} ${expiresLabel}. ${t(
+            effectiveLang,
+            'No refund for the current period. You will not be charged again.'
+          )}`
+        : t(
+            effectiveLang,
+            'Cancel Premium? You keep Premium until the end of your paid year. No refund for the current period. You will not be charged again.'
+          )
+    );
+    if (!ok) return;
+    try {
+      setCancellingPlan(true);
+      const { data: session } = await supabase.auth.getSession();
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (session?.session?.access_token) {
+        headers.Authorization = `Bearer ${session.session.access_token}`;
+      }
+      const res = await fetch('/api/stripe/cancel-premium-plan', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ businessId: biz.id }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data?.error || t(effectiveLang, 'Failed to cancel plan'));
+      setBiz((prev) =>
+        prev
+          ? {
+              ...prev,
+              cancel_at_period_end: true,
+              plan_expires_at: data.plan_expires_at
+                ? String(data.plan_expires_at)
+                : prev.plan_expires_at,
+            }
+          : prev
+      );
+      toast.success(
+        t(
+          effectiveLang,
+          'Premium cancel scheduled. You keep access until the end of your paid period. No refund.'
+        )
+      );
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : t(effectiveLang, 'Failed to cancel plan');
+      toast.error(message);
+    } finally {
+      setCancellingPlan(false);
+    }
   };
 
   const choosePlan = async (plan: Plan) => {
@@ -228,11 +294,20 @@ function BusinessPlanContent() {
     currentPlan === 'premium' &&
     !!biz?.trial_end &&
     new Date(biz.trial_end).getTime() > Date.now();
+  const isPaidPremium = currentPlan === 'premium' && !isOnPremiumTrial;
+  const isPremiumCancelScheduled = isPaidPremium && !!biz?.cancel_at_period_end;
   const eligibleForPremiumTrial = !biz?.trial_start;
   const MS_PER_DAY = 24 * 60 * 60 * 1000;
   const daysRemaining = biz?.trial_end
     ? Math.max(0, Math.ceil((new Date(biz.trial_end).getTime() - Date.now()) / MS_PER_DAY))
     : 0;
+  const planExpiresOnLabel = biz?.plan_expires_at
+    ? new Date(biz.plan_expires_at).toLocaleDateString(undefined, {
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
+      })
+    : '';
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-50 via-rose-50/30 to-indigo-50/50 px-3 py-6 sm:px-4 sm:py-8 lg:px-8">
@@ -246,10 +321,30 @@ function BusinessPlanContent() {
                 ? t(effectiveLang, 'Please confirm a plan to continue. (Free is available.)')
                 : isOnPremiumTrial
                 ? `${t(effectiveLang, 'You are on Premium Free Trial')} — ${daysRemaining} ${t(effectiveLang, 'days remaining')}. ${t(effectiveLang, 'You will be charged automatically after the trial unless you cancel.')}`
+                : isPremiumCancelScheduled
+                ? `${t(effectiveLang, 'Premium cancel scheduled')}${
+                    planExpiresOnLabel
+                      ? ` — ${t(effectiveLang, 'You keep Premium until')} ${planExpiresOnLabel}.`
+                      : ''
+                  } ${t(effectiveLang, 'No refund. You will not be charged again.')}`
                 : currentPlan === 'free'
                 ? t(effectiveLang, 'You are on Free. Upgrade anytime for more features.')
                 : `${t(effectiveLang, 'You are on')} ${String(currentPlan).toUpperCase()}. ${t(effectiveLang, 'You can upgrade anytime.')}`}
             </p>
+            {isPaidPremium && !isPremiumCancelScheduled && (
+              <div className="mt-4 flex justify-center">
+                <button
+                  type="button"
+                  onClick={() => void handleCancelPremiumPlan()}
+                  disabled={cancellingPlan}
+                  className="rounded-lg border border-white/40 bg-white/10 px-4 py-2 text-sm font-medium text-white transition hover:bg-white/20 disabled:opacity-60"
+                >
+                  {cancellingPlan
+                    ? t(effectiveLang, 'Canceling...')
+                    : t(effectiveLang, 'Cancel plan')}
+                </button>
+              </div>
+            )}
             {(!hasSelected || currentPlan === 'free' || currentPlan === 'starter' || currentPlan === 'growth') &&
               !isOnPremiumTrial &&
               eligibleForPremiumTrial && (
@@ -356,7 +451,10 @@ function BusinessPlanContent() {
         </div>
 
         <p className="mt-4 sm:mt-6 text-center text-xs sm:text-sm text-gray-500 px-4">
-          {t(effectiveLang, 'You can upgrade your plan anytime from this page. Downgrades require contacting support.')}
+          {t(
+            effectiveLang,
+            'You can upgrade anytime. Cancel Premium anytime — you keep access until the paid year ends (no refund).'
+          )}
         </p>
       </div>
     </div>

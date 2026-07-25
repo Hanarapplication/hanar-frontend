@@ -58,6 +58,7 @@ export type Database = {
           stripe_subscription_id: string | null;
           payment_failed_at: string | null;
           payment_fail_count: number;
+          cancel_at_period_end: boolean;
           is_archived: boolean;
           moderation_status: string | null;
           profile_theme: string;

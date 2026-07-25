@@ -1,12 +1,76 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import type Stripe from 'stripe';
 
 export const PREMIUM_TRIAL_DAYS = 30;
+
+/** Cancel a Stripe subscription if present; ignore already-canceled / missing. */
+export async function cancelStripeSubscriptionQuietly(
+  stripe: Stripe | null | undefined,
+  subscriptionId: string | null | undefined
+): Promise<{ error: string | null }> {
+  if (!stripe || !subscriptionId) return { error: null };
+  try {
+    await stripe.subscriptions.cancel(subscriptionId);
+    return { error: null };
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    if (/no such subscription|already been canceled|resource_missing/i.test(msg)) {
+      return { error: null };
+    }
+    console.error('[stripe] cancel subscription failed:', err);
+    return { error: msg };
+  }
+}
+
+/** Clear Stripe / payment / cancel flags after leaving paid Premium. Keeps trial_start. */
+export async function clearBusinessStripeBillingState(
+  supabaseAdmin: SupabaseClient,
+  businessId: string,
+  extra?: Record<string, unknown>
+): Promise<{ error: string | null }> {
+  const { error: upErr } = await supabaseAdmin
+    .from('businesses')
+    .update({
+      stripe_subscription_id: null,
+      payment_failed_at: null,
+      payment_fail_count: 0,
+      cancel_at_period_end: false,
+      ...extra,
+    })
+    .eq('id', businessId);
+
+  if (!upErr) return { error: null };
+
+  const { error: retryErr } = await supabaseAdmin
+    .from('businesses')
+    .update({
+      stripe_subscription_id: null,
+      ...extra,
+    })
+    .eq('id', businessId);
+
+  return { error: retryErr?.message || upErr.message || 'Failed to clear billing state' };
+}
 
 /** Downgrade a business to free after trial cancel, expiry, or subscription end. Keeps trial_start so they cannot re-trial. */
 export async function downgradeBusinessToFree(
   supabaseAdmin: SupabaseClient,
-  businessId: string
+  businessId: string,
+  options?: { stripe?: Stripe | null; cancelStripe?: boolean }
 ): Promise<{ error: string | null }> {
+  if (options?.cancelStripe && options.stripe) {
+    const { data: biz } = await supabaseAdmin
+      .from('businesses')
+      .select('stripe_subscription_id')
+      .eq('id', businessId)
+      .maybeSingle();
+    const cancelErr = await cancelStripeSubscriptionQuietly(
+      options.stripe,
+      biz?.stripe_subscription_id
+    );
+    if (cancelErr.error) return cancelErr;
+  }
+
   const { error: rpcErr } = await supabaseAdmin.rpc('apply_business_plan', {
     p_business_id: businessId,
     p_plan: 'free',
@@ -17,38 +81,14 @@ export async function downgradeBusinessToFree(
   }
 
   const nowIso = new Date().toISOString();
-  const { error: upErr } = await supabaseAdmin
-    .from('businesses')
-    .update({
-      plan: 'free',
-      plan_selected_at: nowIso,
-      trial_end: null,
-      stripe_subscription_id: null,
-      plan_expires_at: null,
-      payment_failed_at: null,
-      payment_fail_count: 0,
-      lifecycle_status: 'active',
-    })
-    .eq('id', businessId);
-
-  if (upErr) {
-    // Retry without newer payment columns if not migrated yet
-    const { error: retryErr } = await supabaseAdmin
-      .from('businesses')
-      .update({
-        plan: 'free',
-        plan_selected_at: nowIso,
-        trial_end: null,
-        stripe_subscription_id: null,
-        plan_expires_at: null,
-        lifecycle_status: 'active',
-      })
-      .eq('id', businessId);
-    if (retryErr) {
-      return { error: retryErr.message || upErr.message || 'Failed to update business after downgrade' };
-    }
-  }
-  return { error: null };
+  const cleared = await clearBusinessStripeBillingState(supabaseAdmin, businessId, {
+    plan: 'free',
+    plan_selected_at: nowIso,
+    trial_end: null,
+    plan_expires_at: null,
+    lifecycle_status: 'active',
+  });
+  return cleared;
 }
 
 /**
@@ -105,6 +145,36 @@ export async function expireAllEndedPremiumTrials(
     const result = await expirePremiumTrialIfNeeded(supabaseAdmin, row.id);
     if (result.error) errors.push(`${row.id}: ${result.error}`);
     else if (result.expired) expired += 1;
+  }
+  return { expired, errors };
+}
+
+/**
+ * Downgrade Premium businesses whose cancel-at-period-end date has passed
+ * (safety net if Stripe subscription.deleted webhook was missed).
+ */
+export async function expireCanceledPremiumPlans(
+  supabaseAdmin: SupabaseClient
+): Promise<{ expired: number; errors: string[] }> {
+  const nowIso = new Date().toISOString();
+  const { data: rows, error } = await supabaseAdmin
+    .from('businesses')
+    .select('id')
+    .eq('plan', 'premium')
+    .eq('cancel_at_period_end', true)
+    .not('plan_expires_at', 'is', null)
+    .lt('plan_expires_at', nowIso);
+
+  if (error) {
+    return { expired: 0, errors: [error.message] };
+  }
+
+  let expired = 0;
+  const errors: string[] = [];
+  for (const row of rows || []) {
+    const { error: downErr } = await downgradeBusinessToFree(supabaseAdmin, row.id);
+    if (downErr) errors.push(`${row.id}: ${downErr}`);
+    else expired += 1;
   }
   return { expired, errors };
 }

@@ -284,6 +284,7 @@ export async function POST(req: Request) {
             const planExpiresAt = periodEndFromSubscription(sub);
             await clearPaymentFailureState(supabaseAdmin, biz.id, {
               trial_end: null,
+              cancel_at_period_end: !!sub.cancel_at_period_end,
               ...(planExpiresAt ? { plan_expires_at: planExpiresAt } : {}),
             });
           } catch (err) {
@@ -316,6 +317,26 @@ export async function POST(req: Request) {
             console.log('[stripe-webhook] downgraded to free after', result.failCount, 'failed payments:', biz.id);
           }
         }
+      }
+    }
+
+    // Sync cancel-at-period-end from Stripe (dashboard or API)
+    if (event.type === 'customer.subscription.updated') {
+      const sub = event.data.object as Stripe.Subscription;
+      const { data: biz } = await supabaseAdmin
+        .from('businesses')
+        .select('id')
+        .eq('stripe_subscription_id', sub.id)
+        .maybeSingle();
+      if (biz?.id) {
+        const planExpiresAt = periodEndFromSubscription(sub);
+        await supabaseAdmin
+          .from('businesses')
+          .update({
+            cancel_at_period_end: !!sub.cancel_at_period_end,
+            ...(planExpiresAt ? { plan_expires_at: planExpiresAt } : {}),
+          })
+          .eq('id', biz.id);
       }
     }
 
