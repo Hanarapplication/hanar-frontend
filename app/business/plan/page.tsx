@@ -11,6 +11,7 @@ import { openExternalBrowser } from '@/utils/openExternalBrowser';
 import { useLanguage } from '@/context/LanguageContext';
 import { t } from '@/utils/translations';
 import { filterPublicSelectableBusinessPlans } from '@/lib/businessPlanVisibility';
+import ConfirmModal from '@/components/ConfirmModal';
 
 type Plan = 'free' | 'starter' | 'growth' | 'premium';
 
@@ -58,6 +59,7 @@ function BusinessPlanContent() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState<Plan | null>(null);
   const [cancellingPlan, setCancellingPlan] = useState(false);
+  const [cancelConfirmOpen, setCancelConfirmOpen] = useState(false);
   const [plans, setPlans] = useState<BusinessPlan[]>([]);
 
   const [biz, setBiz] = useState<{
@@ -162,25 +164,6 @@ function BusinessPlanContent() {
 
   const handleCancelPremiumPlan = async () => {
     if (!biz?.id || cancellingPlan || biz.cancel_at_period_end) return;
-    const expiresLabel = biz.plan_expires_at
-      ? new Date(biz.plan_expires_at).toLocaleDateString(undefined, {
-          month: 'short',
-          day: 'numeric',
-          year: 'numeric',
-        })
-      : '';
-    const ok = window.confirm(
-      expiresLabel
-        ? `${t(effectiveLang, 'Cancel Premium? You keep Premium until')} ${expiresLabel}. ${t(
-            effectiveLang,
-            'No refund for the current period. You will not be charged again.'
-          )}`
-        : t(
-            effectiveLang,
-            'Cancel Premium? You keep Premium until the end of your paid year. No refund for the current period. You will not be charged again.'
-          )
-    );
-    if (!ok) return;
     try {
       setCancellingPlan(true);
       const { data: session } = await supabase.auth.getSession();
@@ -335,7 +318,7 @@ function BusinessPlanContent() {
               <div className="mt-4 flex justify-center">
                 <button
                   type="button"
-                  onClick={() => void handleCancelPremiumPlan()}
+                  onClick={() => setCancelConfirmOpen(true)}
                   disabled={cancellingPlan}
                   className="rounded-lg border border-white/40 bg-white/10 px-4 py-2 text-sm font-medium text-white transition hover:bg-white/20 disabled:opacity-60"
                 >
@@ -457,6 +440,30 @@ function BusinessPlanContent() {
           )}
         </p>
       </div>
+
+      <ConfirmModal
+        open={cancelConfirmOpen}
+        onClose={() => setCancelConfirmOpen(false)}
+        brand="Hanar"
+        title={t(effectiveLang, 'Cancel Premium?')}
+        message={
+          planExpiresOnLabel
+            ? `${t(effectiveLang, 'You keep Premium until')} ${planExpiresOnLabel}. ${t(
+                effectiveLang,
+                'No refund for the current period. You will not be charged again.'
+              )}`
+            : t(
+                effectiveLang,
+                'You keep Premium until the end of your paid year. No refund for the current period. You will not be charged again.'
+              )
+        }
+        confirmLabel={t(effectiveLang, 'Cancel plan')}
+        cancelLabel={t(effectiveLang, 'Keep Premium')}
+        variant="danger"
+        onConfirm={() => {
+          void handleCancelPremiumPlan();
+        }}
+      />
     </div>
   );
 }

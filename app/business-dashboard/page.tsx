@@ -21,6 +21,7 @@ import DashboardFavoritesSection from '@/components/DashboardFavoritesSection';
 import { isAppIOS, withAppParam } from '@/utils/isAppIOS';
 import { useLanguage } from '@/context/LanguageContext';
 import { t } from '@/utils/translations';
+import ConfirmModal from '@/components/ConfirmModal';
 
 type BusinessStatus = 'pending' | 'approved' | 'rejected' | 'hold' | 'archived';
 type ModerationStatus = 'on_hold' | 'active' | 'rejected';
@@ -299,6 +300,7 @@ function BusinessDashboardContent() {
   const [removingBannerId, setRemovingBannerId] = useState<string | null>(null);
   const [cancellingTrial, setCancellingTrial] = useState(false);
   const [cancellingPlan, setCancellingPlan] = useState(false);
+  const [cancelConfirm, setCancelConfirm] = useState<null | 'trial' | 'plan'>(null);
   const [notificationToDelete, setNotificationToDelete] = useState<NotificationHistoryItem | null>(null);
   const [deletingNotificationId, setDeletingNotificationId] = useState<string | null>(null);
   const [insightsOpen, setInsightsOpen] = useState(false);
@@ -1206,13 +1208,6 @@ function BusinessDashboardContent() {
 
   const handleCancelPremiumTrial = async () => {
     if (!business?.id || cancellingTrial) return;
-    const ok = window.confirm(
-      t(
-        effectiveLang,
-        'Cancel your Premium free trial? You will not be charged, and your business will move to the Free plan.'
-      )
-    );
-    if (!ok) return;
     try {
       setCancellingTrial(true);
       const { data: session } = await supabase.auth.getSession();
@@ -1257,21 +1252,6 @@ function BusinessDashboardContent() {
 
   const handleCancelPremiumPlan = async () => {
     if (!business?.id || cancellingPlan || isPremiumCancelScheduled) return;
-    const ok = window.confirm(
-      planExpiresOnLabel
-        ? `${t(
-            effectiveLang,
-            'Cancel Premium? You keep Premium until'
-          )} ${planExpiresOnLabel}. ${t(
-            effectiveLang,
-            'No refund for the current period. You will not be charged again.'
-          )}`
-        : t(
-            effectiveLang,
-            'Cancel Premium? You keep Premium until the end of your paid year. No refund for the current period. You will not be charged again.'
-          )
-    );
-    if (!ok) return;
     try {
       setCancellingPlan(true);
       const { data: session } = await supabase.auth.getSession();
@@ -1501,7 +1481,7 @@ function BusinessDashboardContent() {
                 </div>
                 <button
                   type="button"
-                  onClick={handleCancelPremiumTrial}
+                  onClick={() => setCancelConfirm('trial')}
                   disabled={cancellingTrial}
                   className="inline-flex shrink-0 items-center justify-center rounded-lg border border-amber-300 bg-white px-4 py-2 text-sm font-medium text-amber-900 transition hover:bg-amber-100 disabled:cursor-not-allowed disabled:opacity-60 dark:border-amber-700 dark:bg-amber-900/50 dark:text-amber-50 dark:hover:bg-amber-900/80"
                 >
@@ -1532,7 +1512,7 @@ function BusinessDashboardContent() {
                 </div>
                 <button
                   type="button"
-                  onClick={handleCancelPremiumPlan}
+                  onClick={() => setCancelConfirm('plan')}
                   disabled={cancellingPlan}
                   className="inline-flex shrink-0 items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-800 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-60 dark:border-gray-600 dark:bg-gray-900/50 dark:text-gray-100 dark:hover:bg-gray-900/80"
                 >
@@ -2579,6 +2559,46 @@ function BusinessDashboardContent() {
           </div>
         </div>
       </div>
+
+      <ConfirmModal
+        open={cancelConfirm === 'trial'}
+        onClose={() => setCancelConfirm(null)}
+        brand="Hanar"
+        title={t(effectiveLang, 'Cancel free trial?')}
+        message={t(
+          effectiveLang,
+          'You will not be charged. Your business will move to the Free plan.'
+        )}
+        confirmLabel={t(effectiveLang, 'Cancel trial')}
+        cancelLabel={t(effectiveLang, 'Keep trial')}
+        variant="danger"
+        onConfirm={() => {
+          void handleCancelPremiumTrial();
+        }}
+      />
+      <ConfirmModal
+        open={cancelConfirm === 'plan'}
+        onClose={() => setCancelConfirm(null)}
+        brand="Hanar"
+        title={t(effectiveLang, 'Cancel Premium?')}
+        message={
+          planExpiresOnLabel
+            ? `${t(effectiveLang, 'You keep Premium until')} ${planExpiresOnLabel}. ${t(
+                effectiveLang,
+                'No refund for the current period. You will not be charged again.'
+              )}`
+            : t(
+                effectiveLang,
+                'You keep Premium until the end of your paid year. No refund for the current period. You will not be charged again.'
+              )
+        }
+        confirmLabel={t(effectiveLang, 'Cancel plan')}
+        cancelLabel={t(effectiveLang, 'Keep Premium')}
+        variant="danger"
+        onConfirm={() => {
+          void handleCancelPremiumPlan();
+        }}
+      />
     </div>
   );
 }
