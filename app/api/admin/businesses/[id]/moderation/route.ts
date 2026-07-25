@@ -4,6 +4,7 @@ import { createRouteHandlerClient } from '@supabase/auth-helpers-nextjs';
 import { createClient } from '@supabase/supabase-js';
 import { notifyBusinessModerationTransition } from '@/lib/email/businessModerationTransition';
 import { isAdminAddedAccount } from '@/lib/adminAddedAccounts';
+import { startPremiumTrialOnApproval } from '@/lib/businessPlanStripe';
 
 const SUPABASE_URL = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
 const SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -148,6 +149,16 @@ export async function POST(req: Request, context: RouteContext) {
     const moderationChanged =
       typeof finalUpdates.moderation_status === 'string' &&
       String(finalUpdates.moderation_status) !== String(oldModeration);
+
+    const approvedNow =
+      moderationChanged && String(finalUpdates.moderation_status) === 'active';
+
+    if (approvedNow) {
+      const trialResult = await startPremiumTrialOnApproval(supabaseAdmin, businessId);
+      if (trialResult.error) {
+        console.warn('[admin/businesses/moderation] premium trial start failed:', trialResult.error);
+      }
+    }
 
     if (moderationChanged && !skipEmails) {
       const nextMod = String(finalUpdates.moderation_status);

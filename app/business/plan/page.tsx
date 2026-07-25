@@ -254,7 +254,7 @@ function BusinessPlanContent() {
               !isOnPremiumTrial &&
               eligibleForPremiumTrial && (
               <p className="mt-3 text-sm font-medium text-amber-200 text-center max-w-2xl mx-auto px-2">
-                {t(effectiveLang, 'Upgrade to Premium for a 30-day free trial! Cancel anytime during the trial — you will not be charged.')}
+                {t(effectiveLang, 'Premium free trial starts when your business is approved. Cancel anytime during the trial — you will not be charged.')}
               </p>
             )}
           </div>
@@ -293,6 +293,8 @@ function BusinessPlanContent() {
                     eligibleForPremiumTrial &&
                     (!hasSelected || !currentPlan || currentPlan === 'free' || currentPlan === 'starter' || currentPlan === 'growth');
                   const isPremiumTrialCard = planName === 'premium' && (showPremiumTrialOffer || isOnPremiumTrial);
+                  // After a plan is confirmed (including post-trial Free), Free cannot be selected again.
+                  const isFreeLocked = planName === 'free' && (isCurrentPlan || hasSelected);
 
                   return (
                     <PlanCard
@@ -319,9 +321,12 @@ function BusinessPlanContent() {
                       isCurrent={isCurrentPlan}
                       isDowngrade={isDowngrade}
                       isFreeTrial={isPremiumTrialCard}
-                      disabled={saving !== null}
+                      disabled={saving !== null || isFreeLocked}
                       loading={saving === planName}
-                      onClick={() => choosePlan(planName)}
+                      onClick={() => {
+                        if (isFreeLocked) return;
+                        void choosePlan(planName);
+                      }}
                     />
                   );
                 })}
@@ -546,6 +551,8 @@ function PlanCard({
           t(effectiveLang, 'Current Plan')
         ) : isDowngrade ? (
           t(effectiveLang, 'Downgrade (contact us)')
+        ) : disabled && planData.plan.toLowerCase() === 'free' ? (
+          t(effectiveLang, 'Current Plan')
         ) : (
           t(effectiveLang, 'Select This Plan')
         )}

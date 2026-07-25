@@ -1,5 +1,8 @@
 import { NextResponse } from "next/server";
+import Stripe from "stripe";
 import { createClient } from "@supabase/supabase-js";
+import { expireAllEndedPremiumTrials } from "@/lib/businessPlanStripe";
+import { retryFailedPremiumPayments } from "@/lib/businessPlanPaymentRetries";
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
@@ -12,6 +15,7 @@ export async function GET(request: Request) {
 
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const stripeSecret = process.env.STRIPE_SECRET_KEY;
 
   if (!supabaseUrl || !serviceRoleKey) {
     return NextResponse.json({ error: "Server configuration error" }, { status: 500 });
@@ -25,11 +29,36 @@ export async function GET(request: Request) {
     },
   });
 
+  const trialExpiry = await expireAllEndedPremiumTrials(supabase);
+
+  let paymentRetries: { attempted: number; paid: number; errors: string[] } = {
+    attempted: 0,
+    paid: 0,
+    errors: [],
+  };
+  if (stripeSecret) {
+    const stripe = new Stripe(stripeSecret);
+    paymentRetries = await retryFailedPremiumPayments(supabase, stripe);
+  }
+
   const { error } = await supabase.rpc("daily_business_maintenance");
 
   if (error) {
-    return NextResponse.json({ error: "Cron job failed" }, { status: 500 });
+    return NextResponse.json(
+      {
+        error: "Cron job failed",
+        trialsExpired: trialExpiry.expired,
+        trialErrors: trialExpiry.errors,
+        paymentRetries,
+      },
+      { status: 500 }
+    );
   }
 
-  return NextResponse.json({ ok: true });
+  return NextResponse.json({
+    ok: true,
+    trialsExpired: trialExpiry.expired,
+    trialErrors: trialExpiry.errors,
+    paymentRetries,
+  });
 }

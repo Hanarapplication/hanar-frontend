@@ -214,6 +214,8 @@ function BusinessDashboardContent() {
     plan_selected_at: string | null;
     trial_end: string | null;
     plan_expires_at: string | null;
+    payment_failed_at: string | null;
+    payment_fail_count: number;
     logo_url?: string | null;
     lat?: number | null;
     lon?: number | null;
@@ -368,15 +370,31 @@ function BusinessDashboardContent() {
           return;
         }
 
-        const { data, error } = await supabase
-          .from('businesses')
-          .select(
-            'id, business_name, slug, moderation_status, lifecycle_status, is_archived, plan, plan_selected_at, trial_end, plan_expires_at, logo_url, lat, lon, profile_template, theme, accent_color, slug_primary_color, slug_secondary_color, slug_use_gradient, slug_retail_search_accent_color, slug_view_detail_button_color, slug_sidebar_menu_button_color, slug_contact_action_color'
-          )
-          .eq('owner_id', userId)
-          .maybeSingle();
+        let data: Record<string, unknown> | null = null;
+        {
+          const primary = await supabase
+            .from('businesses')
+            .select(
+              'id, business_name, slug, moderation_status, lifecycle_status, is_archived, plan, plan_selected_at, trial_end, plan_expires_at, payment_failed_at, payment_fail_count, logo_url, lat, lon, profile_template, theme, accent_color, slug_primary_color, slug_secondary_color, slug_use_gradient, slug_retail_search_accent_color, slug_view_detail_button_color, slug_sidebar_menu_button_color, slug_contact_action_color'
+            )
+            .eq('owner_id', userId)
+            .maybeSingle();
 
-        if (error) throw error;
+          if (primary.error && /payment_failed_at|payment_fail_count/i.test(primary.error.message || '')) {
+            const fallback = await supabase
+              .from('businesses')
+              .select(
+                'id, business_name, slug, moderation_status, lifecycle_status, is_archived, plan, plan_selected_at, trial_end, plan_expires_at, logo_url, lat, lon, profile_template, theme, accent_color, slug_primary_color, slug_secondary_color, slug_use_gradient, slug_retail_search_accent_color, slug_view_detail_button_color, slug_sidebar_menu_button_color, slug_contact_action_color'
+              )
+              .eq('owner_id', userId)
+              .maybeSingle();
+            if (fallback.error) throw fallback.error;
+            data = fallback.data as Record<string, unknown> | null;
+          } else {
+            if (primary.error) throw primary.error;
+            data = primary.data as Record<string, unknown> | null;
+          }
+        }
 
         if (!data?.id || !data.slug) {
           setBusiness(null);
@@ -387,16 +405,19 @@ function BusinessDashboardContent() {
         if (mounted) {
           setBusiness({
             id: String(data.id),
-            business_name: data.business_name ?? 'Your Business',
+            business_name: (data.business_name as string) ?? 'Your Business',
             slug: String(data.slug),
             moderation_status: data.moderation_status as ModerationStatus,
             lifecycle_status: data.lifecycle_status as LifecycleStatus,
             is_archived: Boolean(data.is_archived),
-            plan: normalizePlan(data.plan),
+            plan: normalizePlan(data.plan as string | null),
             plan_selected_at: data.plan_selected_at ? String(data.plan_selected_at) : null,
             trial_end: data.trial_end ? String(data.trial_end) : null,
             plan_expires_at: data.plan_expires_at ? String(data.plan_expires_at) : null,
-            logo_url: data.logo_url ?? null,
+            payment_failed_at: data.payment_failed_at ? String(data.payment_failed_at) : null,
+            payment_fail_count:
+              typeof data.payment_fail_count === 'number' ? data.payment_fail_count : 0,
+            logo_url: (data.logo_url as string | null) ?? null,
             lat: typeof data.lat === 'number' ? data.lat : null,
             lon: typeof data.lon === 'number' ? data.lon : null,
             profile_template: data.profile_template ? String(data.profile_template) : null,
@@ -405,8 +426,12 @@ function BusinessDashboardContent() {
             slug_primary_color: data.slug_primary_color ? String(data.slug_primary_color) : null,
             slug_secondary_color: data.slug_secondary_color ? String(data.slug_secondary_color) : null,
             slug_use_gradient: typeof data.slug_use_gradient === 'boolean' ? data.slug_use_gradient : null,
-            slug_retail_search_accent_color: data.slug_retail_search_accent_color ? String(data.slug_retail_search_accent_color) : null,
-            slug_view_detail_button_color: data.slug_view_detail_button_color ? String(data.slug_view_detail_button_color) : null,
+            slug_retail_search_accent_color: data.slug_retail_search_accent_color
+              ? String(data.slug_retail_search_accent_color)
+              : null,
+            slug_view_detail_button_color: data.slug_view_detail_button_color
+              ? String(data.slug_view_detail_button_color)
+              : null,
             slug_sidebar_menu_button_color: data.slug_sidebar_menu_button_color
               ? String(data.slug_sidebar_menu_button_color)
               : null,
@@ -416,7 +441,69 @@ function BusinessDashboardContent() {
           });
         }
 
-        const normalizedPlan = normalizePlan(data.plan);
+        // Approved businesses: ensure one-time Premium trial is started (backfill + recover)
+        let ensuredPremiumTrial = false;
+        if (data.moderation_status === 'active') {
+          const onTrialAlready =
+            normalizePlan(data.plan as string | null) === 'premium' &&
+            data.trial_end &&
+            new Date(String(data.trial_end)).getTime() > Date.now();
+          if (onTrialAlready) {
+            ensuredPremiumTrial = true;
+          } else {
+            try {
+              const { data: sessionRes2 } = await supabase.auth.getSession();
+              const token = sessionRes2.session?.access_token;
+              const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+              if (token) headers.Authorization = `Bearer ${token}`;
+              const ensureRes = await fetch('/api/business/ensure-premium-trial', {
+                method: 'POST',
+                headers,
+                body: JSON.stringify({ businessId: data.id }),
+              });
+              const ensureData = await ensureRes.json().catch(() => ({}));
+              if (ensureRes.ok && ensureData.expired) {
+                if (mounted) {
+                  setBusiness((prev) =>
+                    prev
+                      ? {
+                          ...prev,
+                          plan: 'free',
+                          trial_end: null,
+                          payment_failed_at: null,
+                          payment_fail_count: 0,
+                          plan_selected_at: prev.plan_selected_at || new Date().toISOString(),
+                        }
+                      : prev
+                  );
+                }
+              } else if (ensureRes.ok && (ensureData.started || ensureData.alreadyActive) && ensureData.trial_end) {
+                ensuredPremiumTrial = true;
+                if (mounted) {
+                  setBusiness((prev) =>
+                    prev
+                      ? {
+                          ...prev,
+                          plan: normalizePlan(ensureData.plan) || 'premium',
+                          trial_end: String(ensureData.trial_end),
+                          payment_failed_at: ensureData.payment_failed_at
+                            ? String(ensureData.payment_failed_at)
+                            : prev.payment_failed_at,
+                          plan_selected_at: ensureData.plan_selected_at
+                            ? String(ensureData.plan_selected_at)
+                            : prev.plan_selected_at || new Date().toISOString(),
+                        }
+                      : prev
+                  );
+                }
+              }
+            } catch (ensureErr) {
+              console.warn('ensure-premium-trial failed', ensureErr);
+            }
+          }
+        }
+
+        const normalizedPlan = ensuredPremiumTrial ? 'premium' : normalizePlan(data.plan as string | null);
         if (normalizedPlan) {
           const { data: planData, error: planError } = await supabase
             .from('business_plans')
@@ -429,7 +516,7 @@ function BusinessDashboardContent() {
         }
 
         // ✅ Require plan confirmation once
-        const hasPlan = Boolean(data.plan_selected_at);
+        const hasPlan = Boolean(data.plan_selected_at) || ensuredPremiumTrial;
         if (!hasPlan) {
           if (data.plan) {
             // Backfill plan_selected_at for existing businesses that already chose a plan
@@ -437,7 +524,7 @@ function BusinessDashboardContent() {
             await supabase
               .from('businesses')
               .update({ plan_selected_at: nowIso })
-              .eq('id', data.id);
+              .eq('id', data.id as string);
           } else {
             toast('Please choose a plan to continue.');
             router.replace(appIOS ? withAppParam('/dashboard/account', true) : '/business/plan');
@@ -1045,7 +1132,7 @@ function BusinessDashboardContent() {
   const statusColor =
     uiStatus === 'approved'
       ? 'text-white bg-emerald-600 border-emerald-600'
-      : uiStatus === 'pending'
+      : uiStatus === 'pending' || uiStatus === 'hold'
       ? 'text-white bg-amber-500 border-amber-500'
       : uiStatus === 'rejected'
       ? 'text-white bg-rose-600 border-rose-600'
@@ -1089,9 +1176,19 @@ function BusinessDashboardContent() {
     business.plan === 'premium' &&
     !!business.trial_end &&
     new Date(business.trial_end).getTime() > Date.now();
+  const hasPaymentFailed = !!business?.payment_failed_at && business.plan === 'premium';
+  const paymentFailCount = business?.payment_fail_count ?? 0;
+  const paymentAttemptsLeft = Math.max(0, 3 - paymentFailCount);
   const trialDaysLeft = business?.trial_end
     ? Math.max(0, Math.ceil((new Date(business.trial_end).getTime() - Date.now()) / (24 * 60 * 60 * 1000)))
     : 0;
+  const trialEndsOnLabel = business?.trial_end
+    ? new Date(business.trial_end).toLocaleDateString(undefined, {
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
+      })
+    : '';
 
   const handleCancelPremiumTrial = async () => {
     if (!business?.id || cancellingTrial) return;
@@ -1122,6 +1219,8 @@ function BusinessDashboardContent() {
               ...prev,
               plan: 'free',
               trial_end: null,
+              payment_failed_at: null,
+              payment_fail_count: 0,
               plan_selected_at: new Date().toISOString(),
             }
           : prev
@@ -1211,8 +1310,8 @@ function BusinessDashboardContent() {
                     effectiveLang,
                     uiStatus === 'approved'
                       ? 'Approved'
-                      : uiStatus === 'pending'
-                      ? 'Pending'
+                      : uiStatus === 'pending' || uiStatus === 'hold'
+                      ? 'Under review'
                       : uiStatus === 'rejected'
                       ? 'Rejected'
                       : 'Archived'
@@ -1251,37 +1350,95 @@ function BusinessDashboardContent() {
 
           </div>
 
-          {isOnPremiumTrial && (
-            <div className="mx-4 mb-4 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 sm:mx-6 dark:border-amber-700/60 dark:bg-amber-950/40">
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <div>
-                  <p className="text-sm font-semibold text-amber-950 dark:text-amber-100">
-                    {t(effectiveLang, 'Premium free trial')} — {trialDaysLeft}{' '}
-                    {t(effectiveLang, 'days remaining')}
+          {hasPaymentFailed && (
+            <div className="mx-4 mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3.5 sm:mx-6 dark:border-rose-800/50 dark:bg-rose-950/40">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+                <div className="min-w-0">
+                  <p className="text-sm font-medium text-rose-950 dark:text-rose-100">
+                    {t(effectiveLang, 'Payment failed')}
+                    {paymentFailCount > 0
+                      ? ` (${paymentFailCount}/3)`
+                      : ''}
                   </p>
-                  <p className="mt-1 text-xs text-amber-800 dark:text-amber-200/90">
+                  <p className="mt-1 text-xs leading-relaxed text-rose-800/90 dark:text-rose-200/80">
+                    {paymentAttemptsLeft > 0
+                      ? t(
+                          effectiveLang,
+                          'We could not charge your yearly Premium plan. We will retry automatically. Update your card to avoid moving to Free.'
+                        )
+                      : t(
+                          effectiveLang,
+                          'We could not charge your card for Premium. Please update your payment method soon, or your plan may move to Free.'
+                        )}
+                  </p>
+                </div>
+                <Link
+                  href={appIOS ? withAppParam('/dashboard/account', true) : '/business/plan'}
+                  className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-rose-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-rose-700"
+                >
+                  <Crown className="h-4 w-4 opacity-90" aria-hidden />
+                  {t(effectiveLang, 'Update payment')}
+                </Link>
+              </div>
+            </div>
+          )}
+
+          {planConfirmed && business.plan === 'free' && !isOnPremiumTrial && (
+            <div className="mx-4 mb-4 rounded-xl border border-slate-200/90 bg-gradient-to-r from-slate-50 to-indigo-50/60 px-4 py-3.5 sm:mx-6 dark:border-slate-700 dark:from-slate-800/80 dark:to-indigo-950/30">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+                <div className="min-w-0">
+                  <p className="text-sm font-medium text-slate-800 dark:text-slate-100">
+                    {t(effectiveLang, 'Get more from your business page')}
+                  </p>
+                  <p className="mt-1 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
                     {t(
                       effectiveLang,
-                      'You will be charged automatically when the trial ends. Cancel anytime during the trial with no charge.'
+                      'Premium unlocks analytics, area blasts, and more listing space. New businesses get a 30-day Premium trial when approved.'
                     )}
+                  </p>
+                </div>
+                <Link
+                  href={appIOS ? withAppParam('/dashboard/account', true) : '/business/plan'}
+                  className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-700"
+                >
+                  <Crown className="h-4 w-4 opacity-90" aria-hidden />
+                  {t(effectiveLang, 'Upgrade Plan')}
+                </Link>
+              </div>
+            </div>
+          )}
+
+          {isOnPremiumTrial && (
+            <div className="mx-4 mb-4 rounded-xl border border-amber-200/90 bg-gradient-to-r from-amber-50 to-orange-50/70 px-4 py-3.5 sm:mx-6 dark:border-amber-800/50 dark:from-amber-950/50 dark:to-orange-950/30">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+                <div className="min-w-0">
+                  <p className="text-sm font-medium text-amber-950 dark:text-amber-100">
+                    {t(effectiveLang, 'Premium free trial')} · {trialDaysLeft}{' '}
+                    {t(effectiveLang, 'days remaining')}
+                  </p>
+                  <p className="mt-1 text-xs leading-relaxed text-amber-800/90 dark:text-amber-200/80">
+                    {trialEndsOnLabel
+                      ? `${t(effectiveLang, 'Trial ends')} ${trialEndsOnLabel}. ${t(
+                          effectiveLang,
+                          'You will be charged automatically when the trial ends. Cancel anytime with no charge.'
+                        )}`
+                      : t(
+                          effectiveLang,
+                          'You will be charged automatically when the trial ends. Cancel anytime with no charge.'
+                        )}
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={handleCancelPremiumTrial}
-                  disabled={cancellingTrial || appIOS}
-                  className="inline-flex shrink-0 items-center justify-center rounded-lg border border-amber-400 bg-white px-4 py-2 text-sm font-semibold text-amber-900 transition hover:bg-amber-100 disabled:cursor-not-allowed disabled:opacity-60 dark:border-amber-600 dark:bg-amber-900/40 dark:text-amber-50 dark:hover:bg-amber-900/70"
+                  disabled={cancellingTrial}
+                  className="inline-flex shrink-0 items-center justify-center rounded-lg border border-amber-300 bg-white px-4 py-2 text-sm font-medium text-amber-900 transition hover:bg-amber-100 disabled:cursor-not-allowed disabled:opacity-60 dark:border-amber-700 dark:bg-amber-900/50 dark:text-amber-50 dark:hover:bg-amber-900/80"
                 >
                   {cancellingTrial
                     ? t(effectiveLang, 'Canceling...')
                     : t(effectiveLang, 'Cancel trial')}
                 </button>
               </div>
-              {appIOS && (
-                <p className="mt-2 text-xs text-amber-700 dark:text-amber-300">
-                  {t(effectiveLang, 'Manage your plan in your account.')}
-                </p>
-              )}
             </div>
           )}
 

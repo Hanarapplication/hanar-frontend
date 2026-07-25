@@ -4,6 +4,10 @@ import { createClient } from '@supabase/supabase-js';
 import { sendStripeCheckoutReceiptEmailSafe } from '@/lib/email/stripeCheckoutReceipt';
 import { notifyBannerPromotionPaymentReceived } from '@/lib/email/bannerPromotionEmails';
 import { downgradeBusinessToFree } from '@/lib/businessPlanStripe';
+import {
+  clearPaymentFailureState,
+  recordPremiumPaymentFailure,
+} from '@/lib/businessPlanPaymentRetries';
 
 const stripeSecret = process.env.STRIPE_SECRET_KEY;
 const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
@@ -91,7 +95,6 @@ export async function POST(req: Request) {
         const subscriptionId = stripeId(session.subscription);
         const customerId = stripeId(session.customer);
 
-        let trialStart: string | null = null;
         let trialEnd: string | null = null;
         let planExpiresAt: string | null = null;
 
@@ -99,7 +102,7 @@ export async function POST(req: Request) {
           try {
             const sub = await stripe.subscriptions.retrieve(subscriptionId);
             if (sub.trial_end) {
-              trialStart = nowIso;
+              // Keep approval-started trial; sync end from Stripe (card added mid-trial)
               trialEnd = new Date(sub.trial_end * 1000).toISOString();
               planExpiresAt = trialEnd;
             } else {
@@ -118,9 +121,9 @@ export async function POST(req: Request) {
             stripe_customer_id: customerId,
             stripe_subscription_id: subscriptionId,
             ...(trialEnd
-              ? { trial_start: trialStart, trial_end: trialEnd, plan_expires_at: planExpiresAt }
+              ? { trial_end: trialEnd, plan_expires_at: planExpiresAt }
               : planExpiresAt
-                ? { plan_expires_at: planExpiresAt }
+                ? { trial_end: null, plan_expires_at: planExpiresAt }
                 : {}),
           })
           .eq('id', businessId);
@@ -264,7 +267,7 @@ export async function POST(req: Request) {
       }
     }
 
-    // After 30-day trial (or yearly renewals): mark paid period and clear active trial flag
+    // After 30-day trial (or yearly renewals): mark paid period and clear active trial / payment-failed flags
     if (event.type === 'invoice.paid') {
       const invoice = event.data.object as Stripe.Invoice;
       const subscriptionId = subscriptionIdFromInvoice(invoice);
@@ -279,15 +282,38 @@ export async function POST(req: Request) {
           try {
             const sub = await stripe.subscriptions.retrieve(subscriptionId);
             const planExpiresAt = periodEndFromSubscription(sub);
-            await supabaseAdmin
-              .from('businesses')
-              .update({
-                trial_end: null,
-                ...(planExpiresAt ? { plan_expires_at: planExpiresAt } : {}),
-              })
-              .eq('id', biz.id);
+            await clearPaymentFailureState(supabaseAdmin, biz.id, {
+              trial_end: null,
+              ...(planExpiresAt ? { plan_expires_at: planExpiresAt } : {}),
+            });
           } catch (err) {
             console.error('[stripe-webhook] invoice.paid business update failed:', err);
+          }
+        }
+      }
+    }
+
+    // Yearly renew / trial conversion charge failed — count toward 3 attempts, then Free
+    if (event.type === 'invoice.payment_failed') {
+      const invoice = event.data.object as Stripe.Invoice;
+      const subscriptionId = subscriptionIdFromInvoice(invoice);
+      if (subscriptionId) {
+        const { data: biz } = await supabaseAdmin
+          .from('businesses')
+          .select('id, stripe_subscription_id')
+          .eq('stripe_subscription_id', subscriptionId)
+          .maybeSingle();
+        if (biz?.id) {
+          const result = await recordPremiumPaymentFailure(
+            supabaseAdmin,
+            stripe,
+            biz.id,
+            biz.stripe_subscription_id
+          );
+          if (result.error) {
+            console.error('[stripe-webhook] payment failure handling failed:', result.error);
+          } else if (result.downgraded) {
+            console.log('[stripe-webhook] downgraded to free after', result.failCount, 'failed payments:', biz.id);
           }
         }
       }

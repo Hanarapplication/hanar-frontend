@@ -8,9 +8,7 @@ const stripeSecret = process.env.STRIPE_SECRET_KEY;
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
 
-if (!stripeSecret) throw new Error('Missing STRIPE_SECRET_KEY');
-
-const stripe = new Stripe(stripeSecret);
+const stripe = stripeSecret ? new Stripe(stripeSecret) : null;
 const supabaseAdmin = createClient(supabaseUrl, supabaseServiceKey, { auth: { persistSession: false } });
 
 /** POST: cancel Premium free trial during the 30-day window (no charge). */
@@ -43,21 +41,17 @@ export async function POST(req: Request) {
         { status: 400 }
       );
     }
-    if (!biz.stripe_subscription_id) {
-      return NextResponse.json(
-        { error: 'Missing subscription. Contact support to cancel your trial.' },
-        { status: 400 }
-      );
-    }
 
-    try {
-      await stripe.subscriptions.cancel(biz.stripe_subscription_id);
-    } catch (stripeErr: unknown) {
-      const msg = stripeErr instanceof Error ? stripeErr.message : 'Stripe cancel failed';
-      // Already canceled in Stripe — still downgrade locally
-      if (!/no such subscription|already been canceled|resource_missing/i.test(msg)) {
-        console.error('[cancel-premium-trial] Stripe cancel failed:', stripeErr);
-        return NextResponse.json({ error: msg }, { status: 500 });
+    // Cancel Stripe sub if they already added a card during the trial
+    if (biz.stripe_subscription_id && stripe) {
+      try {
+        await stripe.subscriptions.cancel(biz.stripe_subscription_id);
+      } catch (stripeErr: unknown) {
+        const msg = stripeErr instanceof Error ? stripeErr.message : 'Stripe cancel failed';
+        if (!/no such subscription|already been canceled|resource_missing/i.test(msg)) {
+          console.error('[cancel-premium-trial] Stripe cancel failed:', stripeErr);
+          return NextResponse.json({ error: msg }, { status: 500 });
+        }
       }
     }
 

@@ -55,11 +55,18 @@ export async function POST(req: Request) {
 
       const { data: biz } = await supabaseAdmin
         .from('businesses')
-        .select('id, owner_id, trial_start, stripe_subscription_id')
+        .select('id, owner_id, trial_start, trial_end, plan, stripe_subscription_id, moderation_status')
         .eq('id', businessId)
         .single();
       if (!biz || biz.owner_id !== userId) {
         return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+      }
+
+      if (biz.moderation_status !== 'active') {
+        return NextResponse.json(
+          { error: 'Your business must be approved before you can subscribe to Premium.' },
+          { status: 400 }
+        );
       }
 
       if (biz.stripe_subscription_id) {
@@ -69,25 +76,34 @@ export async function POST(req: Request) {
         );
       }
 
-      // First-time Premium only: 30-day free trial, then auto-charge yearly. Card required at checkout.
-      const eligibleForTrial = !biz.trial_start;
+      // Trial starts on admin approval (not at checkout). If still in trial, sync remaining days to Stripe for auto-charge.
+      const onTrial =
+        (biz.plan || '').toLowerCase() === 'premium' &&
+        !!biz.trial_end &&
+        new Date(biz.trial_end).getTime() > Date.now();
+      const stripeTrialEndUnix =
+        onTrial && biz.trial_end
+          ? Math.floor(new Date(biz.trial_end).getTime() / 1000)
+          : null;
 
       const session = await stripe.checkout.sessions.create({
         mode: 'subscription',
         payment_method_types: ['card'],
         payment_method_collection: 'always',
         line_items: [{ price: priceId, quantity: 1 }],
-        success_url: `${base}/business/plan?success=1&session_id={CHECKOUT_SESSION_ID}`,
+        success_url: `${base}/payment/complete?type=business_plan&session_id={CHECKOUT_SESSION_ID}`,
         cancel_url: `${base}/business/plan`,
         client_reference_id: `business_plan:${businessId}:${plan}`,
         metadata: {
           type: 'business_plan',
           business_id: businessId,
           plan,
-          trial: eligibleForTrial ? '1' : '0',
+          trial: onTrial ? '1' : '0',
         },
         subscription_data: {
-          ...(eligibleForTrial ? { trial_period_days: 30 } : {}),
+          ...(stripeTrialEndUnix && stripeTrialEndUnix > Math.floor(Date.now() / 1000)
+            ? { trial_end: stripeTrialEndUnix }
+            : {}),
           metadata: { type: 'business_plan', business_id: businessId, plan },
         },
       });
@@ -112,7 +128,7 @@ export async function POST(req: Request) {
         mode: 'subscription',
         payment_method_types: ['card'],
         line_items: [{ price: priceId, quantity: 1 }],
-        success_url: `${base}/dashboard?success=1&session_id={CHECKOUT_SESSION_ID}`,
+        success_url: `${base}/payment/complete?type=casual_pack&session_id={CHECKOUT_SESSION_ID}`,
         cancel_url: `${base}/dashboard`,
         client_reference_id: `casual_pack:${userId}`,
         metadata: { type: 'casual_pack', user_id: userId },
@@ -151,7 +167,7 @@ export async function POST(req: Request) {
         mode: 'payment',
         payment_method_types: ['card'],
         line_items: [{ price: priceId, quantity: 1 }],
-        success_url: `${base}/business-dashboard?success=1&session_id={CHECKOUT_SESSION_ID}`,
+        success_url: `${base}/payment/complete?type=promotion&session_id={CHECKOUT_SESSION_ID}`,
         cancel_url: `${base}/promote`,
         client_reference_id: promotionRequestId || `promo:${businessId}:${tier}:${durationDays}`,
         metadata: {
@@ -196,7 +212,7 @@ export async function POST(req: Request) {
         mode: 'payment',
         payment_method_types: ['card'],
         line_items: [{ price: priceId, quantity: 1 }],
-        success_url: `${base}/organization/dashboard?promote_success=1&session_id={CHECKOUT_SESSION_ID}`,
+        success_url: `${base}/payment/complete?type=org_promotion&session_id={CHECKOUT_SESSION_ID}`,
         cancel_url: `${base}/promote?for=organization`,
         client_reference_id: orgPromotionRequestId || `org_promo:${organizationId}:${tier}:${durationDays}`,
         metadata: {
