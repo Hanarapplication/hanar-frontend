@@ -54,9 +54,6 @@ function BusinessPlanContent() {
   const DASHBOARD_ROUTE = '/business-dashboard'; // ✅ your real dashboard route
   const CONTACT_ROUTE = '/contact';
   const PLAN_ORDER: Plan[] = ['free', 'starter', 'growth', 'premium'];
-  /** 3-month premium free trial length in days (used for trial_end and for RPC years) */
-  const TRIAL_DAYS = 90;
-  const TRIAL_YEARS = TRIAL_DAYS / 365;
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState<Plan | null>(null);
@@ -67,13 +64,14 @@ function BusinessPlanContent() {
     plan: Plan | null;
     plan_selected_at: string | null;
     trial_end: string | null;
+    trial_start: string | null;
   } | null>(null);
 
   const redirectTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     if (searchParams?.get('success') === '1') {
-      toast.success(t(effectiveLang, 'Payment successful! Your plan is now active.'));
+      toast.success(t(effectiveLang, 'Premium free trial started! You will not be charged for 30 days. Cancel anytime during the trial.'));
       router.replace(DASHBOARD_ROUTE);
       return;
     }
@@ -106,7 +104,7 @@ function BusinessPlanContent() {
         // Fetch current business
         const { data, error } = await supabase
           .from('businesses')
-          .select('id, plan, plan_selected_at, trial_end')
+          .select('id, plan, plan_selected_at, trial_end, trial_start')
           .eq('owner_id', userId)
           .maybeSingle();
 
@@ -121,6 +119,7 @@ function BusinessPlanContent() {
         const currentPlan = normalizePlan(data.plan);
         const selectedAt = data.plan_selected_at ? String(data.plan_selected_at) : null;
         const trialEnd = data.trial_end ? String(data.trial_end) : null;
+        const trialStart = data.trial_start ? String(data.trial_start) : null;
 
         if (isMounted) {
           setPlans(filterPublicSelectableBusinessPlans((plansData as BusinessPlan[]) || []));
@@ -129,6 +128,7 @@ function BusinessPlanContent() {
             plan: currentPlan,
             plan_selected_at: selectedAt,
             trial_end: trialEnd,
+            trial_start: trialStart,
           });
         }
       } catch (err: any) {
@@ -224,7 +224,11 @@ function BusinessPlanContent() {
 
   const hasSelected = !!biz?.plan_selected_at;
   const currentPlan = biz?.plan;
-  const isOnPremiumTrial = currentPlan === 'premium' && !!biz?.trial_end;
+  const isOnPremiumTrial =
+    currentPlan === 'premium' &&
+    !!biz?.trial_end &&
+    new Date(biz.trial_end).getTime() > Date.now();
+  const eligibleForPremiumTrial = !biz?.trial_start;
   const MS_PER_DAY = 24 * 60 * 60 * 1000;
   const daysRemaining = biz?.trial_end
     ? Math.max(0, Math.ceil((new Date(biz.trial_end).getTime() - Date.now()) / MS_PER_DAY))
@@ -241,21 +245,16 @@ function BusinessPlanContent() {
               {!hasSelected
                 ? t(effectiveLang, 'Please confirm a plan to continue. (Free is available.)')
                 : isOnPremiumTrial
-                ? `${t(effectiveLang, 'You are on Premium Free Trial')} — ${daysRemaining} ${t(effectiveLang, 'days remaining')}. ${t(effectiveLang, 'Subscribe to keep your business on Premium.')}`
+                ? `${t(effectiveLang, 'You are on Premium Free Trial')} — ${daysRemaining} ${t(effectiveLang, 'days remaining')}. ${t(effectiveLang, 'You will be charged automatically after the trial unless you cancel.')}`
                 : currentPlan === 'free'
                 ? t(effectiveLang, 'You are on Free. Upgrade anytime for more features.')
                 : `${t(effectiveLang, 'You are on')} ${String(currentPlan).toUpperCase()}. ${t(effectiveLang, 'You can upgrade anytime.')}`}
             </p>
-            {isOnPremiumTrial && (
+            {(!hasSelected || currentPlan === 'free' || currentPlan === 'starter' || currentPlan === 'growth') &&
+              !isOnPremiumTrial &&
+              eligibleForPremiumTrial && (
               <p className="mt-3 text-sm font-medium text-amber-200 text-center max-w-2xl mx-auto px-2">
-                {appIOS
-                  ? t(effectiveLang, 'Manage your plan in your account.')
-                  : t(effectiveLang, 'Want to keep your business on Premium and unlock all features? Subscribe now to continue.')}
-              </p>
-            )}
-            {(!hasSelected || currentPlan === 'free' || currentPlan === 'starter' || currentPlan === 'growth') && !isOnPremiumTrial && (
-              <p className="mt-3 text-sm font-medium text-amber-200 text-center max-w-2xl mx-auto px-2">
-                {t(effectiveLang, 'Upgrade to Premium for a 3-month free trial!')}
+                {t(effectiveLang, 'Upgrade to Premium for a 30-day free trial! Cancel anytime during the trial — you will not be charged.')}
               </p>
             )}
           </div>
@@ -289,23 +288,29 @@ function BusinessPlanContent() {
                   const isDowngrade =
                     currentPlanIndex >= 0 &&
                     PLAN_ORDER.indexOf(planName) < currentPlanIndex;
-                  const showPremiumTrial = planName === 'premium' && (!hasSelected || !currentPlan || currentPlan === 'free' || currentPlan === 'starter' || currentPlan === 'growth');
-                  const isPremiumTrialCard = planName === 'premium' && (showPremiumTrial || isOnPremiumTrial);
-                  
+                  const showPremiumTrialOffer =
+                    planName === 'premium' &&
+                    eligibleForPremiumTrial &&
+                    (!hasSelected || !currentPlan || currentPlan === 'free' || currentPlan === 'starter' || currentPlan === 'growth');
+                  const isPremiumTrialCard = planName === 'premium' && (showPremiumTrialOffer || isOnPremiumTrial);
+
                   return (
                     <PlanCard
                       key={planData.plan}
                       title={planData.plan.charAt(0).toUpperCase() + planData.plan.slice(1)}
                       price={
-                        showPremiumTrial
-                          ? `${t(effectiveLang, '3 months free trial, then')} $${planData.price_yearly}/${t(effectiveLang, 'year')}`
-                          : isOnPremiumTrial
+                        showPremiumTrialOffer
+                          ? `${t(effectiveLang, '30 days free, then')} $${planData.price_yearly}/${t(effectiveLang, 'year')}`
+                          : isOnPremiumTrial && planName === 'premium'
                           ? `${daysRemaining} ${t(effectiveLang, 'days left in trial')}`
                           : `$${planData.price_yearly} / ${t(effectiveLang, 'year')}`
                       }
                       trialNote={
-                        showPremiumTrial
-                          ? t(effectiveLang, "No automatic renewal after 3 months. You'll receive email and text reminders before your trial ends so you can renew to keep your business.")
+                        showPremiumTrialOffer
+                          ? t(
+                              effectiveLang,
+                              'Card required. After 30 days you are charged automatically. Cancel anytime during the trial with no charge.'
+                            )
                           : undefined
                       }
                       planData={planData}
@@ -453,14 +458,14 @@ function PlanCard({
           : 'border-gray-200 hover:border-indigo-300 hover:shadow-md bg-white/50 backdrop-blur-sm'
       }`}
     >
-      {isPopular && !isFreeTrial && (
+      {isPopular && !isFreeTrial && !isCurrent && (
         <div className="absolute -top-2.5 sm:-top-3 left-1/2 -translate-x-1/2 bg-gradient-to-r from-indigo-600 to-indigo-700 text-white text-[10px] sm:text-xs font-bold px-3 sm:px-4 py-0.5 sm:py-1 rounded-full shadow-lg z-10">
           {t(effectiveLang, 'Most Popular')}
         </div>
       )}
-      {isFreeTrial && (
+      {isFreeTrial && !isCurrent && (
         <div className="absolute -top-2.5 sm:-top-3 left-1/2 -translate-x-1/2 bg-gradient-to-r from-amber-500 to-orange-500 text-white text-[10px] sm:text-xs font-bold px-3 sm:px-4 py-0.5 sm:py-1 rounded-full shadow-lg z-10">
-          {t(effectiveLang, 'Free Trial')}
+          {t(effectiveLang, '30-Day Free Trial')}
         </div>
       )}
       {isCurrent && (

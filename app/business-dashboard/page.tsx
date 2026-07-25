@@ -294,6 +294,7 @@ function BusinessDashboardContent() {
   const [deletingBusinessPostId, setDeletingBusinessPostId] = useState<string | null>(null);
   const [bannerToRemoveId, setBannerToRemoveId] = useState<string | null>(null);
   const [removingBannerId, setRemovingBannerId] = useState<string | null>(null);
+  const [cancellingTrial, setCancellingTrial] = useState(false);
   const [notificationToDelete, setNotificationToDelete] = useState<NotificationHistoryItem | null>(null);
   const [deletingNotificationId, setDeletingNotificationId] = useState<string | null>(null);
   const [insightsOpen, setInsightsOpen] = useState(false);
@@ -1083,6 +1084,63 @@ function BusinessDashboardContent() {
     router.push('/login');
   };
 
+  const isOnPremiumTrial =
+    !!business &&
+    business.plan === 'premium' &&
+    !!business.trial_end &&
+    new Date(business.trial_end).getTime() > Date.now();
+  const trialDaysLeft = business?.trial_end
+    ? Math.max(0, Math.ceil((new Date(business.trial_end).getTime() - Date.now()) / (24 * 60 * 60 * 1000)))
+    : 0;
+
+  const handleCancelPremiumTrial = async () => {
+    if (!business?.id || cancellingTrial) return;
+    const ok = window.confirm(
+      t(
+        effectiveLang,
+        'Cancel your Premium free trial? You will not be charged, and your business will move to the Free plan.'
+      )
+    );
+    if (!ok) return;
+    try {
+      setCancellingTrial(true);
+      const { data: session } = await supabase.auth.getSession();
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (session?.session?.access_token) {
+        headers.Authorization = `Bearer ${session.session.access_token}`;
+      }
+      const res = await fetch('/api/stripe/cancel-premium-trial', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ businessId: business.id }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data?.error || t(effectiveLang, 'Failed to cancel trial'));
+      setBusiness((prev) =>
+        prev
+          ? {
+              ...prev,
+              plan: 'free',
+              trial_end: null,
+              plan_selected_at: new Date().toISOString(),
+            }
+          : prev
+      );
+      const { data: freePlan } = await supabase
+        .from('business_plans')
+        .select('*')
+        .eq('plan', 'free')
+        .maybeSingle();
+      if (freePlan) setPlanSettings(freePlan as PlanSettings);
+      toast.success(t(effectiveLang, 'Trial canceled. You were not charged.'));
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : t(effectiveLang, 'Failed to cancel trial');
+      toast.error(message);
+    } finally {
+      setCancellingTrial(false);
+    }
+  };
+
   const burgerItems = [
     { label: 'Edit Business', href: `/businesses/edit/${business.slug}`, icon: <Edit className="h-5 w-5 shrink-0" /> },
     { label: 'Insights', onClick: handleOpenInsights, icon: <BarChart3 className="h-5 w-5 shrink-0" /> },
@@ -1162,7 +1220,7 @@ function BusinessDashboardContent() {
                 </span>
                 <span
                   className={`inline-flex items-center rounded-full border px-3 py-1 text-xs font-semibold ${
-                    business.trial_end && business.plan === 'premium'
+                    isOnPremiumTrial
                       ? 'text-amber-900 bg-amber-200 border-amber-400'
                       : planConfirmed && business.plan === 'growth'
                       ? 'text-white bg-orange-500 border-orange-500'
@@ -1170,8 +1228,8 @@ function BusinessDashboardContent() {
                   }`}
                 >
                   {planConfirmed && business.plan
-                    ? business.trial_end && business.plan === 'premium'
-                      ? t(effectiveLang, 'Premium free trial')
+                    ? isOnPremiumTrial
+                      ? `${t(effectiveLang, 'Premium free trial')} — ${trialDaysLeft} ${t(effectiveLang, 'days left')}`
                       : `${String(t(effectiveLang, String(business.plan).toUpperCase())).toUpperCase()} ${t(effectiveLang, 'Plan').toUpperCase()}`
                     : t(effectiveLang, 'Plan not confirmed')}
                 </span>
@@ -1192,6 +1250,40 @@ function BusinessDashboardContent() {
             ) : null}
 
           </div>
+
+          {isOnPremiumTrial && (
+            <div className="mx-4 mb-4 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 sm:mx-6 dark:border-amber-700/60 dark:bg-amber-950/40">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                  <p className="text-sm font-semibold text-amber-950 dark:text-amber-100">
+                    {t(effectiveLang, 'Premium free trial')} — {trialDaysLeft}{' '}
+                    {t(effectiveLang, 'days remaining')}
+                  </p>
+                  <p className="mt-1 text-xs text-amber-800 dark:text-amber-200/90">
+                    {t(
+                      effectiveLang,
+                      'You will be charged automatically when the trial ends. Cancel anytime during the trial with no charge.'
+                    )}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleCancelPremiumTrial}
+                  disabled={cancellingTrial || appIOS}
+                  className="inline-flex shrink-0 items-center justify-center rounded-lg border border-amber-400 bg-white px-4 py-2 text-sm font-semibold text-amber-900 transition hover:bg-amber-100 disabled:cursor-not-allowed disabled:opacity-60 dark:border-amber-600 dark:bg-amber-900/40 dark:text-amber-50 dark:hover:bg-amber-900/70"
+                >
+                  {cancellingTrial
+                    ? t(effectiveLang, 'Canceling...')
+                    : t(effectiveLang, 'Cancel trial')}
+                </button>
+              </div>
+              {appIOS && (
+                <p className="mt-2 text-xs text-amber-700 dark:text-amber-300">
+                  {t(effectiveLang, 'Manage your plan in your account.')}
+                </p>
+              )}
+            </div>
+          )}
 
           <div className="px-4 py-6 sm:px-6">
             <div className="space-y-6">

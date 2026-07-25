@@ -3,6 +3,7 @@ import Stripe from 'stripe';
 import { createClient } from '@supabase/supabase-js';
 import { sendStripeCheckoutReceiptEmailSafe } from '@/lib/email/stripeCheckoutReceipt';
 import { notifyBannerPromotionPaymentReceived } from '@/lib/email/bannerPromotionEmails';
+import { downgradeBusinessToFree } from '@/lib/businessPlanStripe';
 
 const stripeSecret = process.env.STRIPE_SECRET_KEY;
 const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
@@ -21,6 +22,26 @@ function metaRecord(meta: Stripe.Metadata | null): Record<string, string | undef
     out[k] = v == null ? undefined : String(v);
   }
   return out;
+}
+
+function stripeId(
+  value: string | Stripe.Customer | Stripe.Subscription | Stripe.DeletedCustomer | null | undefined
+): string | null {
+  if (!value) return null;
+  if (typeof value === 'string') return value;
+  return value.id ?? null;
+}
+
+function subscriptionIdFromInvoice(invoice: Stripe.Invoice): string | null {
+  const details = invoice.parent?.subscription_details;
+  if (details?.subscription) return stripeId(details.subscription);
+  return null;
+}
+
+function periodEndFromSubscription(sub: Stripe.Subscription): string | null {
+  const end = sub.items?.data?.[0]?.current_period_end;
+  if (!end) return null;
+  return new Date(end * 1000).toISOString();
 }
 
 export async function POST(req: Request) {
@@ -67,17 +88,40 @@ export async function POST(req: Request) {
         }
 
         const nowIso = new Date().toISOString();
-        const isPremiumTrial = plan === 'premium' && session.subscription;
-        const trialEnd = isPremiumTrial
-          ? new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toISOString()
-          : null;
+        const subscriptionId = stripeId(session.subscription);
+        const customerId = stripeId(session.customer);
+
+        let trialStart: string | null = null;
+        let trialEnd: string | null = null;
+        let planExpiresAt: string | null = null;
+
+        if (subscriptionId) {
+          try {
+            const sub = await stripe.subscriptions.retrieve(subscriptionId);
+            if (sub.trial_end) {
+              trialStart = nowIso;
+              trialEnd = new Date(sub.trial_end * 1000).toISOString();
+              planExpiresAt = trialEnd;
+            } else {
+              planExpiresAt = periodEndFromSubscription(sub);
+            }
+          } catch (subErr) {
+            console.error('[stripe-webhook] Failed to retrieve subscription:', subErr);
+          }
+        }
 
         await supabaseAdmin
           .from('businesses')
           .update({
             plan,
             plan_selected_at: nowIso,
-            ...(isPremiumTrial ? { trial_start: nowIso, trial_end: trialEnd } : {}),
+            stripe_customer_id: customerId,
+            stripe_subscription_id: subscriptionId,
+            ...(trialEnd
+              ? { trial_start: trialStart, trial_end: trialEnd, plan_expires_at: planExpiresAt }
+              : planExpiresAt
+                ? { plan_expires_at: planExpiresAt }
+                : {}),
           })
           .eq('id', businessId);
 
@@ -216,6 +260,58 @@ export async function POST(req: Request) {
           });
         } catch {
           console.warn('[stripe-receipt] helper failed after checkout');
+        }
+      }
+    }
+
+    // After 30-day trial (or yearly renewals): mark paid period and clear active trial flag
+    if (event.type === 'invoice.paid') {
+      const invoice = event.data.object as Stripe.Invoice;
+      const subscriptionId = subscriptionIdFromInvoice(invoice);
+      if (subscriptionId && invoice.amount_paid > 0) {
+        const { data: biz } = await supabaseAdmin
+          .from('businesses')
+          .select('id')
+          .eq('stripe_subscription_id', subscriptionId)
+          .maybeSingle();
+
+        if (biz?.id) {
+          try {
+            const sub = await stripe.subscriptions.retrieve(subscriptionId);
+            const planExpiresAt = periodEndFromSubscription(sub);
+            await supabaseAdmin
+              .from('businesses')
+              .update({
+                trial_end: null,
+                ...(planExpiresAt ? { plan_expires_at: planExpiresAt } : {}),
+              })
+              .eq('id', biz.id);
+          } catch (err) {
+            console.error('[stripe-webhook] invoice.paid business update failed:', err);
+          }
+        }
+      }
+    }
+
+    // Trial cancel or subscription ended — downgrade to free (idempotent)
+    if (event.type === 'customer.subscription.deleted') {
+      const sub = event.data.object as Stripe.Subscription;
+      const meta = metaRecord(sub.metadata);
+      let businessId = meta.business_id ?? null;
+
+      if (!businessId) {
+        const { data: biz } = await supabaseAdmin
+          .from('businesses')
+          .select('id')
+          .eq('stripe_subscription_id', sub.id)
+          .maybeSingle();
+        businessId = biz?.id ?? null;
+      }
+
+      if (businessId) {
+        const { error } = await downgradeBusinessToFree(supabaseAdmin, businessId);
+        if (error) {
+          console.error('[stripe-webhook] subscription.deleted downgrade failed:', error);
         }
       }
     }

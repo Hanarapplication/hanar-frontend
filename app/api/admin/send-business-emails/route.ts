@@ -35,8 +35,7 @@ type Audience =
   | 'business_free'
   | 'business_starter'
   | 'business_growth'
-  | 'business_premium'
-  | 'business_free_trial';
+  | 'business_premium';
 
 async function verifyAdmin(req: Request): Promise<string | null> {
   let user: { id: string; email?: string } | null = null;
@@ -102,7 +101,7 @@ export async function POST(req: Request) {
     const validAudiences: Audience[] = [
       'all_users', 'individuals', 'organizations', 'businesses',
       'business_admin_added', 'organization_admin_added',
-      'business_free', 'business_starter', 'business_growth', 'business_premium', 'business_free_trial',
+      'business_free', 'business_starter', 'business_growth', 'business_premium',
     ];
     if (!audience || !validAudiences.includes(audience)) {
       return NextResponse.json({ error: 'Invalid audience' }, { status: 400 });
@@ -168,9 +167,7 @@ export async function POST(req: Request) {
       } else {
         q = q.is('admin_added_at', null);
       }
-      if (audience === 'business_free_trial') {
-        q = q.eq('plan', 'premium').not('trial_end', 'is', null);
-      } else if (audience.startsWith('business_') && audience !== 'businesses' && audience !== 'business_admin_added') {
+      if (audience.startsWith('business_') && audience !== 'businesses' && audience !== 'business_admin_added') {
         const plan = audience.replace('business_', '');
         q = q.eq('plan', plan);
       }

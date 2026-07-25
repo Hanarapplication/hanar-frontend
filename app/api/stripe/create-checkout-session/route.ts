@@ -55,21 +55,41 @@ export async function POST(req: Request) {
 
       const { data: biz } = await supabaseAdmin
         .from('businesses')
-        .select('id, owner_id')
+        .select('id, owner_id, trial_start, stripe_subscription_id')
         .eq('id', businessId)
         .single();
       if (!biz || biz.owner_id !== userId) {
         return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
       }
 
+      if (biz.stripe_subscription_id) {
+        return NextResponse.json(
+          { error: 'You already have an active Premium subscription. Cancel it first if you need to change plans.' },
+          { status: 400 }
+        );
+      }
+
+      // First-time Premium only: 30-day free trial, then auto-charge yearly. Card required at checkout.
+      const eligibleForTrial = !biz.trial_start;
+
       const session = await stripe.checkout.sessions.create({
         mode: 'subscription',
         payment_method_types: ['card'],
+        payment_method_collection: 'always',
         line_items: [{ price: priceId, quantity: 1 }],
         success_url: `${base}/business/plan?success=1&session_id={CHECKOUT_SESSION_ID}`,
         cancel_url: `${base}/business/plan`,
         client_reference_id: `business_plan:${businessId}:${plan}`,
-        metadata: { type: 'business_plan', business_id: businessId, plan },
+        metadata: {
+          type: 'business_plan',
+          business_id: businessId,
+          plan,
+          trial: eligibleForTrial ? '1' : '0',
+        },
+        subscription_data: {
+          ...(eligibleForTrial ? { trial_period_days: 30 } : {}),
+          metadata: { type: 'business_plan', business_id: businessId, plan },
+        },
       });
 
       return NextResponse.json({ url: session.url });

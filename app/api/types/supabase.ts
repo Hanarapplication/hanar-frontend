@@ -54,6 +54,8 @@ export type Database = {
           claim_status: string | null;
           trial_start: string | null;
           trial_end: string | null;
+          stripe_customer_id: string | null;
+          stripe_subscription_id: string | null;
           is_archived: boolean;
           moderation_status: string | null;
           profile_theme: string;

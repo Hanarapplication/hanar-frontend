@@ -16,8 +16,7 @@ type CustomAudience =
   | 'business_free'
   | 'business_starter'
   | 'business_growth'
-  | 'business_premium'
-  | 'business_free_trial';
+  | 'business_premium';
 
 const CUSTOM_AUDIENCE_OPTIONS: { value: CustomAudience; label: string }[] = [
   { value: 'all_users', label: 'All users (excludes admin-added businesses & orgs)' },
@@ -30,7 +29,6 @@ const CUSTOM_AUDIENCE_OPTIONS: { value: CustomAudience; label: string }[] = [
   { value: 'business_starter', label: 'Businesses: Starter plan (excludes admin-added)' },
   { value: 'business_growth', label: 'Businesses: Growth plan (excludes admin-added)' },
   { value: 'business_premium', label: 'Businesses: Premium plan (excludes admin-added)' },
-  { value: 'business_free_trial', label: 'Businesses: Premium free trial only (excludes admin-added)' },
 ];
 
 export default function AdminSendCustomEmailsPage() {

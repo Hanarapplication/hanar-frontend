@@ -70,7 +70,7 @@ const categories: { key: string; label: string; icon: React.ReactNode; items: Fa
       },
       {
         q: 'What business plans are available?',
-        a: 'Hanar offers four plans: Free (basic listing), Starter (more gallery images and retail items), Growth (notifications to followers, more items), and Premium (full analytics, area blasts, unlimited items, and a free 3-month trial). You can upgrade or change your plan anytime from your dashboard.',
+        a: 'Hanar offers four plans: Free (basic listing), Starter (more gallery images and retail items), Growth (notifications to followers, more items), and Premium (full analytics, area blasts, unlimited items, with a 30-day free trial—cancel anytime during the trial with no charge). You can upgrade or change your plan anytime from your dashboard.',
       },
       {
         q: 'How do I edit my business profile?',
