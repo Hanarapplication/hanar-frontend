@@ -180,8 +180,51 @@ export async function expireCanceledPremiumPlans(
 }
 
 /**
+ * True if this owner already used a Premium free trial (any business, or account flag).
+ */
+export async function ownerHasUsedPremiumTrial(
+  supabaseAdmin: SupabaseClient,
+  ownerId: string | null | undefined
+): Promise<boolean> {
+  if (!ownerId) return false;
+
+  const [{ data: account }, { data: bizRows }] = await Promise.all([
+    supabaseAdmin
+      .from('registeredaccounts')
+      .select('premium_trial_used_at')
+      .eq('user_id', ownerId)
+      .maybeSingle(),
+    supabaseAdmin
+      .from('businesses')
+      .select('id')
+      .eq('owner_id', ownerId)
+      .not('trial_start', 'is', null)
+      .limit(1),
+  ]);
+
+  if (account?.premium_trial_used_at) return true;
+  return (bizRows?.length ?? 0) > 0;
+}
+
+async function markOwnerPremiumTrialUsed(
+  supabaseAdmin: SupabaseClient,
+  ownerId: string | null | undefined,
+  usedAtIso: string
+): Promise<void> {
+  if (!ownerId) return;
+  const { error } = await supabaseAdmin
+    .from('registeredaccounts')
+    .update({ premium_trial_used_at: usedAtIso })
+    .eq('user_id', ownerId)
+    .is('premium_trial_used_at', null);
+  if (error) {
+    console.warn('[premium-trial] could not mark owner trial used:', error.message);
+  }
+}
+
+/**
  * Start a one-time 30-day Premium free trial when admin first approves a business.
- * Skips if they already used a trial or have an active Stripe subscription.
+ * Skips if this business or the same owner account already used a trial.
  */
 export async function startPremiumTrialOnApproval(
   supabaseAdmin: SupabaseClient,
@@ -189,7 +232,7 @@ export async function startPremiumTrialOnApproval(
 ): Promise<{ started: boolean; error: string | null }> {
   const { data: biz, error: fetchErr } = await supabaseAdmin
     .from('businesses')
-    .select('id, trial_start, trial_end, stripe_subscription_id, plan')
+    .select('id, owner_id, trial_start, trial_end, stripe_subscription_id, plan')
     .eq('id', businessId)
     .maybeSingle();
 
@@ -202,7 +245,12 @@ export async function startPremiumTrialOnApproval(
   if (isActivePremiumTrial(biz)) {
     return { started: false, error: null };
   }
-  if (biz.trial_start && biz.trial_end) {
+  // One-time per business: trial_start kept after cancel/expiry
+  if (biz.trial_start) {
+    return { started: false, error: null };
+  }
+  // One-time per owner account across all businesses
+  if (await ownerHasUsedPremiumTrial(supabaseAdmin, biz.owner_id)) {
     return { started: false, error: null };
   }
 
@@ -254,6 +302,8 @@ export async function startPremiumTrialOnApproval(
       .update({ lifecycle_status: 'trial' })
       .eq('id', businessId);
   }
+
+  await markOwnerPremiumTrialUsed(supabaseAdmin, biz.owner_id, nowIso);
   return { started: true, error: null };
 }
 

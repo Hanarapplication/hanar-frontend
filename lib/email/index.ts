@@ -25,6 +25,8 @@ export {
   sendBannerRejectedEmail,
   sendBannerSubmittedEmail,
   sendPaymentReceiptEmail,
+  sendPremiumPaymentFailedEmail,
+  sendPremiumPaymentSucceededEmail,
 } from './transactional';
 
 export { buildBusinessApprovedEmail, type BusinessApprovedTemplateProps } from './templates/businessApproved';

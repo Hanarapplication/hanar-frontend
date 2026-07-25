@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 
 export interface ConfirmModalProps {
   open: boolean;
@@ -26,6 +27,12 @@ export default function ConfirmModal({
   variant = 'default',
   brand = 'Hanar',
 }: ConfirmModalProps) {
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
   useEffect(() => {
     if (open) {
       document.body.style.overflow = 'hidden';
@@ -44,16 +51,17 @@ export default function ConfirmModal({
     return () => document.removeEventListener('keydown', handleEscape);
   }, [open, onClose]);
 
-  if (!open) return null;
+  if (!open || !mounted) return null;
 
   const handleConfirm = () => {
     onConfirm();
     onClose();
   };
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-[100] flex items-center justify-center p-4 overflow-hidden"
+      className="fixed inset-0 z-[9999] flex items-center justify-center p-4"
+      style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0 }}
       role="dialog"
       aria-modal="true"
       aria-labelledby="confirm-modal-title"
@@ -64,7 +72,7 @@ export default function ConfirmModal({
         onClick={onClose}
         aria-hidden="true"
       />
-      <div className="relative z-10 w-full max-w-[22rem] overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-2xl shadow-slate-900/15 dark:border-gray-700 dark:bg-gray-900">
+      <div className="relative z-10 my-auto w-full max-w-[22rem] overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-2xl shadow-slate-900/15 dark:border-gray-700 dark:bg-gray-900">
         <div className="border-b border-slate-100 px-5 pt-5 pb-4 dark:border-gray-800">
           <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400 dark:text-gray-500">
             {brand}
@@ -105,6 +113,7 @@ export default function ConfirmModal({
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

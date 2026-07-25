@@ -70,6 +70,7 @@ function BusinessPlanContent() {
     trial_start: string | null;
     plan_expires_at: string | null;
     cancel_at_period_end: boolean;
+    owner_trial_used: boolean;
   } | null>(null);
 
   const redirectTimerRef = useRef<number | null>(null);
@@ -106,12 +107,25 @@ function BusinessPlanContent() {
 
         if (plansError) throw plansError;
 
-        // Fetch current business
-        const { data, error } = await supabase
-          .from('businesses')
-          .select('id, plan, plan_selected_at, trial_end, trial_start, plan_expires_at, cancel_at_period_end')
-          .eq('owner_id', userId)
-          .maybeSingle();
+        // Fetch current business + whether this owner already used a Premium trial
+        const [{ data, error }, accountRes, ownerTrialBizRes] = await Promise.all([
+          supabase
+            .from('businesses')
+            .select('id, plan, plan_selected_at, trial_end, trial_start, plan_expires_at, cancel_at_period_end')
+            .eq('owner_id', userId)
+            .maybeSingle(),
+          supabase
+            .from('registeredaccounts')
+            .select('premium_trial_used_at')
+            .eq('user_id', userId)
+            .maybeSingle(),
+          supabase
+            .from('businesses')
+            .select('id')
+            .eq('owner_id', userId)
+            .not('trial_start', 'is', null)
+            .limit(1),
+        ]);
 
         if (error) throw error;
 
@@ -126,6 +140,10 @@ function BusinessPlanContent() {
         const trialEnd = data.trial_end ? String(data.trial_end) : null;
         const trialStart = data.trial_start ? String(data.trial_start) : null;
         const planExpiresAt = data.plan_expires_at ? String(data.plan_expires_at) : null;
+        const ownerTrialUsed =
+          !!accountRes.data?.premium_trial_used_at ||
+          !!trialStart ||
+          (ownerTrialBizRes.data?.length ?? 0) > 0;
 
         if (isMounted) {
           setPlans(filterPublicSelectableBusinessPlans((plansData as BusinessPlan[]) || []));
@@ -137,6 +155,7 @@ function BusinessPlanContent() {
             trial_start: trialStart,
             plan_expires_at: planExpiresAt,
             cancel_at_period_end: !!data.cancel_at_period_end,
+            owner_trial_used: ownerTrialUsed,
           });
         }
       } catch (err: any) {
@@ -279,7 +298,7 @@ function BusinessPlanContent() {
     new Date(biz.trial_end).getTime() > Date.now();
   const isPaidPremium = currentPlan === 'premium' && !isOnPremiumTrial;
   const isPremiumCancelScheduled = isPaidPremium && !!biz?.cancel_at_period_end;
-  const eligibleForPremiumTrial = !biz?.trial_start;
+  const eligibleForPremiumTrial = !biz?.trial_start && !biz?.owner_trial_used;
   const MS_PER_DAY = 24 * 60 * 60 * 1000;
   const daysRemaining = biz?.trial_end
     ? Math.max(0, Math.ceil((new Date(biz.trial_end).getTime() - Date.now()) / MS_PER_DAY))
@@ -450,11 +469,11 @@ function BusinessPlanContent() {
           planExpiresOnLabel
             ? `${t(effectiveLang, 'You keep Premium until')} ${planExpiresOnLabel}. ${t(
                 effectiveLang,
-                'No refund for the current period. You will not be charged again.'
+                'No refund. After that you move to Free and lose Premium features including extra gallery photos, more listings, area blasts, follower notifications, and other Premium features.'
               )}`
             : t(
                 effectiveLang,
-                'You keep Premium until the end of your paid year. No refund for the current period. You will not be charged again.'
+                'You keep Premium until the end of your paid year. No refund. After that you move to Free and lose Premium features including extra gallery photos, more listings, area blasts, follower notifications, and other Premium features.'
               )
         }
         confirmLabel={t(effectiveLang, 'Cancel plan')}

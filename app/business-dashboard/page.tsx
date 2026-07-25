@@ -300,7 +300,7 @@ function BusinessDashboardContent() {
   const [removingBannerId, setRemovingBannerId] = useState<string | null>(null);
   const [cancellingTrial, setCancellingTrial] = useState(false);
   const [cancellingPlan, setCancellingPlan] = useState(false);
-  const [cancelConfirm, setCancelConfirm] = useState<null | 'trial' | 'plan'>(null);
+  const [cancelConfirm, setCancelConfirm] = useState<null | 'trial' | 'trial-sure' | 'plan'>(null);
   const [notificationToDelete, setNotificationToDelete] = useState<NotificationHistoryItem | null>(null);
   const [deletingNotificationId, setDeletingNotificationId] = useState<string | null>(null);
   const [insightsOpen, setInsightsOpen] = useState(false);
@@ -2562,15 +2562,29 @@ function BusinessDashboardContent() {
 
       <ConfirmModal
         open={cancelConfirm === 'trial'}
-        onClose={() => setCancelConfirm(null)}
+        onClose={() => setCancelConfirm((c) => (c === 'trial' ? null : c))}
         brand="Hanar"
         title={t(effectiveLang, 'Cancel free trial?')}
         message={t(
           effectiveLang,
-          'You will not be charged. Your business will move to the Free plan.'
+          'You will not be charged, and your business will move to Free right away. You will lose Premium features including extra gallery photos, more listings, area blasts, follower notifications, and other Premium features.'
         )}
         confirmLabel={t(effectiveLang, 'Cancel trial')}
         cancelLabel={t(effectiveLang, 'Keep trial')}
+        variant="danger"
+        onConfirm={() => setCancelConfirm('trial-sure')}
+      />
+      <ConfirmModal
+        open={cancelConfirm === 'trial-sure'}
+        onClose={() => setCancelConfirm(null)}
+        brand="Hanar"
+        title={t(effectiveLang, 'Are you sure?')}
+        message={t(
+          effectiveLang,
+          'This cannot be undone. Your Premium free trial will end now and your business will move to Free.'
+        )}
+        confirmLabel={t(effectiveLang, 'Yes')}
+        cancelLabel={t(effectiveLang, 'No')}
         variant="danger"
         onConfirm={() => {
           void handleCancelPremiumTrial();
@@ -2585,11 +2599,11 @@ function BusinessDashboardContent() {
           planExpiresOnLabel
             ? `${t(effectiveLang, 'You keep Premium until')} ${planExpiresOnLabel}. ${t(
                 effectiveLang,
-                'No refund for the current period. You will not be charged again.'
+                'No refund. After that you move to Free and lose Premium features including extra gallery photos, more listings, area blasts, follower notifications, and other Premium features.'
               )}`
             : t(
                 effectiveLang,
-                'You keep Premium until the end of your paid year. No refund for the current period. You will not be charged again.'
+                'You keep Premium until the end of your paid year. No refund. After that you move to Free and lose Premium features including extra gallery photos, more listings, area blasts, follower notifications, and other Premium features.'
               )
         }
         confirmLabel={t(effectiveLang, 'Cancel plan')}

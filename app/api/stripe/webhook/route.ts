@@ -8,6 +8,10 @@ import {
   clearPaymentFailureState,
   recordPremiumPaymentFailure,
 } from '@/lib/businessPlanPaymentRetries';
+import {
+  notifyPremiumPaymentFailed,
+  notifyPremiumPaymentSucceeded,
+} from '@/lib/notifyBusinessPremiumBilling';
 
 const stripeSecret = process.env.STRIPE_SECRET_KEY;
 const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
@@ -274,12 +278,15 @@ export async function POST(req: Request) {
       if (subscriptionId && invoice.amount_paid > 0) {
         const { data: biz } = await supabaseAdmin
           .from('businesses')
-          .select('id')
+          .select('id, payment_failed_at, payment_fail_count')
           .eq('stripe_subscription_id', subscriptionId)
           .maybeSingle();
 
         if (biz?.id) {
           try {
+            const hadFailure =
+              !!biz.payment_failed_at ||
+              (typeof biz.payment_fail_count === 'number' && biz.payment_fail_count > 0);
             const sub = await stripe.subscriptions.retrieve(subscriptionId);
             const planExpiresAt = periodEndFromSubscription(sub);
             await clearPaymentFailureState(supabaseAdmin, biz.id, {
@@ -287,6 +294,19 @@ export async function POST(req: Request) {
               cancel_at_period_end: !!sub.cancel_at_period_end,
               ...(planExpiresAt ? { plan_expires_at: planExpiresAt } : {}),
             });
+            // Notify on renew/resubscribe/recovery. Skip first checkout create (receipt already sent).
+            const reason = invoice.billing_reason;
+            const isRenew =
+              reason === 'subscription_cycle' ||
+              reason === 'subscription_update' ||
+              reason === 'subscription_threshold';
+            if (hadFailure || isRenew) {
+              await notifyPremiumPaymentSucceeded(supabaseAdmin, {
+                businessId: biz.id,
+                recovered: hadFailure,
+                planExpiresAt,
+              });
+            }
           } catch (err) {
             console.error('[stripe-webhook] invoice.paid business update failed:', err);
           }
@@ -313,8 +333,20 @@ export async function POST(req: Request) {
           );
           if (result.error) {
             console.error('[stripe-webhook] payment failure handling failed:', result.error);
-          } else if (result.downgraded) {
-            console.log('[stripe-webhook] downgraded to free after', result.failCount, 'failed payments:', biz.id);
+          } else {
+            if (result.downgraded) {
+              console.log(
+                '[stripe-webhook] downgraded to free after',
+                result.failCount,
+                'failed payments:',
+                biz.id
+              );
+            }
+            await notifyPremiumPaymentFailed(supabaseAdmin, {
+              businessId: biz.id,
+              failCount: result.failCount,
+              downgraded: result.downgraded,
+            });
           }
         }
       }

@@ -9,6 +9,8 @@ import { buildMarketplaceRejectedEmail } from './templates/marketplaceRejected';
 import { buildMarketplaceSubmittedEmail } from './templates/marketplaceSubmitted';
 import { buildMarketplaceItemDeletedEmail } from './templates/marketplaceItemDeleted';
 import { buildPaymentReceiptEmail } from './templates/paymentReceipt';
+import { buildPremiumPaymentFailedEmail } from './templates/premiumPaymentFailed';
+import { buildPremiumPaymentSucceededEmail } from './templates/premiumPaymentSucceeded';
 import { buildBannerApprovedEmail } from './templates/bannerApproved';
 import { buildBannerOnHoldEmail } from './templates/bannerOnHold';
 import { buildBannerPaymentReceivedEmail } from './templates/bannerPaymentReceived';
@@ -292,5 +294,47 @@ export async function sendPaymentReceiptEmail(
     html: body.html,
     text: body.text,
     tags: [...tag('template', 'payment_receipt'), ...(extraTags ?? [])],
+  });
+}
+
+export async function sendPremiumPaymentFailedEmail(
+  to: string,
+  props: Parameters<typeof buildPremiumPaymentFailedEmail>[0] & { tags?: HanarEmailTag[] }
+): Promise<SendHanarEmailResult> {
+  const { tags: extraTags, ...rest } = props;
+  const body = buildPremiumPaymentFailedEmail({
+    ...rest,
+    origin: rest.origin ?? defaultOrigin() ?? null,
+  });
+  return sendHanarEmail({
+    to,
+    subject: body.subject,
+    html: body.html,
+    text: body.text,
+    tags: [
+      ...tag('template', rest.downgraded ? 'premium_payment_downgraded' : 'premium_payment_failed'),
+      ...(extraTags ?? []),
+    ],
+  });
+}
+
+export async function sendPremiumPaymentSucceededEmail(
+  to: string,
+  props: Parameters<typeof buildPremiumPaymentSucceededEmail>[0] & { tags?: HanarEmailTag[] }
+): Promise<SendHanarEmailResult> {
+  const { tags: extraTags, ...rest } = props;
+  const body = buildPremiumPaymentSucceededEmail({
+    ...rest,
+    origin: rest.origin ?? defaultOrigin() ?? null,
+  });
+  return sendHanarEmail({
+    to,
+    subject: body.subject,
+    html: body.html,
+    text: body.text,
+    tags: [
+      ...tag('template', rest.recovered ? 'premium_payment_recovered' : 'premium_payment_succeeded'),
+      ...(extraTags ?? []),
+    ],
   });
 }
