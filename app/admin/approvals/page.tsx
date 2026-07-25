@@ -245,9 +245,18 @@ export default function AdminApprovalsPage() {
   // ✅ Apply plan via admin API (cancels Stripe + clears billing when leaving Premium)
   async function applyPlan(businessId: string, plan: PlanName, years: number) {
     try {
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+      const token = session?.access_token;
+
       const res = await fetch(`/api/admin/businesses/${encodeURIComponent(businessId)}/plan`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
         body: JSON.stringify({ plan, years }),
       });
       const payload = await res.json().catch(() => ({}));

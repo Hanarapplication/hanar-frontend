@@ -37,7 +37,12 @@ const allowedRoles = [
 
 const ALLOWED_PLANS = new Set(['free', 'starter', 'growth', 'premium']);
 
-async function verifyAdmin(req: Request): Promise<{ id: string; email: string } | null> {
+async function verifyAdmin(req: Request): Promise<boolean> {
+  // Primary: admin panel sets adminRole cookie (same as notifications / other admin APIs)
+  const cookieStore = await cookies();
+  const cookieRole = cookieStore.get('adminRole')?.value;
+  if (cookieRole && allowedRoles.includes(cookieRole)) return true;
+
   let user: { id: string; email?: string } | null = null;
 
   const supabaseServer = createRouteHandlerClient({ cookies });
@@ -51,18 +56,12 @@ async function verifyAdmin(req: Request): Promise<{ id: string; email: string } 
     const authHeader = req.headers.get('authorization') || '';
     const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
     if (token) {
-      const supabaseAnon = createClient(SUPABASE_URL!, ANON_KEY, {
-        auth: { persistSession: false },
-        global: { headers: { Authorization: `Bearer ${token}` } },
-      });
-      const {
-        data: { user: tokenUser },
-      } = await supabaseAnon.auth.getUser();
-      if (tokenUser) user = tokenUser;
+      const { data: adminUserData } = await supabaseAdmin.auth.getUser(token);
+      if (adminUserData?.user) user = adminUserData.user;
     }
   }
 
-  if (!user?.id || !user?.email) return null;
+  if (!user?.id || !user?.email) return false;
 
   const { data: adminData } = await supabaseAdmin
     .from('adminaccounts')
@@ -75,12 +74,12 @@ async function verifyAdmin(req: Request): Promise<{ id: string; email: string } 
       await supabaseAdmin
         .from('adminaccounts')
         .select('role')
-        .eq('email', user.email!.toLowerCase())
+        .eq('email', user.email.toLowerCase())
         .maybeSingle()
     ).data;
 
-  if (!roleData?.role || !allowedRoles.includes(roleData.role)) return null;
-  return { id: user.id, email: user.email };
+  const role = String(roleData?.role || '').toLowerCase();
+  return !!role && allowedRoles.includes(role);
 }
 
 type RouteContext = { params: Promise<{ id: string }> };
@@ -91,8 +90,9 @@ type RouteContext = { params: Promise<{ id: string }> };
  */
 export async function POST(req: Request, context: RouteContext) {
   try {
-    const admin = await verifyAdmin(req);
-    if (!admin) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    if (!(await verifyAdmin(req))) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    }
 
     const { id: businessId } = await context.params;
     if (!businessId) {
