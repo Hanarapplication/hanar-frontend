@@ -5,14 +5,28 @@ import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { useKeenSlider } from 'keen-slider/react';
 import Footer from '@/components/Footer';
-import { Trash2, SendHorizontal, X, Search, ThumbsUp, SlidersHorizontal } from 'lucide-react';
+import {
+  Trash2,
+  SendHorizontal,
+  X,
+  Search,
+  ThumbsUp,
+  Languages,
+  Store,
+  ShoppingCart,
+  MapPin,
+  Images,
+} from 'lucide-react';
 import toast from 'react-hot-toast';
 import { supabase } from '@/lib/supabaseClient';
 import PostActionsBar from '@/components/PostActionsBar';
+import { AppDialogView, confirmDialog } from '@/components/AppDialog';
+import { HOME_FEED_SEARCH_EVENT } from '@/components/NavbarEntitySearch';
 import FeedPostCommentsSheet, { groupCommentsByRoot } from '@/components/FeedPostCommentsSheet';
 import FeedVideoPlayer from '@/components/FeedVideoPlayer';
 import PullToRefresh from '@/components/PullToRefresh';
 import { Avatar } from '@/components/Avatar';
+import { getPostHashtags, getRelatedHashtags, normalizeHashtag } from '@/lib/hashtags';
 import CreateCommunityPostClient, { type PublishedCommunityPost } from '@/app/community/post/CreateCommunityPostClient';
 import { useLanguage } from '@/context/LanguageContext';
 import { getNativeLanguageName, supportedLanguages } from '@/utils/languages';
@@ -39,21 +53,38 @@ type SliderBusiness = {
 type AdBanner = { id: string; image: string; link: string; alt: string };
 
 /** Neutral rule between feed / skeleton rows */
-const HOME_FEED_BETWEEN_ROW =
-  'h-px w-full shrink-0 bg-slate-300 dark:bg-gray-600';
+const HOME_FEED_BETWEEN_ROW = 'h-2 w-full shrink-0 sm:h-3';
 
-/**
- * Home "Ask" composer — height fits between fixed top nav and fixed bottom explore CTAs
- * plus safe-area insets; see Navbar + ConditionalAppShell. `100svh` keeps the panel above the
- * bottom bar when mobile browser chrome resizes the viewport.
- */
-const HOME_ASK_COMPOSER_MAX_HEIGHT =
-  'min(calc(100svh - 4rem - env(safe-area-inset-top,0px) - 7.75rem - env(safe-area-inset-bottom,0px) - 0.75rem), 940px)';
+/** "5m ago" / "3 days ago" style label for the first week, then a short date. */
+function formatRelativeTime(value: string | null | undefined, lang: string): string {
+  if (!value) return '';
+  const date = new Date(value);
+  const ms = date.getTime();
+  if (Number.isNaN(ms)) return '';
+  const locale = lang && lang !== 'auto' ? lang : undefined;
+  const seconds = Math.round((ms - Date.now()) / 1000);
+  const abs = Math.abs(seconds);
+  try {
+    const rtf = new Intl.RelativeTimeFormat(locale, { numeric: 'auto', style: 'short' });
+    if (abs < 60) return rtf.format(0, 'second');
+    if (abs < 3600) return rtf.format(Math.round(seconds / 60), 'minute');
+    if (abs < 86400) return rtf.format(Math.round(seconds / 3600), 'hour');
+    if (abs < 7 * 86400) return rtf.format(Math.round(seconds / 86400), 'day');
+    return date.toLocaleDateString(locale, {
+      month: 'short',
+      day: 'numeric',
+      ...(date.getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {}),
+    });
+  } catch {
+    return date.toLocaleDateString();
+  }
+}
 
 type CommunityPost = {
   id: string;
   title: string;
   body: string;
+  tags?: string[] | null;
   language?: string | null;
   created_at: string;
   author: string;
@@ -348,17 +379,23 @@ function mergePostsInApiOrderWithShuffledMisc(
   return merged;
 }
 
+/** Shared look for every home feed card (posts, sliders, ads, businesses). */
+const HOME_FEED_CARD = 'rounded-none border-0 bg-white p-4 shadow-sm dark:bg-gray-800 sm:p-5';
+
+/** More, smaller tiles on wide screens so slider cards stay close to post height. */
+const HOME_FEED_SLIDER_BREAKPOINTS = {
+  '(min-width: 640px)': { slides: { perView: 3.2, spacing: 10 } },
+  '(min-width: 1024px)': { slides: { perView: 5, spacing: 12 } },
+  '(min-width: 1536px)': { slides: { perView: 7, spacing: 12 } },
+};
+
 const BusinessSliderCard = ({ items }: { items: SliderBusiness[] }) => {
   const { effectiveLang } = useLanguage();
   if (!items.length) return null;
   const [sliderRef, slider] = useKeenSlider({
     loop: true,
-    slides: { perView: 3, spacing: 8 },
-    breakpoints: {
-      '(max-width: 768px)': {
-        slides: { perView: 2.2, spacing: 6 },
-      },
-    },
+    slides: { perView: 2.2, spacing: 8 },
+    breakpoints: HOME_FEED_SLIDER_BREAKPOINTS,
   });
 
   useEffect(() => {
@@ -369,18 +406,18 @@ const BusinessSliderCard = ({ items }: { items: SliderBusiness[] }) => {
   }, [slider]);
 
   return (
-    <section className="rounded-none bg-white shadow-sm p-4 dark:bg-gray-800">
+    <section className={HOME_FEED_CARD}>
       <div className="flex items-center justify-between mb-3">
-        <h2 className="text-base font-semibold text-slate-700">{t(effectiveLang, 'Featured businesses')}</h2>
-        <Link href="/businesses" className="text-sm text-rose-600 hover:underline">{t(effectiveLang, 'View all')}</Link>
+        <h2 className="text-[15px] font-semibold text-slate-900 dark:text-gray-100">{t(effectiveLang, 'Featured businesses')}</h2>
+        <Link href="/businesses" className="text-sm font-semibold text-rose-600 hover:underline dark:text-rose-400">{t(effectiveLang, 'View all')}</Link>
       </div>
-      <div ref={sliderRef} className="keen-slider overflow-hidden rounded-none">
+      <div ref={sliderRef} className="keen-slider overflow-hidden">
         {items.map((biz) => (
           <Link
             key={biz.id}
             href={`/business/${biz.slug}`}
             data-keen-slider-clickable
-            className="keen-slider__slide block rounded-none bg-white no-underline overflow-hidden shadow-sm dark:bg-gray-800"
+            className="keen-slider__slide block overflow-hidden rounded-lg border border-slate-200 bg-white no-underline dark:border-gray-700 dark:bg-gray-800"
           >
             <div className="relative">
               <img
@@ -388,7 +425,7 @@ const BusinessSliderCard = ({ items }: { items: SliderBusiness[] }) => {
                 alt={biz.name}
                 loading="lazy"
                 decoding="async"
-                className="aspect-square h-auto w-full object-cover"
+                className="aspect-[4/3] h-auto w-full object-cover"
               />
               {(biz.plan || '').toLowerCase() === 'premium' && (
                 <span className="absolute bottom-1 left-1 inline-flex items-center gap-0.5 rounded-md bg-amber-500/90 backdrop-blur-sm px-1 py-[1px] text-[9px] font-bold text-white shadow-sm">
@@ -398,8 +435,8 @@ const BusinessSliderCard = ({ items }: { items: SliderBusiness[] }) => {
               )}
             </div>
             <div className="p-2">
-              <p className="text-sm font-semibold text-slate-800 truncate">{biz.name}</p>
-              <p className="text-sm text-slate-500">{t(effectiveLang, biz.category)}</p>
+              <p className="truncate text-sm font-semibold text-slate-800 dark:text-gray-100">{biz.name}</p>
+              <p className="truncate text-xs text-slate-500 dark:text-gray-400">{t(effectiveLang, biz.category)}</p>
             </div>
           </Link>
         ))}
@@ -422,12 +459,8 @@ const MarketplaceCategorySliderCard = ({
   if (!slides.length) return null;
   const [sliderRef, slider] = useKeenSlider({
     loop: slides.length > 2,
-    slides: { perView: 3, spacing: 8 },
-    breakpoints: {
-      '(max-width: 768px)': {
-        slides: { perView: 2.2, spacing: 6 },
-      },
-    },
+    slides: { perView: 2.2, spacing: 8 },
+    breakpoints: HOME_FEED_SLIDER_BREAKPOINTS,
   });
 
   useEffect(() => {
@@ -438,20 +471,20 @@ const MarketplaceCategorySliderCard = ({
   }, [slider]);
 
   return (
-    <section className="rounded-none bg-white shadow-sm p-4 dark:bg-gray-800">
+    <section className={HOME_FEED_CARD}>
       <div className="mb-3 flex items-center justify-between gap-2">
-        <h2 className="min-w-0 truncate text-base font-semibold text-slate-700 dark:text-gray-200">{t(effectiveLang, categoryLabel)}</h2>
-        <Link href="/marketplace" className="shrink-0 text-sm text-rose-600 hover:underline dark:text-rose-400">
+        <h2 className="min-w-0 truncate text-[15px] font-semibold text-slate-900 dark:text-gray-100">{t(effectiveLang, categoryLabel)}</h2>
+        <Link href="/marketplace" className="shrink-0 text-sm font-semibold text-rose-600 hover:underline dark:text-rose-400">
           {t(effectiveLang, 'Browse')}
         </Link>
       </div>
-      <div ref={sliderRef} className="keen-slider overflow-hidden rounded-none">
+      <div ref={sliderRef} className="keen-slider overflow-hidden">
         {slides.map((item) => (
           <Link
             key={item.id}
             href={`/marketplace/${item.slug || item.id}`}
             data-keen-slider-clickable
-            className="keen-slider__slide block rounded-none bg-white no-underline overflow-hidden shadow-sm dark:bg-gray-800"
+            className="keen-slider__slide block overflow-hidden rounded-lg border border-slate-200 bg-white no-underline dark:border-gray-700 dark:bg-gray-800"
           >
             <div className="relative">
               <img
@@ -459,7 +492,7 @@ const MarketplaceCategorySliderCard = ({
                 alt={item.title}
                 loading="lazy"
                 decoding="async"
-                className="aspect-square h-auto w-full object-cover"
+                className="aspect-[4/3] h-auto w-full object-cover"
               />
               {item.business_id &&
                 (item.business_verified ? (
@@ -498,6 +531,7 @@ const MarketplaceCategorySliderCard = ({
 };
 
 function AdCardWithTrack({ banner }: { banner: AdBanner }) {
+  const { effectiveLang } = useLanguage();
   const ref = useRef<HTMLElement>(null);
   const tracked = useRef(false);
 
@@ -521,11 +555,9 @@ function AdCardWithTrack({ banner }: { banner: AdBanner }) {
   }, [banner.id]);
 
   return (
-    <section
-      ref={ref}
-      className="rounded-none overflow-hidden bg-white shadow-sm dark:bg-gray-800"
-    >
-      <Link href={banner.link} {...(banner.link.startsWith('/') || (typeof window !== 'undefined' && banner.link.includes(window.location.hostname)) ? {} : { target: '_blank', rel: 'noopener noreferrer' })} className="block w-full">
+    <section ref={ref} className={HOME_FEED_CARD}>
+      <p className="mb-2 text-xs font-medium text-slate-500 dark:text-gray-400">{t(effectiveLang, 'Sponsored')}</p>
+      <Link href={banner.link} {...(banner.link.startsWith('/') || (typeof window !== 'undefined' && banner.link.includes(window.location.hostname)) ? {} : { target: '_blank', rel: 'noopener noreferrer' })} className="mx-auto block w-full max-w-2xl overflow-hidden rounded-lg">
         <div className="relative w-full aspect-[1200/630] bg-slate-100 dark:bg-gray-700">
           <img
             src={banner.image}
@@ -574,25 +606,23 @@ function FeedBusinessCardWithTrack({
   return (
     <article
       ref={ref}
-      className="hanar-feed-business-card overflow-hidden rounded-none border border-slate-200 bg-white p-0 shadow-sm dark:border-slate-700 dark:bg-white"
+      className={`hanar-feed-business-card ${HOME_FEED_CARD}`}
     >
-      <div className="flex items-stretch">
-        <div className="flex shrink-0 items-center border-r border-slate-100 bg-white p-4 dark:border-slate-200">
-          <Link href={`/business/${business.slug}`} className="shrink-0">
-            <img
-              src={business.logo_url || 'https://images.unsplash.com/photo-1557426272-fc91fdb8f385?w=600&auto=format&fit=crop'}
-              alt={business.business_name}
-              loading="lazy"
-              decoding="async"
-              className="h-14 w-14 rounded-none border border-slate-200 object-cover dark:border-slate-300"
-            />
-          </Link>
-        </div>
-        <div className="min-w-0 flex-1 bg-white px-4 py-4">
+      <div className="flex items-center gap-3">
+        <Link href={`/business/${business.slug}`} className="shrink-0">
+          <img
+            src={business.logo_url || 'https://images.unsplash.com/photo-1557426272-fc91fdb8f385?w=600&auto=format&fit=crop'}
+            alt={business.business_name}
+            loading="lazy"
+            decoding="async"
+            className="h-14 w-14 rounded-lg border border-slate-200 object-cover dark:border-gray-600"
+          />
+        </Link>
+        <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-1.5">
             <Link
               href={`/business/${business.slug}`}
-              className="text-base font-semibold text-slate-900 transition-colors hover:text-blue-800 hover:underline dark:text-slate-900"
+              className="text-[15px] font-semibold text-slate-900 hover:underline dark:text-gray-100"
             >
               {business.business_name}
             </Link>
@@ -603,8 +633,8 @@ function FeedBusinessCardWithTrack({
               </span>
             )}
           </div>
-          <p className="text-sm italic text-slate-600 dark:text-slate-600">{business.subcategory || business.category || 'Business'}</p>
-          <p className="mt-1 text-sm font-semibold text-emerald-700 dark:text-emerald-700">
+          <p className="text-sm text-slate-500 dark:text-gray-400">{business.subcategory || business.category || 'Business'}</p>
+          <p className="mt-1 text-sm font-semibold text-emerald-700 dark:text-emerald-400">
             {typeof business.distance === 'number' ? (
               getBusinessMessage(business)
             ) : (
@@ -612,7 +642,7 @@ function FeedBusinessCardWithTrack({
             )}
           </p>
           {business.created_at && (
-            <p className="mt-1 text-sm text-slate-500 dark:text-slate-500">Joined {formatDateLabel(business.created_at)}</p>
+            <p className="mt-0.5 text-xs text-slate-500 dark:text-gray-400">Joined {formatDateLabel(business.created_at)}</p>
           )}
         </div>
       </div>
@@ -640,6 +670,8 @@ type FeedCache = {
   marketplaceItems: MarketplaceItem[];
   feedBanners: AdBanner[];
 };
+
+type FeedSideData = Pick<FeedCache, 'businesses' | 'organizations' | 'marketplaceItems'>;
 
 function readFeedCache(expectedPostFeedLangKey: string, expectedTab: HomeFeedTab): FeedCache | null {
   try {
@@ -747,17 +779,77 @@ export default function Home() {
   const [feedSearchQuery, setFeedSearchQuery] = useState('');
   const [homeFeedFilterOpen, setHomeFeedFilterOpen] = useState(false);
   const [homeFeedFilterPanelPos, setHomeFeedFilterPanelPos] = useState<{ top: number; right: number } | null>(null);
-  const homeFeedSearchInputRef = useRef<HTMLInputElement | null>(null);
-  const homeFeedSearchBoxRef = useRef<HTMLDivElement | null>(null);
   const homeFeedFilterButtonRef = useRef<HTMLButtonElement | null>(null);
   const homeFeedFilterPanelRef = useRef<HTMLDivElement | null>(null);
   const bottomRef = useRef<HTMLDivElement | null>(null);
   const [currentUser, setCurrentUser] = useState<{ id: string; username: string | null; displayName: string | null; avatarUrl: string | null }>({ id: '', username: null, displayName: null, avatarUrl: null });
   const [composerExpanded, setComposerExpanded] = useState(false);
+  /** Mount the composer on first open so logged-out visitors never load it. */
+  const [composerMounted, setComposerMounted] = useState(false);
+  const [composerMediaRequest, setComposerMediaRequest] = useState<{ id: number; file: File } | null>(null);
+  const [composerTagsRequest, setComposerTagsRequest] = useState(0);
+  const homeMediaInputRef = useRef<HTMLInputElement | null>(null);
+  const [activeHashtag, setActiveHashtag] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    const raw = params.get('tag');
+    const norm = raw ? normalizeHashtag(raw) : '';
+    if (norm) setActiveHashtag(norm);
+    const initialQuery = params.get('q');
+    if (initialQuery) setFeedSearchQuery(initialQuery);
+  }, []);
+
+  /** Unified navbar search filters this feed in place via `?q=` / custom event. */
+  useEffect(() => {
+    const onNavbarSearch = (e: Event) => {
+      setFeedSearchQuery((e as CustomEvent<string>).detail ?? '');
+    };
+    const onPopState = () => {
+      const params = new URLSearchParams(window.location.search);
+      setFeedSearchQuery(params.get('q') ?? '');
+      const rawTag = params.get('tag');
+      setActiveHashtag(rawTag ? normalizeHashtag(rawTag) || null : null);
+    };
+    window.addEventListener(HOME_FEED_SEARCH_EVENT, onNavbarSearch);
+    window.addEventListener('popstate', onPopState);
+    return () => {
+      window.removeEventListener(HOME_FEED_SEARCH_EVENT, onNavbarSearch);
+      window.removeEventListener('popstate', onPopState);
+    };
+  }, []);
+
+  const clearFeedSearch = useCallback(() => {
+    setFeedSearchQuery('');
+    if (typeof window !== 'undefined') {
+      const url = new URL(window.location.href);
+      url.searchParams.delete('q');
+      window.history.replaceState({}, '', url.toString());
+    }
+  }, []);
+
+  const selectHashtag = useCallback((rawTag: string | null) => {
+    const next = rawTag ? normalizeHashtag(rawTag) : null;
+    setActiveHashtag(next || null);
+    if (typeof window !== 'undefined') {
+      const url = new URL(window.location.href);
+      if (next) {
+        url.searchParams.set('tag', next);
+      } else {
+        url.searchParams.delete('tag');
+      }
+      window.history.replaceState({}, '', url.toString());
+      if (next) {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    }
+  }, []);
   const [likedPosts, setLikedPosts] = useState<Set<string>>(new Set());
   const [commentInputs, setCommentInputs] = useState<Record<string, string>>({});
   const [commentsByPost, setCommentsByPost] = useState<Record<string, Comment[]>>({});
   const [deletingPost, setDeletingPost] = useState<string | null>(null);
+  const [deleteConfirmPostId, setDeleteConfirmPostId] = useState<string | null>(null);
   const [commentsOpen, setCommentsOpen] = useState<Set<string>>(new Set());
   const [commentLoading, setCommentLoading] = useState<Record<string, boolean>>({});
   const [videoCommentsSheetPostId, setVideoCommentsSheetPostId] = useState<string | null>(null);
@@ -910,13 +1002,8 @@ export default function Home() {
     return () => window.removeEventListener('location:updated', handleLocationUpdate as EventListener);
   }, []);
 
-  const loadHomeFeed = async () => {
-    const feedLangsForRequest = normalizeFeedLangsList(postFeedLangsRef.current);
-    const tab = homeFeedTabRef.current;
-    const [audienceJson, businessRes, orgRes, retailRes, dealershipRes, realEstateRes, individualRes] = await Promise.all([
-      fetch('/api/user/audience-segment')
-        .then((r) => r.json().catch(() => ({})))
-        .catch(() => ({})),
+  const loadFeedSideData = async (): Promise<FeedSideData> => {
+    const [businessRes, orgRes, retailRes, dealershipRes, realEstateRes, individualRes] = await Promise.all([
       supabase
         .from('businesses')
         .select('id, business_name, category, subcategory, address, logo_url, slug, lat, lon, created_at, plan')
@@ -1031,180 +1118,6 @@ export default function Home() {
         };
       });
 
-    const { data: homeSession } = await supabase.auth.getSession();
-    const deviceLang =
-      typeof navigator !== 'undefined' ? (navigator.language?.split('-')[0] || '').toLowerCase() : '';
-
-    let rawPosts: CommunityPost[] = [];
-    try {
-      const rankedRes = await fetch('/api/community/home-feed-posts', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(homeSession?.session?.access_token
-            ? { Authorization: `Bearer ${homeSession.session.access_token}` }
-            : {}),
-        },
-        credentials: 'include',
-        body: JSON.stringify({
-          userId: homeSession?.session?.user?.id,
-          explore: true,
-          limit: 48,
-          candidateLimit: 320,
-          primaryLang: null,
-          spokenLanguages: Array.isArray(audienceJson?.spoken_languages) ? audienceJson.spoken_languages : [],
-          deviceLang: deviceLang || null,
-          ...(feedLangsForRequest.length > 0 ? { feedLangs: feedLangsForRequest } : {}),
-          feedSort: tab === 'popular' ? 'popular' : 'for_you',
-          tag: tab === 'news' ? 'news' : null,
-        }),
-      });
-      const rankedPayload = await rankedRes.json().catch(() => ({}));
-      if (rankedRes.ok && Array.isArray(rankedPayload.posts) && rankedPayload.posts.length > 0) {
-        rawPosts = rankedPayload.posts as CommunityPost[];
-      }
-    } catch {
-      /* fallback query below */
-    }
-
-    if (rawPosts.length === 0) {
-      const fb = await supabase
-        .from('community_posts')
-        .select(
-          'id, title, body, created_at, author, author_type, username, user_id, org_id, image, video, likes_post, community_comments(count)'
-        )
-        .eq('deleted', false)
-        .or('visibility.eq.community,visibility.is.null')
-        .order('created_at', { ascending: false })
-        .limit(48);
-      rawPosts = (fb.data || []) as CommunityPost[];
-      const fallbackLangs = normalizeFeedLangsList(postFeedLangsRef.current);
-      if (fallbackLangs.length > 0) {
-        const { primary, englishFallback } = partitionFeedLangPostsWithEnglishFallback(rawPosts, fallbackLangs);
-        const byNewest = (a: CommunityPost, b: CommunityPost) =>
-          new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime();
-        rawPosts = [...primary.sort(byNewest), ...englishFallback.sort(byNewest)];
-      }
-    }
-
-    // Ranked API may return like count under different keys; normalize once for UI consistency.
-    rawPosts = rawPosts.map((p) => {
-      const postAny = p as CommunityPost & { likes?: unknown; likes_count?: unknown };
-      const normalizedLikes =
-        coerceLikeCount(postAny.likes_post) ||
-        coerceLikeCount(postAny.likes) ||
-        coerceLikeCount(postAny.likes_count);
-      return { ...p, id: String(p.id), likes_post: normalizedLikes };
-    });
-
-    const postIds = rawPosts.map((p: { id: string }) => p.id);
-
-    if (postIds.length > 0) {
-      try {
-        const countsRes = await fetch(`/api/community/post/counts?postIds=${postIds.join(',')}`);
-        const payload = (await countsRes.json()) as {
-          counts?: Record<string, number>;
-          commentCounts?: Record<string, number>;
-        };
-        const { counts, commentCounts } = payload;
-        if (counts && typeof counts === 'object') {
-          rawPosts.forEach((p) => {
-            const pid = String(p.id);
-            const n = counts[pid] ?? (counts as Record<string, number>)[String(p.id)];
-            if (typeof n === 'number') {
-              p.likes_post = coerceLikeCount(n);
-            }
-          });
-        }
-        if (commentCounts && typeof commentCounts === 'object') {
-          rawPosts.forEach((p) => {
-            const pid = String(p.id);
-            const c = commentCounts[pid] ?? (commentCounts as Record<string, number>)[String(p.id)];
-            if (typeof c === 'number') {
-              p.community_comments = [{ count: c }];
-            }
-          });
-        }
-      } catch {
-        // keep original likes_post / comment counts
-      }
-    }
-
-    // Enrich with profile pics, org logos, and business logos.
-    const userIds = [...new Set((rawPosts as { user_id?: string | null }[]).map((p) => p.user_id).filter(Boolean))] as string[];
-    const orgIds = [...new Set((rawPosts as { org_id?: string | null }[]).map((p) => p.org_id).filter(Boolean))] as string[];
-    const [profilesRes, orgsRes, businessesRes] = await Promise.all([
-      userIds.length > 0 ? supabase.from('profiles').select('id, profile_pic_url').in('id', userIds) : Promise.resolve({ data: [] }),
-      orgIds.length > 0 ? supabase.from('organizations').select('id, logo_url').in('id', orgIds) : Promise.resolve({ data: [] }),
-      userIds.length > 0
-        ? supabase
-            .from('businesses')
-            .select('owner_id, logo_url, created_at')
-            .in('owner_id', userIds)
-            .order('created_at', { ascending: false })
-        : Promise.resolve({ data: [] }),
-    ]);
-    const profileMap = new Map(
-      (profilesRes.data || []).map((p: { id: string; profile_pic_url: string | null }) => [
-        p.id,
-        normalizeAvatarUrl(p.profile_pic_url, ['avatars']),
-      ])
-    );
-    const orgMap = new Map(
-      (orgsRes.data || []).map((o: { id: string; logo_url: string | null }) => [
-        o.id,
-        normalizeAvatarUrl(o.logo_url, ['organizations', 'organization-uploads']),
-      ])
-    );
-    const businessMap = new Map<string, string | null>();
-    for (const row of (businessesRes.data || []) as Array<{ owner_id: string; logo_url: string | null }>) {
-      if (!businessMap.has(row.owner_id)) {
-        businessMap.set(row.owner_id, normalizeAvatarUrl(row.logo_url, ['business-uploads']));
-      }
-    }
-    rawPosts.forEach((p: { user_id?: string | null; org_id?: string | null; author_type?: string | null; logo_url?: string | null; profile_pic_url?: string | null } & Record<string, unknown>) => {
-      const normalizedExistingProfile = normalizeAvatarUrl(p.profile_pic_url, [
-        'avatars',
-        'business-uploads',
-        'organizations',
-        'organization-uploads',
-      ]);
-      const normalizedExistingLogo = normalizeAvatarUrl(p.logo_url, [
-        'business-uploads',
-        'organizations',
-        'organization-uploads',
-      ]);
-      if (p.author_type === 'organization' && p.org_id) {
-        (p as Record<string, unknown>).logo_url = orgMap.get(p.org_id) ?? normalizedExistingLogo ?? null;
-      } else if (p.author_type === 'business' && p.user_id) {
-        (p as Record<string, unknown>).logo_url = businessMap.get(p.user_id) ?? normalizedExistingLogo ?? null;
-        (p as Record<string, unknown>).profile_pic_url = profileMap.get(p.user_id) ?? normalizedExistingProfile ?? null;
-      } else if (p.user_id) {
-        (p as Record<string, unknown>).profile_pic_url =
-          profileMap.get(p.user_id) ??
-          normalizedExistingProfile ??
-          businessMap.get(p.user_id) ??
-          null;
-      } else {
-        (p as Record<string, unknown>).profile_pic_url = normalizedExistingProfile ?? null;
-        (p as Record<string, unknown>).logo_url = normalizedExistingLogo ?? null;
-      }
-    });
-
-    if (homeSession?.session?.access_token && homeSession.session.user?.id) {
-      try {
-        const br = await fetch('/api/user/blocks', {
-          headers: { Authorization: `Bearer ${homeSession.session.access_token}` },
-          credentials: 'include',
-        });
-        const bd = await br.json().catch(() => ({}));
-        const blocked = new Set((bd.mutualBlockedUserIds || []) as string[]);
-        rawPosts = rawPosts.filter((p: { user_id?: string | null }) => !p.user_id || !blocked.has(p.user_id));
-      } catch {
-        // keep posts if block fetch fails
-      }
-    }
-
     const combinedItems = [...normalizedRetail, ...normalizedDealership, ...normalizedRealEstate, ...normalizedIndividual].sort((a, b) =>
       sortByCreatedAtDesc(a.created_at, b.created_at)
     );
@@ -1252,7 +1165,158 @@ export default function Home() {
       };
     });
 
-    return { rawPosts, businesses: businessRes.data || [], organizations: orgRes.data || [], marketplaceItems: itemsWithVerified };
+    return { businesses: businessRes.data || [], organizations: orgRes.data || [], marketplaceItems: itemsWithVerified };
+  };
+
+  const loadFeedPosts = async (): Promise<CommunityPost[]> => {
+    const feedLangsForRequest = normalizeFeedLangsList(postFeedLangsRef.current);
+    const tab = homeFeedTabRef.current;
+    const { data: homeSession } = await supabase.auth.getSession();
+    const accessToken = homeSession?.session?.access_token;
+    const sessionUserId = homeSession?.session?.user?.id;
+    const deviceLang =
+      typeof navigator !== 'undefined' ? (navigator.language?.split('-')[0] || '').toLowerCase() : '';
+
+    // Ranked API may return like count under different keys; normalize once for UI consistency.
+    const normalizePostLikes = (posts: CommunityPost[]) =>
+      posts.map((p) => {
+        const postAny = p as CommunityPost & { likes?: unknown; likes_count?: unknown };
+        const normalizedLikes =
+          coerceLikeCount(postAny.likes_post) ||
+          coerceLikeCount(postAny.likes) ||
+          coerceLikeCount(postAny.likes_count);
+        return { ...p, id: String(p.id), likes_post: normalizedLikes };
+      });
+
+    try {
+      const rankedRes = await fetch('/api/community/home-feed-posts', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+        },
+        credentials: 'include',
+        body: JSON.stringify({
+          userId: sessionUserId,
+          explore: true,
+          limit: 48,
+          candidateLimit: 320,
+          primaryLang: null,
+          deviceLang: deviceLang || null,
+          ...(feedLangsForRequest.length > 0 ? { feedLangs: feedLangsForRequest } : {}),
+          feedSort: tab === 'popular' ? 'popular' : 'for_you',
+          tag: tab === 'news' ? 'news' : null,
+        }),
+      });
+      const rankedPayload = await rankedRes.json().catch(() => ({}));
+      if (rankedRes.ok && Array.isArray(rankedPayload.posts) && rankedPayload.posts.length > 0) {
+        // Ranked API already applies live like/comment counts, author avatars, and block filtering.
+        return normalizePostLikes(rankedPayload.posts as CommunityPost[]).map((p) => ({
+          ...p,
+          profile_pic_url: normalizeAvatarUrl(p.profile_pic_url, [
+            'avatars',
+            'business-uploads',
+            'organizations',
+            'organization-uploads',
+          ]),
+          logo_url: normalizeAvatarUrl(p.logo_url, ['business-uploads', 'organizations', 'organization-uploads']),
+        }));
+      }
+    } catch {
+      /* fallback query below */
+    }
+
+    const fb = await supabase
+      .from('community_posts')
+      .select(
+        'id, title, body, created_at, author, author_type, username, user_id, org_id, image, video, likes_post, community_comments(count)'
+      )
+      .eq('deleted', false)
+      .or('visibility.eq.community,visibility.is.null')
+      .order('created_at', { ascending: false })
+      .limit(48);
+    let rawPosts = (fb.data || []) as CommunityPost[];
+    if (feedLangsForRequest.length > 0) {
+      const { primary, englishFallback } = partitionFeedLangPostsWithEnglishFallback(rawPosts, feedLangsForRequest);
+      const byNewest = (a: CommunityPost, b: CommunityPost) =>
+        new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime();
+      rawPosts = [...primary.sort(byNewest), ...englishFallback.sort(byNewest)];
+    }
+    rawPosts = normalizePostLikes(rawPosts);
+    if (rawPosts.length === 0) return rawPosts;
+
+    const postIds = rawPosts.map((p) => p.id);
+    const userIds = [...new Set(rawPosts.map((p) => p.user_id).filter(Boolean))] as string[];
+    const orgIds = [...new Set(rawPosts.map((p) => p.org_id).filter(Boolean))] as string[];
+
+    const [countsPayload, profilesRes, orgsRes, businessesRes, blocked] = await Promise.all([
+      fetch(`/api/community/post/counts?postIds=${postIds.join(',')}`)
+        .then(
+          (r) =>
+            r.json() as Promise<{ counts?: Record<string, number>; commentCounts?: Record<string, number> }>
+        )
+        .catch(() => ({} as { counts?: Record<string, number>; commentCounts?: Record<string, number> })),
+      userIds.length > 0 ? supabase.from('profiles').select('id, profile_pic_url').in('id', userIds) : Promise.resolve({ data: [] }),
+      orgIds.length > 0 ? supabase.from('organizations').select('id, logo_url').in('id', orgIds) : Promise.resolve({ data: [] }),
+      userIds.length > 0
+        ? supabase
+            .from('businesses')
+            .select('owner_id, logo_url, created_at')
+            .in('owner_id', userIds)
+            .order('created_at', { ascending: false })
+        : Promise.resolve({ data: [] }),
+      accessToken && sessionUserId
+        ? fetch('/api/user/blocks', {
+            headers: { Authorization: `Bearer ${accessToken}` },
+            credentials: 'include',
+          })
+            .then((r) => r.json().catch(() => ({})))
+            .then((bd) => new Set((bd.mutualBlockedUserIds || []) as string[]))
+            .catch(() => new Set<string>())
+        : Promise.resolve(new Set<string>()),
+    ]);
+
+    const { counts, commentCounts } = countsPayload;
+    rawPosts.forEach((p) => {
+      const n = counts?.[p.id];
+      if (typeof n === 'number') p.likes_post = coerceLikeCount(n);
+      const c = commentCounts?.[p.id];
+      if (typeof c === 'number') p.community_comments = [{ count: c }];
+    });
+
+    const profileMap = new Map(
+      (profilesRes.data || []).map((p: { id: string; profile_pic_url: string | null }) => [
+        p.id,
+        normalizeAvatarUrl(p.profile_pic_url, ['avatars']),
+      ])
+    );
+    const orgMap = new Map(
+      (orgsRes.data || []).map((o: { id: string; logo_url: string | null }) => [
+        o.id,
+        normalizeAvatarUrl(o.logo_url, ['organizations', 'organization-uploads']),
+      ])
+    );
+    const businessMap = new Map<string, string | null>();
+    for (const row of (businessesRes.data || []) as Array<{ owner_id: string; logo_url: string | null }>) {
+      if (!businessMap.has(row.owner_id)) {
+        businessMap.set(row.owner_id, normalizeAvatarUrl(row.logo_url, ['business-uploads']));
+      }
+    }
+    rawPosts.forEach((p) => {
+      if (p.author_type === 'organization' && p.org_id) {
+        p.logo_url = orgMap.get(p.org_id) ?? null;
+      } else if (p.author_type === 'business' && p.user_id) {
+        p.logo_url = businessMap.get(p.user_id) ?? null;
+        p.profile_pic_url = profileMap.get(p.user_id) ?? null;
+      } else if (p.user_id) {
+        p.profile_pic_url = profileMap.get(p.user_id) ?? businessMap.get(p.user_id) ?? null;
+      } else {
+        p.profile_pic_url = null;
+        p.logo_url = null;
+      }
+    });
+
+    return rawPosts.filter((p) => !p.user_id || !blocked.has(p.user_id));
   };
 
   const loadBanners = async (coords?: { lat: number; lon: number } | null): Promise<AdBanner[]> => {
@@ -1303,13 +1367,43 @@ export default function Home() {
     return [];
   };
 
-  const applyFeedData = (
-    data: { rawPosts: CommunityPost[]; businesses: Business[]; organizations: Organization[]; marketplaceItems: MarketplaceItem[] },
-    banners: AdBanner[],
+  /** Shows posts immediately; side data (businesses, marketplace, banners) is applied when it arrives. */
+  const loadAndApplyFeed = async (
     cachePostFeedLangKey: string,
-    cacheHomeFeedTab: HomeFeedTab
+    cacheHomeFeedTab: HomeFeedTab,
+    isCancelled: () => boolean,
+    onPostsShown?: () => void
   ) => {
-    let rawPosts = data.rawPosts;
+    const sidePromise = Promise.all([loadFeedSideData(), loadBanners()]);
+    sidePromise.catch(() => {});
+    const posts = applyFeedPosts(await loadFeedPosts(), isCancelled);
+    if (posts) onPostsShown?.();
+    let side: FeedSideData;
+    let banners: AdBanner[];
+    try {
+      [side, banners] = await sidePromise;
+    } catch {
+      return;
+    }
+    if (isCancelled() || !posts) return;
+    setBusinesses(side.businesses);
+    setOrganizations(side.organizations);
+    setMarketplaceItems(side.marketplaceItems);
+    setFeedBanners(banners);
+    writeFeedCache({
+      postFeedLangKey: cachePostFeedLangKey,
+      homeFeedTab: cacheHomeFeedTab,
+      communityPosts: posts,
+      businesses: side.businesses,
+      organizations: side.organizations,
+      marketplaceItems: side.marketplaceItems,
+      feedBanners: banners,
+    });
+  };
+
+  const applyFeedPosts = (fetchedPosts: CommunityPost[], isCancelled: () => boolean): CommunityPost[] | null => {
+    if (isCancelled()) return null;
+    let rawPosts = fetchedPosts;
     const recent = recentPublishedPostRef.current;
     if (recent) {
       const pid = String(recent.id);
@@ -1323,10 +1417,6 @@ export default function Home() {
     }
 
     setCommunityPosts(rawPosts);
-    setBusinesses(data.businesses);
-    setOrganizations(data.organizations);
-    setMarketplaceItems(data.marketplaceItems);
-    setFeedBanners(banners);
     if (rawPosts.length > 0) {
       const newest = rawPosts.reduce((a, p) => {
         const t = new Date(p.created_at || 0).getTime();
@@ -1334,15 +1424,7 @@ export default function Home() {
       }, { t: 0, iso: rawPosts[0].created_at });
       latestPostDateRef.current = newest.iso;
     }
-    writeFeedCache({
-      postFeedLangKey: cachePostFeedLangKey,
-      homeFeedTab: cacheHomeFeedTab,
-      communityPosts: rawPosts,
-      businesses: data.businesses,
-      organizations: data.organizations,
-      marketplaceItems: data.marketplaceItems,
-      feedBanners: banners,
-    });
+    return rawPosts;
   };
 
   const refreshFeed = async () => {
@@ -1351,10 +1433,11 @@ export default function Home() {
     setRefreshing(true);
     setHasNewContent(false);
     try {
-      const [data, banners] = await Promise.all([loadHomeFeed(), loadBanners()]);
-      applyFeedData(data, banners, cacheLangKey, cacheTab);
-      setVisibleCount(12);
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      await loadAndApplyFeed(cacheLangKey, cacheTab, () => false, () => {
+        setVisibleCount(12);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        setRefreshing(false);
+      });
     } finally {
       setRefreshing(false);
     }
@@ -1373,6 +1456,7 @@ export default function Home() {
         id: String(post.id),
         title: post.title,
         body: post.body,
+        tags: post.tags ?? null,
         language: post.language ?? null,
         created_at: post.created_at,
         author: post.author,
@@ -1442,9 +1526,7 @@ export default function Home() {
       }
 
       try {
-        const [data, banners] = await Promise.all([loadHomeFeed(), loadBanners()]);
-        if (cancelled) return;
-        applyFeedData(data, banners, feedLangsCacheKey(postFeedLangs), homeFeedTab);
+        await loadAndApplyFeed(feedLangsCacheKey(postFeedLangs), homeFeedTab, () => cancelled, () => setLoading(false));
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -1624,8 +1706,35 @@ const formatDateLabel = (value?: string | null) => {
       if (e.key === 'Escape') setComposerExpanded(false);
     };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      document.body.style.overflow = prevOverflow;
+    };
   }, [composerExpanded]);
+
+  const openComposer = useCallback(
+    async (action?: 'tags') => {
+      if (!(await requireLogin())) return;
+      setComposerMounted(true);
+      setComposerExpanded(true);
+      if (action === 'tags') setComposerTagsRequest((n) => n + 1);
+    },
+    [requireLogin]
+  );
+
+  const pickComposerMedia = useCallback(() => {
+    // Open the picker synchronously when signed in so mobile browsers keep the tap gesture.
+    if (currentUser.id) {
+      const input = homeMediaInputRef.current;
+      if (!input) return;
+      input.value = '';
+      input.click();
+      return;
+    }
+    void requireLogin();
+  }, [currentUser.id, requireLogin]);
 
   const handleLikePost = async (postId: string) => {
     if (!(await requireLogin())) return;
@@ -1934,7 +2043,13 @@ const formatDateLabel = (value?: string | null) => {
     const { data: { session } } = await supabase.auth.getSession();
     const uid = session?.user?.id;
     if (!uid) return;
-    if (!window.confirm(t(effectiveLang, 'Delete this comment?'))) return;
+    if (
+      !(await confirmDialog({
+        title: 'Delete comment?',
+        message: 'Delete this comment?',
+      }))
+    )
+      return;
 
     const key = String(postId);
     const before = commentsByPost[key] || [];
@@ -2180,13 +2295,20 @@ const formatDateLabel = (value?: string | null) => {
     [requireLogin, currentUser, enrichCommentsWithAvatars, effectiveLang]
   );
 
-  const handleDeletePost = async (postId: string) => {
+  const requestDeletePost = async (postId: string) => {
     if (!(await requireLogin())) return;
+    setDeleteConfirmPostId(String(postId));
+  };
+
+  const confirmDeletePost = async () => {
+    if (!deleteConfirmPostId) return;
     const { data: { session } } = await supabase.auth.getSession();
     const uid = session?.user?.id;
-    if (!uid) return;
-    if (!confirm('Are you sure you want to delete this post? This cannot be undone.')) return;
-    const key = String(postId);
+    if (!uid) {
+      setDeleteConfirmPostId(null);
+      return;
+    }
+    const key = String(deleteConfirmPostId);
     setDeletingPost(key);
     try {
       const res = await fetch('/api/community/post/delete', {
@@ -2217,10 +2339,11 @@ const formatDateLabel = (value?: string | null) => {
         });
         return next;
       });
+      setDeleteConfirmPostId(null);
       toast.success(t(effectiveLang, 'Post deleted'));
     } catch (err) {
       console.error('Delete error:', err);
-      alert(err instanceof Error ? err.message : 'Failed to delete post');
+      toast.error(err instanceof Error ? err.message : 'Failed to delete post');
     } finally {
       setDeletingPost(null);
     }
@@ -2245,7 +2368,7 @@ const formatDateLabel = (value?: string | null) => {
 
     try {
       await navigator.clipboard.writeText(url);
-      alert('Link copied to clipboard');
+      toast.success(t(effectiveLang, 'Link copied to clipboard'));
     } catch {
       window.prompt('Copy this link:', url);
     }
@@ -2374,11 +2497,22 @@ const formatDateLabel = (value?: string | null) => {
     postFeedLangs,
   ]);
 
+  const relatedHashtags = useMemo(
+    () => (activeHashtag ? getRelatedHashtags(activeHashtag, communityPosts, 10) : []),
+    [activeHashtag, communityPosts]
+  );
+
   const filteredFeedItems = useMemo(() => {
+    const baseItems = activeHashtag
+      ? feedItems.filter(
+          (item) => item.type === 'post' && getPostHashtags(item.post).includes(activeHashtag)
+        )
+      : feedItems;
+
     const normalizedQuery = normalizeSearchText(feedSearchQuery);
-    if (!normalizedQuery) return feedItems;
+    if (!normalizedQuery) return baseItems;
     const terms = normalizedQuery.split(' ').filter(Boolean);
-    if (!terms.length) return feedItems;
+    if (!terms.length) return baseItems;
 
     const matchesTerms = (text: string) => {
       const normalizedText = normalizeSearchText(text);
@@ -2388,12 +2522,14 @@ const formatDateLabel = (value?: string | null) => {
       return terms.every((term) => tokens.some((token) => fuzzyTokenMatch(term, token)));
     };
 
-    return feedItems.filter(
+    return baseItems.filter(
       (item) =>
         item.type === 'post' &&
-        matchesTerms(`${item.post.title} ${item.post.body} ${item.post.author || ''}`)
+        matchesTerms(
+          `${item.post.title} ${item.post.body} ${item.post.author || ''} ${getPostHashtags(item.post).join(' ')}`
+        )
     );
-  }, [feedItems, feedSearchQuery]);
+  }, [feedItems, feedSearchQuery, activeHashtag]);
 
   useEffect(() => {
     const visiblePostIds = new Set(
@@ -2498,92 +2634,143 @@ const formatDateLabel = (value?: string | null) => {
     return `${labels.slice(0, 2).join(', ')} +${postFeedLangs.length - 2}`;
   }, [postFeedLangs, effectiveLang]);
 
-  const homeFeedFiltersActive = homeFeedTab !== 'for_you' || postFeedLangs.length > 0;
-  const homeFeedFilterSummary = useMemo(() => {
-    const parts: string[] = [];
-    if (homeFeedTab === 'popular') parts.push(t(effectiveLang, 'Most Popular'));
-    else parts.push(t(effectiveLang, 'For you'));
-    if (postFeedLangs.length > 0) parts.push(homeFeedLangSummary);
-    return parts.join(' · ');
-  }, [homeFeedTab, homeFeedLangSummary, effectiveLang]);
-
-  const homeFeedToolbarSummary = useMemo(() => {
-    if (feedSearchQuery.trim()) {
-      return `${t(effectiveLang, 'Search')}: ${feedSearchQuery.trim()}`;
-    }
-    return homeFeedFilterSummary;
-  }, [feedSearchQuery, homeFeedFilterSummary, effectiveLang]);
+  const homeFeedFiltersActive = postFeedLangs.length > 0;
 
   return (
     <>
     <PullToRefresh onRefresh={handlePullRefresh}>
     <div className="min-h-screen bg-slate-100 dark:bg-gray-900">
-      <div className="mx-auto max-w-[66rem] pb-6 pt-0">
+      <div className="mx-auto w-full max-w-5xl pb-6 pt-0 sm:px-6 lg:px-8">
         {heroFeedBanner && (
           <div>
             <AdCardWithTrack banner={heroFeedBanner} />
           </div>
         )}
 
-        <div className="relative bg-white dark:bg-gray-800" data-no-pull-refresh="true">
+        <nav
+          aria-label="Explore nearby"
+          className="grid grid-cols-2 gap-2 px-3 py-2.5 sm:gap-3 sm:px-0 sm:py-3"
+        >
+          <Link
+            href="/businesses"
+            aria-label={t(effectiveLang, 'Businesses near you')}
+            className="flex min-w-0 items-center gap-2 rounded-xl border border-teal-200/80 bg-gradient-to-br from-teal-50 via-white to-cyan-50/70 px-2.5 py-2 text-left shadow-sm ring-1 ring-teal-100/70 transition hover:border-teal-300 hover:shadow-md sm:gap-2.5 sm:px-3.5 sm:py-2.5"
+          >
+            <span className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-teal-600 text-white shadow-[0_4px_12px_rgba(13,148,136,0.28)] sm:h-9 sm:w-9 sm:rounded-xl">
+              <Store className="h-4 w-4" strokeWidth={2.25} aria-hidden />
+              <span className="absolute -bottom-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-white text-teal-700 shadow-sm ring-1 ring-teal-200">
+                <MapPin className="h-2.5 w-2.5" strokeWidth={2.5} aria-hidden />
+              </span>
+            </span>
+            <span className="min-w-0 flex-1 truncate text-xs font-semibold leading-snug tracking-tight text-slate-900 sm:text-sm">
+              {t(effectiveLang, 'Businesses near you')}
+            </span>
+          </Link>
+
+          <Link
+            href="/marketplace"
+            aria-label={t(effectiveLang, 'Marketplace nearby')}
+            className="flex min-w-0 items-center gap-2 rounded-xl border border-pink-200/80 bg-gradient-to-br from-pink-50 via-white to-rose-50 px-2.5 py-2 text-left shadow-sm ring-1 ring-pink-100/80 transition hover:border-pink-300 hover:shadow-md sm:gap-2.5 sm:px-3.5 sm:py-2.5"
+          >
+            <span className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-pink-500 text-white shadow-[0_4px_12px_rgba(236,72,153,0.3)] sm:h-9 sm:w-9 sm:rounded-xl">
+              <ShoppingCart className="h-4 w-4" strokeWidth={2.25} aria-hidden />
+              <span className="absolute -bottom-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-white text-pink-600 shadow-sm ring-1 ring-pink-200">
+                <MapPin className="h-2.5 w-2.5" strokeWidth={2.5} aria-hidden />
+              </span>
+            </span>
+            <span className="min-w-0 flex-1 truncate text-xs font-semibold leading-snug tracking-tight text-slate-900 sm:text-sm">
+              {t(effectiveLang, 'Marketplace nearby')}
+            </span>
+          </Link>
+        </nav>
+
+        <div id="home-feed-tabs" className="relative scroll-mt-24 bg-white dark:bg-gray-800" data-no-pull-refresh="true">
           <div className="flex items-center gap-2 px-3 py-3 sm:gap-3 sm:px-4">
-            <p
-              className="hidden min-w-0 max-w-[38%] truncate text-sm text-slate-600 sm:block dark:text-slate-300"
-              title={homeFeedToolbarSummary}
+            <div
+              role="tablist"
+              aria-label={t(effectiveLang, 'Feed')}
+              className="flex shrink-0 rounded-xl bg-slate-100 p-1 dark:bg-gray-700"
             >
-              {homeFeedToolbarSummary}
-            </p>
-            <div className="flex min-w-0 flex-1 items-center justify-end gap-2 sm:gap-2.5">
-              <div
-                ref={homeFeedSearchBoxRef}
-                id="home-feed-search"
-                className="relative min-w-[11rem] w-full max-w-xl flex-1 sm:min-w-[18rem]"
-              >
-                <Search
-                  className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500 dark:text-slate-400"
-                  strokeWidth={2}
-                  aria-hidden
-                />
-                <input
-                  ref={homeFeedSearchInputRef}
-                  type="search"
-                  value={feedSearchQuery}
-                  onChange={(e) => setFeedSearchQuery(e.target.value)}
-                  onFocus={() => setHomeFeedFilterOpen(false)}
-                  placeholder={t(effectiveLang, 'Search feed, words, phrases…')}
-                  className="h-11 w-full rounded-xl border border-slate-400 bg-gray-50 py-2 pl-10 pr-3 text-sm text-slate-900 placeholder:text-slate-500 focus:border-pink-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-pink-200 dark:border-slate-500 dark:bg-gray-700 dark:text-slate-100 dark:placeholder:text-slate-400 dark:focus:border-pink-500 dark:focus:ring-pink-900/40"
-                  aria-label={t(effectiveLang, 'Search feed, words, phrases…')}
-                />
+              {(
+                [
+                  ['for_you', t(effectiveLang, 'For you')],
+                  ['popular', t(effectiveLang, 'Most Popular')],
+                ] as const
+              ).map(([tab, label]) => (
+                <button
+                  key={tab}
+                  type="button"
+                  role="tab"
+                  aria-selected={homeFeedTab === tab}
+                  onClick={() => setHomeFeedTab(tab)}
+                  className={`h-9 rounded-lg px-3 text-sm font-semibold transition first-letter:uppercase ${
+                    homeFeedTab === tab
+                      ? 'bg-white text-slate-900 shadow-sm dark:bg-gray-900 dark:text-white'
+                      : 'text-slate-500 hover:text-slate-800 dark:text-gray-400 dark:hover:text-gray-200'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <button
+              ref={homeFeedFilterButtonRef}
+              type="button"
+              onClick={() => {
+                setHomeFeedFilterOpen((open) => {
+                  const next = !open;
+                  if (next) {
+                    requestAnimationFrame(() => updateHomeFeedFilterPanelPos());
+                  }
+                  return next;
+                });
+              }}
+              className={`relative ml-auto inline-flex h-10 max-w-[10.5rem] shrink-0 items-center gap-1.5 rounded-xl px-2.5 transition sm:max-w-[15rem] sm:px-3 ${
+                homeFeedFilterOpen || homeFeedFiltersActive
+                  ? 'bg-pink-100 text-pink-700 dark:bg-pink-900/40 dark:text-pink-300'
+                  : 'bg-slate-100 text-slate-700 hover:bg-pink-50 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-pink-900/25'
+              }`}
+              aria-label={`${t(effectiveLang, 'Languages')}: ${homeFeedLangSummary}`}
+              title={homeFeedLangSummary}
+              aria-expanded={homeFeedFilterOpen}
+              aria-controls="home-feed-filter-panel"
+            >
+              <Languages className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden />
+              <span className="truncate text-xs font-semibold sm:text-sm">{homeFeedLangSummary}</span>
+            </button>
+          </div>
+        </div>
+
+        {feedSearchQuery.trim() && (
+          <div className="border-b border-slate-200 bg-white px-4 py-3 dark:border-gray-700 dark:bg-gray-800">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex min-w-0 items-center gap-2.5">
+                <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-600 dark:bg-gray-700 dark:text-gray-300">
+                  <Search className="h-4 w-4" strokeWidth={2} aria-hidden />
+                </span>
+                <div className="min-w-0">
+                  <h2 className="truncate text-base font-bold text-slate-900 dark:text-gray-100">
+                    {t(effectiveLang, 'Results for')} &ldquo;{feedSearchQuery.trim()}&rdquo;
+                  </h2>
+                  <p className="text-xs text-slate-500 dark:text-gray-400">
+                    {filteredFeedItems.length}{' '}
+                    {filteredFeedItems.length === 1
+                      ? t(effectiveLang, 'post')
+                      : t(effectiveLang, 'posts')}
+                  </p>
+                </div>
               </div>
               <button
-                ref={homeFeedFilterButtonRef}
                 type="button"
-                onClick={() => {
-                  setHomeFeedFilterOpen((open) => {
-                    const next = !open;
-                    if (next) {
-                      requestAnimationFrame(() => updateHomeFeedFilterPanelPos());
-                    }
-                    return next;
-                  });
-                }}
-                className={`relative inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition ${
-                  homeFeedFilterOpen || homeFeedFiltersActive
-                    ? 'bg-pink-100 text-pink-700 dark:bg-pink-900/40 dark:text-pink-300'
-                    : 'bg-gray-100 text-gray-700 hover:bg-pink-50 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-pink-900/25'
-                }`}
-                aria-label={t(effectiveLang, 'Filter')}
-                aria-expanded={homeFeedFilterOpen}
-                aria-controls="home-feed-filter-panel"
+                onClick={clearFeedSearch}
+                className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-200 dark:bg-gray-700 dark:text-gray-200 dark:hover:bg-gray-600"
               >
-                <SlidersHorizontal className="h-4 w-4" strokeWidth={2} aria-hidden />
-                {homeFeedFiltersActive && !homeFeedFilterOpen ? (
-                  <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-pink-600 dark:bg-pink-400" aria-hidden />
-                ) : null}
+                <X className="h-3.5 w-3.5" aria-hidden />
+                {t(effectiveLang, 'Clear')}
               </button>
             </div>
           </div>
-        </div>
+        )}
 
         {homeFeedFilterOpen && homeFeedFilterPanelPos && typeof document !== 'undefined'
           ? createPortal(
@@ -2600,7 +2787,7 @@ const formatDateLabel = (value?: string | null) => {
                   id="home-feed-filter-panel"
                   role="dialog"
                   aria-modal="true"
-                  aria-label={t(effectiveLang, 'Filter')}
+                  aria-label={t(effectiveLang, 'Languages')}
                   data-no-pull-refresh="true"
                   style={{
                     position: 'fixed',
@@ -2612,7 +2799,7 @@ const formatDateLabel = (value?: string | null) => {
                   onClick={(e) => e.stopPropagation()}
                 >
                   <div className="flex items-center justify-between border-b border-slate-200 px-3 py-2 dark:border-gray-700">
-                    <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">{t(effectiveLang, 'Filter')}</p>
+                    <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">{t(effectiveLang, 'Languages')}</p>
                     <button
                       type="button"
                       onClick={() => setHomeFeedFilterOpen(false)}
@@ -2623,36 +2810,6 @@ const formatDateLabel = (value?: string | null) => {
                     </button>
                   </div>
                   <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 [-webkit-overflow-scrolling:touch]">
-                    <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                      {t(effectiveLang, 'Feed')}
-                    </p>
-                    <div className="mb-4 flex flex-wrap gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setHomeFeedTab('for_you')}
-                        className={`min-h-11 rounded-lg px-3 py-2 text-sm font-medium transition-all ${
-                          homeFeedTab === 'for_you'
-                            ? 'bg-blue-100 text-blue-800'
-                            : 'bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600'
-                        }`}
-                      >
-                        {t(effectiveLang, 'For you')}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setHomeFeedTab('popular')}
-                        className={`min-h-11 rounded-lg px-3 py-2 text-sm font-medium transition-all ${
-                          homeFeedTab === 'popular'
-                            ? 'bg-blue-100 text-blue-800'
-                            : 'bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600'
-                        }`}
-                      >
-                        {t(effectiveLang, 'Most Popular')}
-                      </button>
-                    </div>
-                    <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                      {t(effectiveLang, 'Languages')}
-                    </p>
                     <p className="mb-2 text-xs text-slate-500 dark:text-slate-400">{homeFeedLangSummary}</p>
                     <div className="space-y-0.5">
                       <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-2 py-2 hover:bg-slate-50 active:bg-slate-100 dark:hover:bg-gray-700 dark:active:bg-gray-600">
@@ -2698,102 +2855,124 @@ const formatDateLabel = (value?: string | null) => {
             )
           : null}
 
-        <div className="bg-slate-100 dark:bg-slate-100">
-          <div
-            className={`overflow-hidden px-2 transition-[max-height,opacity,transform] duration-300 ease-out sm:px-3 ${
-              composerExpanded ? 'pointer-events-none' : 'pointer-events-auto'
-            }`}
-            style={{
-              maxHeight: composerExpanded ? '0px' : '110px',
-              opacity: composerExpanded ? 0 : 1,
-              transform: composerExpanded ? 'translateY(-8px)' : 'translateY(0)',
-            }}
-            aria-hidden={composerExpanded}
-          >
-            <div className="py-2 sm:py-2.5">
-              <button
-                type="button"
-                onClick={() => {
-                  void (async () => {
-                    if (!(await requireLogin())) return;
-                    setComposerExpanded(true);
-                  })();
-                }}
-                className="group relative flex w-full min-h-[3rem] items-center gap-2.5 rounded-2xl border border-slate-200 bg-white/95 py-2.5 pl-3.5 pr-3.5 text-left shadow-sm transition-all duration-200 hover:-translate-y-[1px] hover:border-slate-300 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-200"
-                aria-label={t(effectiveLang, 'Ask — write a post')}
-              >
-                <span className="shrink-0 select-none">
-                  <Avatar
-                    src={currentUser.avatarUrl}
-                    alt={currentUser.displayName || currentUser.username || 'User'}
-                    className="h-8 w-8 rounded-md"
-                  />
-                </span>
-                <div className="pointer-events-none min-w-0 flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
-                  <span className="block truncate text-base font-normal text-slate-500 dark:text-slate-400">{t(effectiveLang, 'Ask the community...')}</span>
-                </div>
-              </button>
-            </div>
-          </div>
-
-          <div
-            data-no-pull-refresh="true"
-            className={`flex min-h-0 flex-col overflow-hidden transition-[max-height,height,opacity,transform] duration-300 ease-out ${
-              composerExpanded ? 'pointer-events-auto' : 'pointer-events-none'
-            }`}
-            style={{
-              ...(composerExpanded
-                ? {
-                    height: HOME_ASK_COMPOSER_MAX_HEIGHT,
-                    maxHeight: HOME_ASK_COMPOSER_MAX_HEIGHT,
-                  }
-                : {
-                    height: '0px',
-                    maxHeight: '0px',
-                  }),
-              opacity: composerExpanded ? 1 : 0,
-              transform: composerExpanded ? 'translateY(0)' : 'translateY(-8px)',
-            }}
-            role="region"
-            aria-labelledby="home-compose-post-title"
-            aria-hidden={!composerExpanded}
-          >
-            <div className="mx-2 mt-1 flex shrink-0 items-center justify-between gap-2 rounded-t-2xl border border-slate-200 border-b-0 bg-white px-3 py-2 shadow-sm sm:mx-3">
-              <span
-                id="home-compose-post-title"
-                className="text-base font-bold tracking-wide text-slate-700"
-              >
-                {t(effectiveLang, 'Ask')}
-              </span>
-              <button
-                type="button"
-                onClick={() => setComposerExpanded(false)}
-                className="rounded-full p-1.5 text-slate-600 transition hover:bg-slate-100 hover:text-slate-900"
-                aria-label={t(effectiveLang, 'Close composer')}
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-            <div
-              data-no-pull-refresh="true"
-              className="mx-2 min-h-0 flex-1 overflow-y-auto overscroll-contain scroll-pb-24 [-webkit-overflow-scrolling:touch] rounded-b-2xl border border-slate-200 border-t-0 bg-white px-1 pb-[max(1.5rem,calc(0.5rem+env(safe-area-inset-bottom,0px)))] pt-0 shadow-sm sm:mx-3 sm:px-2 sm:pb-[max(1.5rem,calc(0.5rem+env(safe-area-inset-bottom,0px)))] dark:bg-white"
+        <div className={HOME_FEED_BETWEEN_ROW} aria-hidden />
+        <div className="bg-white px-3 py-3 shadow-sm dark:bg-gray-800 sm:px-4">
+          <div className="flex items-center gap-2">
+            <Avatar
+              src={currentUser.avatarUrl}
+              alt={currentUser.displayName || currentUser.username || 'User'}
+              className="h-10 w-10 shrink-0 rounded-full object-cover ring-1 ring-slate-200 dark:ring-gray-600"
+            />
+            <button
+              type="button"
+              onClick={() => void openComposer()}
+              className="min-w-0 flex-1 rounded-full border border-slate-300 bg-white px-4 py-2 text-left text-[15px] text-slate-600 transition hover:bg-slate-50 active:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-200 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"
+              aria-label={t(effectiveLang, 'Ask — write a post')}
+              aria-haspopup="dialog"
             >
-              <Suspense
-                fallback={
-                  <div className="flex justify-center py-12 text-base text-slate-500 dark:text-gray-400">
-                    {t(effectiveLang, 'Loading...')}
-                  </div>
-                }
-              >
-                <CreateCommunityPostClient
-                  embed="inline"
-                  onCloseRequest={() => setComposerExpanded(false)}
-                  onPublished={handlePostPublished}
-                />
-              </Suspense>
-            </div>
+              <span className="block truncate">{t(effectiveLang, 'Ask the community...')}</span>
+            </button>
+            <button
+              type="button"
+              onClick={pickComposerMedia}
+              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition hover:bg-slate-100 active:scale-95 dark:hover:bg-gray-700"
+              aria-label={t(effectiveLang, 'Photo/video')}
+              title={t(effectiveLang, 'Photo/video')}
+            >
+              <Images className="h-6 w-6 text-[#45bd62]" strokeWidth={2.25} aria-hidden />
+            </button>
           </div>
+          <input
+            ref={homeMediaInputRef}
+            type="file"
+            accept="image/*,video/*,.heic,.heif,.mov"
+            className="pointer-events-none absolute h-px w-px overflow-hidden opacity-0"
+            tabIndex={-1}
+            aria-hidden
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              e.target.value = '';
+              if (!file) return;
+              setComposerMediaRequest({ id: Date.now(), file });
+              setComposerMounted(true);
+              setComposerExpanded(true);
+            }}
+          />
         </div>
+
+        {composerMounted && typeof document !== 'undefined'
+          ? createPortal(
+              <div
+                className={`fixed inset-0 z-[10000] flex items-start justify-center px-2 pb-2 pt-[max(0.75rem,env(safe-area-inset-top,0px))] transition-opacity duration-200 ease-out sm:items-center sm:p-4 ${
+                  composerExpanded ? 'opacity-100' : 'pointer-events-none opacity-0'
+                }`}
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="home-compose-post-title"
+                aria-hidden={!composerExpanded}
+                data-no-pull-refresh="true"
+              >
+                <button
+                  type="button"
+                  tabIndex={-1}
+                  aria-label={t(effectiveLang, 'Close composer')}
+                  className="absolute inset-0 cursor-default bg-slate-900/55 backdrop-blur-[2px] [-webkit-tap-highlight-color:transparent]"
+                  onClick={() => setComposerExpanded(false)}
+                />
+                <div
+                  className={`relative flex max-h-[calc(100dvh-1.5rem)] w-full flex-col overflow-hidden rounded-2xl bg-white shadow-2xl transition-transform duration-200 ease-out dark:bg-gray-800 sm:max-h-[calc(100dvh-2rem)] sm:max-w-lg ${
+                    composerExpanded ? 'translate-y-0 sm:scale-100' : '-translate-y-4 sm:translate-y-2 sm:scale-95'
+                  }`}
+                >
+                  <div className="relative flex shrink-0 items-center justify-center border-b border-slate-200 px-12 py-3.5 dark:border-gray-700">
+                    <h2 id="home-compose-post-title" className="text-lg font-bold text-slate-900 dark:text-gray-100">
+                      {t(effectiveLang, 'Create post')}
+                    </h2>
+                    <button
+                      type="button"
+                      onClick={() => setComposerExpanded(false)}
+                      className="absolute right-3 inline-flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-slate-600 transition hover:bg-slate-200 hover:text-slate-900 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600"
+                      aria-label={t(effectiveLang, 'Close composer')}
+                    >
+                      <X className="h-5 w-5" />
+                    </button>
+                  </div>
+                  <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-[env(safe-area-inset-bottom,0px)] [-webkit-overflow-scrolling:touch]">
+                    <Suspense
+                      fallback={
+                        <div className="flex justify-center py-12 text-base text-slate-500 dark:text-gray-400">
+                          {t(effectiveLang, 'Loading...')}
+                        </div>
+                      }
+                    >
+                      <CreateCommunityPostClient
+                        embed="inline"
+                        open={composerExpanded}
+                        avatarUrl={currentUser.avatarUrl}
+                        mediaRequest={composerMediaRequest}
+                        tagsRequest={composerTagsRequest}
+                        onCloseRequest={() => setComposerExpanded(false)}
+                        onPublished={handlePostPublished}
+                      />
+                    </Suspense>
+                  </div>
+                </div>
+              </div>,
+              document.body,
+            )
+          : null}
+
+        <AppDialogView
+          open={Boolean(deleteConfirmPostId)}
+          tone="danger"
+          title={t(effectiveLang, 'Delete post?')}
+          message={t(effectiveLang, 'Are you sure you want to delete this post? This cannot be undone.')}
+          confirmLabel={t(effectiveLang, 'Delete')}
+          busy={Boolean(deletingPost)}
+          busyLabel={t(effectiveLang, 'Deleting...')}
+          onConfirm={() => void confirmDeletePost()}
+          onCancel={() => setDeleteConfirmPostId(null)}
+        />
 
         {/* New content banner */}
         {hasNewContent && !refreshing && (
@@ -2811,14 +2990,62 @@ const formatDateLabel = (value?: string | null) => {
           </div>
         )}
 
+        {activeHashtag && (
+          <div className="border-b border-slate-200 bg-white px-4 py-3 dark:border-gray-700 dark:bg-gray-800">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex min-w-0 items-center gap-2.5">
+                <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-tr from-sky-500 to-indigo-500 text-base font-bold text-white">
+                  #
+                </span>
+                <div className="min-w-0">
+                  <h2 className="truncate text-base font-bold text-slate-900 dark:text-gray-100">
+                    #{activeHashtag}
+                  </h2>
+                  <p className="text-xs text-slate-500 dark:text-gray-400">
+                    {filteredFeedItems.length}{' '}
+                    {filteredFeedItems.length === 1
+                      ? t(effectiveLang, 'post')
+                      : t(effectiveLang, 'posts')}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => selectHashtag(null)}
+                className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-200 dark:bg-gray-700 dark:text-gray-200 dark:hover:bg-gray-600"
+              >
+                <X className="h-3.5 w-3.5" aria-hidden />
+                {t(effectiveLang, 'Clear')}
+              </button>
+            </div>
+            {relatedHashtags.length > 0 && (
+              <div className="mt-2.5 flex items-center gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                <span className="shrink-0 text-xs font-medium text-slate-500 dark:text-gray-400">
+                  {t(effectiveLang, 'Related')}:
+                </span>
+                {relatedHashtags.map((tag) => (
+                  <button
+                    key={tag}
+                    type="button"
+                    onClick={() => selectHashtag(tag)}
+                    className="shrink-0 rounded-full bg-sky-50 px-2.5 py-1 text-xs font-semibold text-sky-700 transition hover:bg-sky-100 dark:bg-sky-900/40 dark:text-sky-300 dark:hover:bg-sky-900/60"
+                  >
+                    #{tag}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
         {loading && (
-          <div>
+          <div className="mt-2 sm:mt-3">
             {[1, 2, 3, 4].map((i, sIdx) => (
               <Fragment key={i}>
                 {sIdx > 0 && <div className={HOME_FEED_BETWEEN_ROW} aria-hidden />}
                 <div className="rounded-none border-0 bg-white p-4 shadow-sm ring-0 space-y-3.5 dark:bg-gray-800 sm:p-5">
                 <div className="flex items-center gap-3">
-                  <div className="skeleton h-9 w-9 shrink-0 rounded-none" />
+                  <div className="skeleton h-10 w-10 shrink-0 !rounded-full" />
                   <div className="flex-1 space-y-1.5">
                     <div className="skeleton h-3 w-28 rounded-none" />
                     <div className="skeleton h-2.5 w-16 rounded-none" />
@@ -2840,11 +3067,11 @@ const formatDateLabel = (value?: string | null) => {
         )}
 
         {!loading && filteredFeedItems.length > 0 && (
-          <div>
+          <div className="mt-2 sm:mt-3">
         {filteredFeedItems.slice(0, visibleCount).map((item, index) => {
           if (item.type === 'post') {
             const pid = String(item.post.id);
-            const dateLabel = new Date(item.post.created_at).toLocaleDateString();
+            const dateLabel = formatRelativeTime(item.post.created_at, effectiveLang);
             const liked = likedPosts.has(pid);
             const commentCount = item.post.community_comments?.[0]?.count || 0;
             const isCommentsOpen = commentsOpen.has(pid);
@@ -2855,38 +3082,48 @@ const formatDateLabel = (value?: string | null) => {
             return (
               <Fragment key={`post-${pid}-${index}`}>
                 {index > 0 && <div className={HOME_FEED_BETWEEN_ROW} aria-hidden />}
-                <article className="rounded-none border-0 bg-white p-4 shadow-sm ring-0 dark:bg-gray-800 sm:p-5">
-                <div className="flex items-center justify-between gap-2 text-sm text-slate-500 dark:text-gray-400">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <Avatar
-                      src={item.post.logo_url || item.post.profile_pic_url}
-                      alt=""
-                      className="h-8 w-8 shrink-0 rounded-none object-cover"
-                    />
+                <article className={HOME_FEED_CARD}>
+                <div className="flex min-w-0 items-center gap-3">
+                  <Avatar
+                    src={item.post.logo_url || item.post.profile_pic_url}
+                    alt=""
+                    className={`h-10 w-10 shrink-0 object-cover ${
+                      item.post.author_type === 'organization' || item.post.author_type === 'business'
+                        ? 'rounded-lg'
+                        : 'rounded-full'
+                    }`}
+                  />
+                  <div className="min-w-0 leading-tight">
                     {item.post.author_type === 'organization' && item.post.username ? (
-                      <Link href={`/organization/${item.post.username}`} className="font-semibold text-blue-900 dark:text-blue-300 hover:underline truncate">
+                      <Link href={`/organization/${item.post.username}`} className="block truncate text-[15px] font-semibold text-slate-900 hover:underline dark:text-gray-100">
                         {item.post.author || 'Organization'}
                       </Link>
                     ) : item.post.author_type === 'business' && item.post.username ? (
-                      <Link href={`/business/${item.post.username}`} className="font-semibold text-blue-900 dark:text-blue-300 hover:underline truncate">
+                      <Link href={`/business/${item.post.username}`} className="block truncate text-[15px] font-semibold text-slate-900 hover:underline dark:text-gray-100">
                         {item.post.author || 'Business'}
                       </Link>
                     ) : item.post.username ? (
-                      <Link href={`/profile/${item.post.username}`} className="font-semibold text-blue-900 dark:text-blue-300 hover:underline truncate">
+                      <Link href={`/profile/${item.post.username}`} className="block truncate text-[15px] font-semibold text-slate-900 hover:underline dark:text-gray-100">
                         {item.post.author || 'User'}
                       </Link>
                     ) : (
-                      <span className="font-semibold truncate text-blue-900 dark:text-blue-300">{item.post.author || 'Community'}</span>
+                      <span className="block truncate text-[15px] font-semibold text-slate-900 dark:text-gray-100">{item.post.author || 'Community'}</span>
                     )}
+                    <time
+                      dateTime={item.post.created_at}
+                      title={new Date(item.post.created_at).toLocaleString()}
+                      className="mt-0.5 block text-xs text-slate-500 dark:text-gray-400"
+                    >
+                      {dateLabel}
+                    </time>
                   </div>
-                  <span className="flex-shrink-0">{dateLabel}</span>
                 </div>
                 <Link href={`/community/post/${pid}`} data-no-translate>
                   <p
                     ref={(node) => {
                       postTextRefs.current[pid] = node;
                     }}
-                    className={`mt-2 whitespace-pre-wrap text-base leading-7 text-slate-800 dark:text-gray-100 ${isExpanded ? '' : 'line-clamp-3'}`}
+                    className={`mt-3 whitespace-pre-wrap text-base leading-7 text-slate-800 dark:text-gray-100 ${isExpanded ? '' : 'line-clamp-3'}`}
                   >
                     {postText}
                   </p>
@@ -2932,6 +3169,28 @@ const formatDateLabel = (value?: string | null) => {
                     />
                   </Link>
                 ) : null}
+                {(() => {
+                  const postHashtags = getPostHashtags(item.post);
+                  if (postHashtags.length === 0) return null;
+                  return (
+                    <div className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1">
+                      {postHashtags.map((tag) => (
+                        <button
+                          key={tag}
+                          type="button"
+                          onClick={() => selectHashtag(tag)}
+                          className={`text-sm font-medium transition hover:underline ${
+                            activeHashtag === tag
+                              ? 'text-indigo-600 dark:text-indigo-300'
+                              : 'text-sky-600 hover:text-sky-700 dark:text-sky-400 dark:hover:text-sky-300'
+                          }`}
+                        >
+                          #{tag}
+                        </button>
+                      ))}
+                    </div>
+                  );
+                })()}
                 <PostActionsBar
                   liked={liked}
                   likesCount={coerceLikeCount(item.post.likes_post)}
@@ -2946,7 +3205,7 @@ const formatDateLabel = (value?: string | null) => {
                 {currentUser.id && item.post.user_id === currentUser.id && (
                   <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-slate-100 dark:border-gray-600 pt-3 text-base">
                     <button
-                      onClick={() => handleDeletePost(pid)}
+                      onClick={() => void requestDeletePost(pid)}
                       disabled={deletingPost === pid}
                       className="flex items-center gap-1.5 rounded-full bg-red-100 dark:bg-red-900/40 px-3 py-1.5 text-sm font-semibold text-red-600 dark:text-red-300 transition hover:bg-red-200 dark:hover:bg-red-900/60 disabled:opacity-50"
                     >
@@ -3122,7 +3381,7 @@ const formatDateLabel = (value?: string | null) => {
             return (
               <Fragment key={`org-${item.organization.id}-${index}`}>
                 {index > 0 && <div className={HOME_FEED_BETWEEN_ROW} aria-hidden />}
-                <article className="rounded-none border-0 bg-white p-4 shadow-sm ring-0 dark:bg-gray-800 sm:p-5">
+                <article className={HOME_FEED_CARD}>
                 <div className="flex items-center gap-3">
                   <img
                     src={item.organization.logo_url || item.organization.banner_url || 'https://images.unsplash.com/photo-1522075469751-3a6694fb2f61?w=600&auto=format&fit=crop'}

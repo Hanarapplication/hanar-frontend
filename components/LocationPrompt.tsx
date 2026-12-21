@@ -9,6 +9,7 @@ import { readSavedSearchRadiusMiles } from '@/lib/geoDistance';
 import { useLanguage } from '@/context/LanguageContext';
 import { supportedLanguages } from '@/utils/languages';
 import { t } from '@/utils/translations';
+import { alertDialog } from '@/components/AppDialog';
 
 const ONBOARDING_DONE_KEY = 'hanarOnboardingDone';
 const LEGACY_LOCATION_SEEN_KEY = 'hasSeenLocationPrompt';
@@ -133,7 +134,7 @@ export default function LocationPromptModal() {
     const lat = result.lat ?? 0;
     const lng = result.lng ?? 0;
     if (lat === 0 && lng === 0) {
-      alert(t(effectiveLang, 'Could not find that location.'));
+      void alertDialog(t(effectiveLang, 'Could not find that location.'));
       return;
     }
     const coords = { lat, lon: lng };

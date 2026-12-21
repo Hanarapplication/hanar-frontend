@@ -7,6 +7,7 @@ import { formatDistanceToNow } from 'date-fns';
 import { enUS } from 'date-fns/locale';
 import Link from 'next/link';
 import toast from 'react-hot-toast';
+import { alertDialog, confirmDialog } from '@/components/AppDialog';
 import { useLanguage } from '@/context/LanguageContext';
 import { supabase } from '@/lib/supabaseClient';
 import { supportedLanguages } from '@/utils/languages';
@@ -543,7 +544,13 @@ function CommunityFeedPage() {
 
   const handleDeletePost = async (postId: string) => {
     if (!requireLogin()) return;
-    if (!confirm('Are you sure you want to delete this post? This cannot be undone.')) return;
+    if (
+      !(await confirmDialog({
+        title: 'Delete post?',
+        message: 'Are you sure you want to delete this post? This cannot be undone.',
+      }))
+    )
+      return;
     const key = String(postId);
     setDeletingPost(key);
     try {
@@ -571,7 +578,7 @@ function CommunityFeedPage() {
       toast.success(t(effectiveLang, 'Post deleted'));
     } catch (err) {
       console.error('Delete error:', err);
-      alert(err instanceof Error ? err.message : 'Failed to delete post');
+      void alertDialog(err instanceof Error ? err.message : 'Failed to delete post');
     } finally {
       setDeletingPost(null);
     }
@@ -596,7 +603,7 @@ function CommunityFeedPage() {
 
     try {
       await navigator.clipboard.writeText(url);
-      alert('Link copied to clipboard');
+      toast.success(t(effectiveLang, 'Link copied to clipboard'));
     } catch {
       window.prompt('Copy this link:', url);
     }

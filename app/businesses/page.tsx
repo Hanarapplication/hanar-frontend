@@ -35,7 +35,7 @@ import {
 } from '@/lib/businessMapCoords';
 import { isValidMapAreaBounds, type MapAreaBounds, type MapAreaScopeLevel } from '@/lib/mapAreaBounds';
 import { hasValidAreaRings, type MapAreaRing } from '@/lib/mapAreaPolygon';
-import { requestLocationWithFallback, readStoredCoords } from '@/lib/getBrowserLocation';
+import { fetchApproximateIpLocation, requestLocationWithFallback, readStoredCoords } from '@/lib/getBrowserLocation';
 import { fetchUserDisplayAvatarUrl } from '@/lib/fetchUserDisplayAvatar';
 import {
   itemMatchesCityFilter,
@@ -271,6 +271,7 @@ function BusinessesPageContent() {
   const [locationSearchValue, setLocationSearchValue] = useState(
     () => bootMapLocation()?.searchText ?? ''
   );
+  const [locationInputFocused, setLocationInputFocused] = useState(false);
   const [locationScope, setLocationScope] = useState<MarketplaceLocationScope>(
     () => bootMapLocation()?.scope ?? { mode: 'none' }
   );
@@ -294,6 +295,7 @@ function BusinessesPageContent() {
     typeof window !== 'undefined' ? readStoredCoords([MAP_MY_LOCATION_KEY, 'userCoords']) : null
   );
   const [sharingMapLocation, setSharingMapLocation] = useState(false);
+  const [locatingMyLocation, setLocatingMyLocation] = useState(false);
   const [userAvatarUrl, setUserAvatarUrl] = useState<string | null>(null);
   const [businessesRefreshing, setBusinessesRefreshing] = useState(false);
   const triedAutoLocationRef = useRef(false);
@@ -636,6 +638,10 @@ function BusinessesPageContent() {
   };
 
   const handleUseMyLocation = () => {
+    if (locatingMyLocation) return;
+
+    const MY_LOCATION_RADIUS_MILES = 10;
+
     const applyMyLocation = (
       coords: { lat: number; lon: number },
       label: string
@@ -646,8 +652,15 @@ function BusinessesPageContent() {
         state: '',
         city: '',
       };
+      setRadius(MY_LOCATION_RADIUS_MILES);
+      writeSavedSearchRadiusMiles(MY_LOCATION_RADIUS_MILES);
       setUserCoords(coords);
       persistMyMapLocation(coords);
+      try {
+        localStorage.setItem('userCoords', JSON.stringify(coords));
+      } catch {
+        /* ignore */
+      }
       setLocationLabel(label);
       setLocationSearchValue(label);
       setLocationScope(geoScope);
@@ -663,59 +676,90 @@ function BusinessesPageContent() {
         bounds: null,
         rings: null,
         userCoords: coords,
+        radiusMiles: MY_LOCATION_RADIUS_MILES,
       });
       setVisibleCount(6);
     };
 
-    const stored = localStorage.getItem('userCoords');
-    if (stored) {
+    const resolveAndApply = async (coords: { lat: number; lon: number }) => {
+      let city: string | undefined;
+      let state: string | undefined;
+      let country: string | undefined;
+      let label = t(effectiveLang, 'Your location');
       try {
-        const { lat, lon } = JSON.parse(stored);
-        applyMyLocation({ lat, lon }, t(effectiveLang, 'Your location'));
-        return;
+        const res = await fetch(
+          `/api/geocode/reverse?lat=${encodeURIComponent(coords.lat)}&lon=${encodeURIComponent(coords.lon)}`,
+          { cache: 'no-store' }
+        );
+        const data = await res.json().catch(() => ({}));
+        const address = data?.address || {};
+        city =
+          address.city ||
+          address.town ||
+          address.village ||
+          address.hamlet ||
+          '';
+        state = address.state || address.county || '';
+        country = address.country || '';
+        const composed = [city, state, country].filter(Boolean).join(', ');
+        label = composed || data?.display_name || label;
       } catch {
-        /* ignore */
+        // keep fallback label
       }
-    }
-    if (!navigator.geolocation) return;
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        void (async () => {
-          const coords = { lat: pos.coords.latitude, lon: pos.coords.longitude };
-          let city: string | undefined;
-          let state: string | undefined;
-          let country: string | undefined;
-          let label = t(effectiveLang, 'Your location');
-          try {
-            const res = await fetch(
-              `/api/geocode/reverse?lat=${encodeURIComponent(coords.lat)}&lon=${encodeURIComponent(coords.lon)}`
-            );
-            const data = await res.json().catch(() => ({}));
-            const address = data?.address || {};
-            city =
-              address.city ||
-              address.town ||
-              address.village ||
-              address.hamlet ||
-              '';
-            state = address.state || address.county || '';
-            country = address.country || '';
-            const composed = [city, state, country].filter(Boolean).join(', ');
-            label = composed || data?.display_name || label;
-          } catch {
-            // keep fallback label
-          }
 
-          applyMyLocation(coords, label);
-          window.dispatchEvent(
-            new CustomEvent('location:updated', {
-              detail: { ...coords, label, city, state, country, radiusMiles: radius },
-            })
+      applyMyLocation(coords, label);
+      window.dispatchEvent(
+        new CustomEvent('location:updated', {
+          detail: { ...coords, label, city, state, country, radiusMiles: MY_LOCATION_RADIUS_MILES },
+        })
+      );
+    };
+
+    const ipFallback = async () => {
+      const approx = await fetchApproximateIpLocation();
+      if (approx.ok) {
+        await resolveAndApply({ lat: approx.lat, lon: approx.lon });
+      } else {
+        toast.error(t(effectiveLang, 'Could not get your location.'));
+      }
+    };
+
+    setLocatingMyLocation(true);
+
+    if (typeof window !== 'undefined' && window.isSecureContext && navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          void resolveAndApply({
+            lat: pos.coords.latitude,
+            lon: pos.coords.longitude,
+          }).finally(() => setLocatingMyLocation(false));
+        },
+        (err) => {
+          if (err.code === err.PERMISSION_DENIED) {
+            setLocatingMyLocation(false);
+            toast.error(t(effectiveLang, 'Location permission was denied.'));
+            return;
+          }
+          // Desktop/indoor devices often fail high-accuracy GPS; try standard accuracy before IP fallback.
+          navigator.geolocation.getCurrentPosition(
+            (pos) => {
+              void resolveAndApply({
+                lat: pos.coords.latitude,
+                lon: pos.coords.longitude,
+              }).finally(() => setLocatingMyLocation(false));
+            },
+            () => {
+              void ipFallback().finally(() => setLocatingMyLocation(false));
+            },
+            { enableHighAccuracy: false, timeout: 8_000, maximumAge: 60_000 }
           );
-        })();
-      },
-      () => toast.error(t(effectiveLang, 'Could not get your location.'))
-    );
+        },
+        { enableHighAccuracy: true, timeout: 8_000, maximumAge: 30_000 }
+      );
+      return;
+    }
+
+    void ipFallback().finally(() => setLocatingMyLocation(false));
   };
 
   useEffect(() => {
@@ -1379,7 +1423,7 @@ function BusinessesPageContent() {
   const mapAreaZoom = useMemo(() => {
     if (locationScope.mode === 'country') return 4;
     if (locationScope.mode === 'state') return 6;
-    return 11;
+    return 12;
   }, [locationScope.mode]);
 
   const mapViewport = isRadiusLocationMode ? 'radius' : isUsaMapView ? 'usa' : 'area';
@@ -2149,8 +2193,11 @@ function BusinessesPageContent() {
                   value={locationSearchValue}
                   onSelect={handleLocationSelect}
                   onChange={setLocationSearchValue}
+                  clearOnFocus
+                  onFocus={() => setLocationInputFocused(true)}
+                  onBlur={() => setLocationInputFocused(false)}
                   placeholder={
-                    hasChosenLocation
+                    !locationInputFocused && hasChosenLocation
                       ? chosenLocationDisplay || t(effectiveLang, 'Search location...')
                       : t(effectiveLang, 'Search location...')
                   }
@@ -2163,11 +2210,15 @@ function BusinessesPageContent() {
                 <button
                   type="button"
                   onClick={handleUseMyLocation}
+                  disabled={locatingMyLocation}
                   title={t(effectiveLang, 'Use my current location')}
                   aria-label={t(effectiveLang, 'Use my current location')}
-                  className="flex h-8 shrink-0 items-center gap-1 rounded-full px-1.5 text-[10px] font-semibold text-blue-700 transition hover:bg-blue-50 active:scale-[0.98] dark:text-blue-300 dark:hover:bg-blue-950/40"
+                  className="flex h-8 shrink-0 items-center gap-1 rounded-full px-1.5 text-[10px] font-semibold text-blue-700 transition hover:bg-blue-50 active:scale-[0.98] disabled:opacity-60 dark:text-blue-300 dark:hover:bg-blue-950/40"
                 >
-                  <Navigation className="h-3.5 w-3.5 shrink-0 fill-blue-600 text-blue-600 dark:fill-blue-400 dark:text-blue-400" aria-hidden />
+                  <Navigation
+                    className={`h-3.5 w-3.5 shrink-0 fill-blue-600 text-blue-600 dark:fill-blue-400 dark:text-blue-400 ${locatingMyLocation ? 'animate-pulse' : ''}`}
+                    aria-hidden
+                  />
                   <span className="whitespace-nowrap">{t(effectiveLang, 'My location')}</span>
                 </button>
               </div>

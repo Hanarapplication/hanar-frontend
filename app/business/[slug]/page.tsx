@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation'; // This import remains as per your original code
 import { supabase } from '@/lib/supabaseClient'; // This import remains as per your original code
 import toast from 'react-hot-toast';
+import { alertDialog, confirmDialog } from '@/components/AppDialog';
 import {
     FaInstagram, FaFacebook, FaTiktok, FaGlobe,
     FaShareAlt, FaArrowLeft, FaArrowRight,
@@ -847,7 +848,7 @@ const BusinessProfilePage = () => {
     // Delete functions (UNCHANGED)
     const deleteMenuItem = async (itemId: string) => {
         if (!business) return;
-        if (!confirm('Are you sure you want to delete this menu item?')) return;
+        if (!(await confirmDialog({ title: 'Delete menu item?', message: 'Are you sure you want to delete this menu item?' }))) return;
         setDeleteLoading(itemId);
         try {
             const { error } = await supabase
@@ -860,7 +861,7 @@ const BusinessProfilePage = () => {
             setMenu(prev => prev.filter(item => item.id !== itemId));
         } catch (error) {
             console.error('Error deleting menu item:', error);
-            alert('Failed to delete menu item');
+            void alertDialog('Failed to delete menu item');
         } finally {
             setDeleteLoading(null);
         }
@@ -868,7 +869,13 @@ const BusinessProfilePage = () => {
 
     const deleteCarListing = async (itemId: string) => {
         if (!business) return;
-        if (!confirm('Are you sure you want to delete this car listing? This will also delete all associated images.')) return;
+        if (
+            !(await confirmDialog({
+                title: 'Delete car listing?',
+                message: 'Are you sure you want to delete this car listing? This will also delete all associated images.',
+            }))
+        )
+            return;
         setDeleteLoading(itemId);
         try {
             // First, get the car listing to access its images
@@ -921,7 +928,7 @@ const BusinessProfilePage = () => {
             setCarListings(prev => prev.filter(item => item.id !== itemId));
         } catch (error) {
             console.error('Error deleting car listing:', error);
-            alert('Failed to delete car listing');
+            void alertDialog('Failed to delete car listing');
         } finally {
             setDeleteLoading(null);
         }
@@ -929,7 +936,7 @@ const BusinessProfilePage = () => {
 
     const deleteRetailItem = async (itemId: string) => {
         if (!business) return;
-        if (!confirm('Are you sure you want to delete this retail item?')) return;
+        if (!(await confirmDialog({ title: 'Delete retail item?', message: 'Are you sure you want to delete this retail item?' }))) return;
         setDeleteLoading(itemId);
         try {
             const { error } = await supabase
@@ -942,7 +949,7 @@ const BusinessProfilePage = () => {
             setRetailItems(prev => prev.filter(item => item.id !== itemId));
         } catch (error) {
             console.error('Error deleting retail item:', error);
-            alert('Failed to delete retail item');
+            void alertDialog('Failed to delete retail item');
         } finally {
             setDeleteLoading(null);
         }

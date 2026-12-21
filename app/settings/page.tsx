@@ -344,9 +344,12 @@ export default function SettingsPage() {
 
       {/* Delete account modal */}
       {deleteModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50" onClick={closeDeleteModal}>
+        <div
+          className="fixed inset-0 z-[11000] flex items-start justify-center bg-slate-900/35 px-3 pt-[max(1rem,env(safe-area-inset-top,0px))] backdrop-blur-md sm:pt-6"
+          onClick={closeDeleteModal}
+        >
           <div
-            className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl max-w-md w-full max-h-[90vh] overflow-y-auto"
+            className="w-full max-w-md max-h-[90vh] overflow-y-auto rounded-2xl border border-white/60 bg-white/80 shadow-2xl backdrop-blur-xl dark:border-white/10 dark:bg-gray-900/80"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between p-4 border-b border-slate-200 dark:border-gray-700">

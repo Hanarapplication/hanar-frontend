@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import toast from 'react-hot-toast';
+import { alertDialog, confirmDialog } from '@/components/AppDialog';
 import { supabase } from '@/lib/supabaseClient';
 import {
   Calendar,
@@ -178,7 +179,7 @@ export default function BusinessCommunityPostsModal({
 
   const handleDeletePost = async (postId: string) => {
     if (!businessOwnerId || currentUser?.id !== businessOwnerId) return;
-    if (!confirm('Delete this post? This cannot be undone.')) return;
+    if (!(await confirmDialog({ title: 'Delete post?', message: 'Delete this post? This cannot be undone.' }))) return;
     setDeletingPost(postId);
     try {
       const res = await fetch('/api/community/post/delete', {
@@ -198,7 +199,7 @@ export default function BusinessCommunityPostsModal({
       );
     } catch (err) {
       console.error(err);
-      alert(err instanceof Error ? err.message : 'Failed to delete post');
+      void alertDialog(err instanceof Error ? err.message : 'Failed to delete post');
     } finally {
       setDeletingPost(null);
     }

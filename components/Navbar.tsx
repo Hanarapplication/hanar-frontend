@@ -700,6 +700,11 @@ export default function Navbar({
       router.push('/');
       return;
     }
+    if (pathname === '/businesses') {
+      clearBusinessesBackToHomeFeedIntent();
+      router.push('/');
+      return;
+    }
     if (pathname.startsWith('/businesses') && peekBusinessesEnteredFromBusinessSlug()) {
       clearBusinessesBackToHomeFeedIntent();
       router.push('/');
@@ -778,13 +783,8 @@ export default function Navbar({
   }, [isHomeFeedRoute, hidden]);
 
   useEffect(() => {
-    if (!isHomeFeedRoute) {
-      onHomeBottomBarDocked?.(true);
-      return;
-    }
-    const docked = !hidden && !homeBottomBarScrollHidden;
-    onHomeBottomBarDocked?.(docked);
-  }, [isHomeFeedRoute, hidden, homeBottomBarScrollHidden, onHomeBottomBarDocked]);
+    onHomeBottomBarDocked?.(false);
+  }, [onHomeBottomBarDocked]);
 
   return (
     <>
@@ -893,81 +893,6 @@ export default function Navbar({
           </div>
         </div>
       </nav>
-
-      {isHomeFeedRoute ? (
-        <nav
-          aria-label="Explore nearby"
-          className={`fixed bottom-0 left-0 right-0 z-[115] overflow-visible border-t border-slate-200/70 bg-white/95 pb-[env(safe-area-inset-bottom,0px)] shadow-[0_-10px_36px_rgba(15,23,42,0.1)] backdrop-blur-md dark:border-slate-200/70 dark:bg-white/95 ${
-            hidden
-              ? 'translate-y-full opacity-0 pointer-events-none transition-all duration-200'
-              : homeBottomBarScrollHidden
-                ? 'translate-y-full pointer-events-none transition-transform duration-300 [transition-timing-function:cubic-bezier(0.4,0,0.2,1)]'
-                : 'translate-y-0 transition-transform duration-300 [transition-timing-function:cubic-bezier(0.4,0,0.2,1)]'
-          }`}
-        >
-          <div className="mx-auto grid w-full max-w-[1920px] grid-cols-2 gap-2 px-2 py-2 sm:gap-3 sm:px-3 sm:py-2.5">
-            <Link
-              href={businessesItem.href}
-              aria-label={t(effectiveLang, 'Businesses near you')}
-              onClick={() => {
-                triggerHomeBottomBarSplash('businesses');
-                setNotificationsOpen(false);
-              }}
-              className={cn(
-                homeBottomBarCta,
-                'border border-teal-200/80 bg-gradient-to-br from-teal-50 via-white to-cyan-50/70 shadow-sm ring-1 ring-teal-100/70',
-                'hover:border-teal-300 hover:shadow-md',
-                homeBottomBarSplash === 'businesses' && homeBottomBarCtaSplash
-              )}
-            >
-              <span className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-teal-600 text-white shadow-[0_6px_16px_rgba(13,148,136,0.32)] sm:h-12 sm:w-12 sm:rounded-2xl">
-                <Store className="h-5 w-5 sm:h-6 sm:w-6" strokeWidth={2.25} aria-hidden />
-                <span className="absolute -bottom-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-white text-teal-700 shadow-sm ring-1 ring-teal-200">
-                  <MapPin className="h-3 w-3" strokeWidth={2.5} aria-hidden />
-                </span>
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-[15px] font-bold leading-snug tracking-tight text-slate-900 sm:text-base">
-                  {t(effectiveLang, 'Businesses near you')}
-                </span>
-                <span className="mt-0.5 block text-xs font-medium leading-snug text-slate-600 sm:text-[13px]">
-                  {t(effectiveLang, 'Find local shops on the map')}
-                </span>
-              </span>
-            </Link>
-
-            <Link
-              href={marketplaceItem.href}
-              aria-label={t(effectiveLang, 'Marketplace nearby')}
-              onClick={() => {
-                triggerHomeBottomBarSplash('marketplace');
-                setNotificationsOpen(false);
-              }}
-              className={cn(
-                homeBottomBarCta,
-                'border border-pink-200/80 bg-gradient-to-br from-pink-50 via-white to-rose-50 shadow-sm ring-1 ring-pink-100/80',
-                'hover:border-pink-300 hover:shadow-md',
-                homeBottomBarSplash === 'marketplace' && homeBottomBarCtaSplash
-              )}
-            >
-              <span className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-pink-500 text-white shadow-[0_6px_16px_rgba(236,72,153,0.35)] sm:h-12 sm:w-12 sm:rounded-2xl">
-                <ShoppingCart className="h-5 w-5 sm:h-6 sm:w-6" strokeWidth={2.25} aria-hidden />
-                <span className="absolute -bottom-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-white text-pink-600 shadow-sm ring-1 ring-pink-200">
-                  <MapPin className="h-3 w-3" strokeWidth={2.5} aria-hidden />
-                </span>
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-[15px] font-bold leading-snug tracking-tight text-slate-900 sm:text-base">
-                  {t(effectiveLang, 'Marketplace nearby')}
-                </span>
-                <span className="mt-0.5 block text-xs font-medium leading-snug text-slate-600 sm:text-[13px]">
-                  {t(effectiveLang, 'Browse listings around you')}
-                </span>
-              </span>
-            </Link>
-          </div>
-        </nav>
-      ) : null}
 
       <div
         ref={notificationsPanelRef}

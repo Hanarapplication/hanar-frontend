@@ -11,6 +11,7 @@ import { Avatar } from '@/components/Avatar';
 import { recordMarketplaceItemView, readMarketplaceBrowseSignals, personalizationScoreForItem } from '@/lib/marketplacePersonalize';
 import { useLanguage } from '@/context/LanguageContext';
 import { t } from '@/utils/translations';
+import { alertDialog } from '@/components/AppDialog';
 
 type MarketplaceItem = {
   id: string;
@@ -595,7 +596,7 @@ export default function ItemDetailClient() {
         .then(() => console.log('Shared successfully'))
         .catch((error) => console.error('Error sharing:', error));
     } else {
-      alert('Sharing is not supported on your browser.');
+      void alertDialog('Sharing is not supported on your browser.');
     }
   };
 
@@ -630,10 +631,10 @@ export default function ItemDetailClient() {
     try {
       const successful = document.execCommand('copy');
       if (!successful) {
-        alert(t(effectiveLang, 'Could not copy. Try manually selecting the address bar.'));
+        void alertDialog(t(effectiveLang, 'Could not copy. Try manually selecting the address bar.'));
       }
     } catch (err) {
-      alert(t(effectiveLang, 'Copy failed. Try manually selecting the address bar.'));
+      void alertDialog(t(effectiveLang, 'Copy failed. Try manually selecting the address bar.'));
     }
     document.body.removeChild(textArea);
   };

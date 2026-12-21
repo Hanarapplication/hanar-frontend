@@ -6,6 +6,7 @@ import { supabase } from '@/lib/supabaseClient';
 import { ArrowLeft, Check, CheckCheck, ExternalLink, Eye, Image as ImageIcon, Send } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
 import { t } from '@/utils/translations';
+import { AppDialogView, confirmDialog } from '@/components/AppDialog';
 
 type MessageRow = {
   id: string;
@@ -1193,7 +1194,15 @@ function MessagesPageContent() {
 
   const handleReportChat = useCallback(async (peerId: string, label: string) => {
     if (!userId) return;
-    if (!window.confirm(`Report chat with ${label}?`)) return;
+    if (
+      !(await confirmDialog({
+        title: 'Report chat?',
+        message: `Report chat with ${label}?`,
+        tone: 'warning',
+        confirmLabel: 'Report',
+      }))
+    )
+      return;
     setActionPeerId(peerId);
     const headers: Record<string, string> = { 'Content-Type': 'application/json', ...(await getAuthHeader()) };
     const entityId = [userId, peerId].sort().join(':');
@@ -1752,37 +1761,20 @@ function MessagesPageContent() {
           </button>
         </div>
       )}
-      {deleteConfirmPeerId && deleteConfirmConversation && (
-        <div className="fixed inset-0 z-[130] flex items-center justify-center bg-black/40 p-4">
-          <div className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-2xl">
-            <h3 className="text-sm font-semibold text-slate-900">Delete chat?</h3>
-            <p className="mt-2 text-xs text-slate-600">
-              This will remove all messages with {deleteConfirmConversation.label}. This action cannot be undone.
-            </p>
-            <div className="mt-4 flex items-center justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setDeleteConfirmPeerId(null)}
-                className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={async () => {
-                  const peerId = deleteConfirmPeerId;
-                  if (!peerId) return;
-                  setDeleteConfirmPeerId(null);
-                  await handleDeleteChat(peerId);
-                }}
-                className="rounded-lg bg-red-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-red-700"
-              >
-                Yes, delete
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <AppDialogView
+        open={Boolean(deleteConfirmPeerId && deleteConfirmConversation)}
+        tone="danger"
+        title="Delete chat?"
+        message={`This will remove all messages with ${deleteConfirmConversation?.label ?? 'this user'}. This action cannot be undone.`}
+        confirmLabel="Yes, delete"
+        onCancel={() => setDeleteConfirmPeerId(null)}
+        onConfirm={async () => {
+          const peerId = deleteConfirmPeerId;
+          if (!peerId) return;
+          setDeleteConfirmPeerId(null);
+          await handleDeleteChat(peerId);
+        }}
+      />
       {blockOptionsPeerId && blockOptionsConversation && (
         <div className="fixed inset-0 z-[130] flex items-center justify-center bg-black/40 p-4">
           <div className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-2xl">

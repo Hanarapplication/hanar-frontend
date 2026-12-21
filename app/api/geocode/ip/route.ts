@@ -20,26 +20,16 @@ function isPrivateOrLocalIp(ip: string): boolean {
   return false;
 }
 
-/** Approximate lat/lon from the visitor's public IP (works on HTTP when GPS is blocked). */
+/** Approximate lat/lon from the visitor's public IP (works on HTTP/LAN when GPS is blocked). */
 export async function GET(req: Request) {
   const ip = clientIp(req);
-
-  if (!ip || isPrivateOrLocalIp(ip)) {
-    return NextResponse.json(
-      {
-        error: 'private_ip',
-        message:
-          'Cannot estimate location on a local network IP. Use http://localhost:3000, npm run dev:https, or deploy with HTTPS for GPS.',
-      },
-      { status: 503 }
-    );
-  }
+  const targetIp = ip && !isPrivateOrLocalIp(ip) ? ip : null;
+  const upstreamUrl = targetIp
+    ? `http://ip-api.com/json/${encodeURIComponent(targetIp)}?fields=status,message,lat,lon`
+    : 'http://ip-api.com/json/?fields=status,message,lat,lon';
 
   try {
-    const upstream = await fetch(
-      `http://ip-api.com/json/${encodeURIComponent(ip)}?fields=status,message,lat,lon`,
-      { cache: 'no-store' }
-    );
+    const upstream = await fetch(upstreamUrl, { cache: 'no-store' });
     if (!upstream.ok) {
       return NextResponse.json({ error: 'upstream_failed' }, { status: 502 });
     }

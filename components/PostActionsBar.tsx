@@ -1,6 +1,6 @@
 import ReportButton from '@/components/ReportButton';
 import { cn } from '@/lib/utils';
-import { ThumbsUp } from 'lucide-react';
+import { MessageCircle, Share2, ThumbsUp } from 'lucide-react';
 
 type Props = {
   liked: boolean;
@@ -33,79 +33,76 @@ export default function PostActionsBar({
 }: Props) {
   const onDark = tone === 'darkVideo';
 
+  const baseButton =
+    'inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-sm font-semibold transition touch-manipulation';
+
   const likeClasses = onDark
     ? liked
       ? 'border border-sky-200/80 bg-sky-500 text-white shadow-sm hover:bg-sky-400'
       : 'border border-white/55 bg-white/20 text-white shadow-sm hover:bg-white/30'
     : liked
-      ? 'bg-blue-200 text-blue-900 dark:bg-blue-900/55 dark:text-blue-200'
-      : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-gray-600 dark:text-gray-200 dark:hover:bg-gray-500';
+      ? 'bg-blue-100 text-blue-700 dark:bg-blue-900/55 dark:text-blue-200'
+      : 'text-slate-600 hover:bg-slate-100 dark:text-gray-300 dark:hover:bg-gray-700';
 
   const commentShareClasses = onDark
     ? 'border border-white/55 bg-white/20 text-white shadow-sm hover:bg-white/30'
-    : 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-gray-600 dark:text-gray-100 dark:hover:bg-gray-500';
-
-  const reportPillClass = onDark
-    ? '!border-white/55 !bg-white/20 !text-white shadow-sm hover:!bg-rose-500/35 hover:!text-white'
-    : '';
+    : 'text-slate-600 hover:bg-slate-100 dark:text-gray-300 dark:hover:bg-gray-700';
 
   return (
-    <div className={cn('mt-2 flex flex-wrap items-center gap-2 text-base', className)}>
+    <div className={cn('mt-3 -ml-3 flex items-center gap-1', onDark && 'ml-0 flex-wrap gap-2', className)}>
       <button
         type="button"
         onClick={onLike}
         disabled={!canLike || !onLike}
         aria-label={liked ? 'Unlike' : 'Like'}
         aria-pressed={liked}
-        className={cn(
-          'inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-sm font-semibold transition touch-manipulation',
-          likeClasses,
-          !canLike || !onLike ? 'cursor-not-allowed opacity-60' : ''
-        )}
+        className={cn(baseButton, likeClasses, !canLike || !onLike ? 'cursor-not-allowed opacity-60' : '')}
       >
-        <ThumbsUp className="pointer-events-none h-3.5 w-3.5 shrink-0" strokeWidth={2} aria-hidden />
-        <span className={cn('pointer-events-none tabular-nums font-semibold', onDark && 'text-white')}>{likesCount}</span>
+        <ThumbsUp
+          className={cn('pointer-events-none h-4 w-4 shrink-0', liked && !onDark && 'fill-current')}
+          strokeWidth={2}
+          aria-hidden
+        />
+        <span className="pointer-events-none tabular-nums">{likesCount}</span>
       </button>
       <button
         type="button"
         onClick={onComment}
         disabled={!onComment}
         aria-label="Comments"
-        className={cn(
-          'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold transition touch-manipulation',
-          commentShareClasses,
-          !onComment ? 'cursor-not-allowed opacity-60' : ''
-        )}
+        className={cn(baseButton, commentShareClasses, !onComment ? 'cursor-not-allowed opacity-60' : '')}
       >
-        <span aria-hidden className="pointer-events-none text-base">
-          💬
-        </span>
-        <span className={cn('pointer-events-none tabular-nums font-semibold', onDark && 'text-white')}>{commentCount}</span>
+        <MessageCircle className="pointer-events-none h-4 w-4 shrink-0" strokeWidth={2} aria-hidden />
+        <span className="pointer-events-none tabular-nums">{commentCount}</span>
       </button>
       <button
         type="button"
         onClick={onShare}
         disabled={!onShare}
         aria-label="Share"
-        className={cn(
-          'inline-flex items-center justify-center rounded-full px-2.5 py-1 text-sm font-semibold transition touch-manipulation',
-          commentShareClasses,
-          !onShare ? 'cursor-not-allowed opacity-60' : ''
-        )}
+        className={cn(baseButton, commentShareClasses, !onShare ? 'cursor-not-allowed opacity-60' : '')}
       >
-        <span aria-hidden className="pointer-events-none">
-          🔗
-        </span>
+        <Share2 className="pointer-events-none h-4 w-4 shrink-0" strokeWidth={2} aria-hidden />
+        <span className="pointer-events-none hidden sm:inline">Share</span>
       </button>
-      {postId && (
-        <ReportButton
-          entityType="post"
-          entityId={postId}
-          entityTitle={postTitle}
-          variant="pill"
-          className={reportPillClass || undefined}
-        />
-      )}
+      {postId &&
+        (onDark ? (
+          <ReportButton
+            entityType="post"
+            entityId={postId}
+            entityTitle={postTitle}
+            variant="pill"
+            className="!border-white/55 !bg-white/20 !text-white shadow-sm hover:!bg-rose-500/35 hover:!text-white"
+          />
+        ) : (
+          <ReportButton
+            entityType="post"
+            entityId={postId}
+            entityTitle={postTitle}
+            variant="icon"
+            className="ml-auto p-2"
+          />
+        ))}
     </div>
   );
 }

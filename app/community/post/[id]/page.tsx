@@ -12,6 +12,8 @@ import FeedVideoPlayer from '@/components/FeedVideoPlayer';
 import { Avatar } from '@/components/Avatar';
 import { removeCommentBranch } from '@/lib/communityCommentTree';
 import { coerceLikeCount } from '@/lib/coerceLikeCount';
+import { getPostHashtags } from '@/lib/hashtags';
+import { confirmDialog } from '@/components/AppDialog';
 import { useLanguage } from '@/context/LanguageContext';
 import { t } from '@/utils/translations';
 
@@ -422,7 +424,7 @@ export default function CommunityPostPage() {
   const handleDeleteComment = async (commentId: string) => {
     const userId = userSession?.user?.id;
     if (!userId) return;
-    if (!window.confirm(t(effectiveLang, 'Delete this comment?'))) return;
+    if (!(await confirmDialog({ title: 'Delete comment?', message: 'Delete this comment?' }))) return;
 
     const before = comments;
     const likesBefore = { ...commentLikeStates };
@@ -592,6 +594,24 @@ export default function CommunityPostPage() {
               <img src={post.image} alt="Post image" className="block w-full h-auto max-h-[85vh] object-contain" />
             </div>
           )}
+
+          {(() => {
+            const postHashtags = getPostHashtags(post);
+            if (postHashtags.length === 0) return null;
+            return (
+              <div className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1">
+                {postHashtags.map((tag) => (
+                  <Link
+                    key={tag}
+                    href={`/?tag=${encodeURIComponent(tag)}`}
+                    className="text-sm font-medium text-sky-600 transition hover:text-sky-700 hover:underline dark:text-sky-400 dark:hover:text-sky-300"
+                  >
+                    #{tag}
+                  </Link>
+                ))}
+              </div>
+            );
+          })()}
 
           {popupImage && typeof document !== 'undefined' && createPortal(
             <div className="fixed inset-0 z-[9999] bg-black/80 flex items-center justify-center p-4" onClick={() => setPopupImage(null)} role="dialog" aria-modal="true" aria-label="Image preview">

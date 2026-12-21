@@ -14,6 +14,7 @@ import DashboardFavoritesSection from '@/components/DashboardFavoritesSection';
 import { SHOW_MARKETPLACE_LISTING_PACKAGING } from '@/lib/dashboardFeatureFlags';
 import { useLanguage } from '@/context/LanguageContext';
 import { t } from '@/utils/translations';
+import { confirmDialog } from '@/components/AppDialog';
 
 type FavoriteBusiness = {
   id: string;
@@ -346,7 +347,13 @@ function DashboardContent() {
 
   const deleteMyListing = async (itemId: string) => {
     if (deletingListing) return;
-    if (!confirm(t(effectiveLang, 'Delete this listing? You can add a new item once this is removed.'))) return;
+    if (
+      !(await confirmDialog({
+        title: 'Delete listing?',
+        message: 'Delete this listing? You can add a new item once this is removed.',
+      }))
+    )
+      return;
     setDeletingListing(itemId);
     try {
       const { data: { session } } = await supabase.auth.getSession();

@@ -36,6 +36,10 @@ type AddressAutocompleteProps = {
   mode?: 'full' | 'locality';
   /** Optional: min chars before fetching (default 2). */
   minLength?: number;
+  /** Clear existing text when the input is focused so the user can type immediately. */
+  clearOnFocus?: boolean;
+  onFocus?: () => void;
+  onBlur?: () => void;
 };
 
 const DEBOUNCE_MS = 300;
@@ -53,6 +57,9 @@ export default function AddressAutocomplete({
   disabled = false,
   mode = 'full',
   minLength = 2,
+  clearOnFocus = false,
+  onFocus,
+  onBlur,
 }: AddressAutocompleteProps) {
   const [inputValue, setInputValue] = useState(value);
   const [predictions, setPredictions] = useState<Prediction[]>([]);
@@ -287,7 +294,21 @@ export default function AddressAutocomplete({
         type="text"
         value={inputValue}
         onChange={handleInputChange}
-        onFocus={() => predictions.length > 0 && setOpen(true)}
+        onFocus={() => {
+          if (clearOnFocus && inputValue) {
+            if (debounceRef.current) clearTimeout(debounceRef.current);
+            setInputValue('');
+            onChange?.('');
+            setPredictions([]);
+            setOpen(false);
+          } else if (predictions.length > 0) {
+            setOpen(true);
+          }
+          onFocus?.();
+        }}
+        onBlur={() => {
+          onBlur?.();
+        }}
         onKeyDown={handleKeyDown}
         placeholder={placeholder}
         disabled={disabled}

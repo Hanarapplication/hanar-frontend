@@ -291,13 +291,16 @@ export async function POST(req: Request) {
       : Math.min(200, Math.max(40, Number(body.candidateLimit) || 100));
     const userId = typeof body.userId === 'string' && body.userId.trim() ? body.userId.trim() : null;
 
-    const { data: rows, error } = await supabaseAdmin
-      .from('community_posts')
-      .select(SELECT_HOME)
-      .eq('deleted', false)
-      .or('visibility.eq.community,visibility.is.null')
-      .order('created_at', { ascending: false })
-      .limit(candidateLimit);
+    const [{ data: rows, error }, blocked] = await Promise.all([
+      supabaseAdmin
+        .from('community_posts')
+        .select(SELECT_HOME)
+        .eq('deleted', false)
+        .or('visibility.eq.community,visibility.is.null')
+        .order('created_at', { ascending: false })
+        .limit(candidateLimit),
+      userId ? getMutuallyBlockedUserIds(supabaseAdmin, userId) : Promise.resolve(null),
+    ]);
 
     if (error) {
       console.error('[home-feed-posts]', error);
@@ -306,8 +309,7 @@ export async function POST(req: Request) {
 
     let posts: PostRow[] = (rows || []) as PostRow[];
 
-    if (userId) {
-      const blocked = await getMutuallyBlockedUserIds(supabaseAdmin, userId);
+    if (blocked) {
       posts = posts.filter((p) => !p.user_id || !blocked.has(p.user_id as string));
     }
 
@@ -338,7 +340,14 @@ export async function POST(req: Request) {
     const useEnglishFirstPick = !hasLangFilter || englishPool.length > 0;
 
     if (explore) {
-      const primaryLikeCounts = await fetchLikeCounts(primaryOrdered.map((p) => p.id));
+      // Pool-wide like counts only affect ordering on the popular tab.
+      const needPoolLikes = feedSort === 'popular';
+      const [primaryLikeCounts, englishLikeCounts] = await Promise.all([
+        needPoolLikes ? fetchLikeCounts(primaryOrdered.map((p) => p.id)) : Promise.resolve({}),
+        needPoolLikes && englishOrdered.length > 0
+          ? fetchLikeCounts(englishOrdered.map((p) => p.id))
+          : Promise.resolve({}),
+      ]);
       const primaryChosen = selectExplorePostsFromPool(
         primaryOrdered,
         limit,
@@ -346,35 +355,26 @@ export async function POST(req: Request) {
         primaryLikeCounts,
         useEnglishFirstPick && !hasLangFilter
       );
-
-      let englishChosen: PostRow[] = [];
-      let englishLikeCounts: Record<string, number> = {};
-      if (englishOrdered.length > 0) {
-        englishLikeCounts = await fetchLikeCounts(englishOrdered.map((p) => p.id));
-        englishChosen = selectExplorePostsFromPool(
-          englishOrdered,
-          limit,
-          feedSort,
-          englishLikeCounts,
-          true
-        );
-      }
+      const englishChosen =
+        englishOrdered.length > 0
+          ? selectExplorePostsFromPool(englishOrdered, limit, feedSort, englishLikeCounts, true)
+          : [];
 
       const chosen = [...primaryChosen, ...englishChosen];
-      const likeCounts = { ...primaryLikeCounts, ...englishLikeCounts };
-
-      const patched = await patchPostsWithActiveCommentCounts(supabaseAdmin, chosen);
-      const top = patched.map((p) => {
+      const [patched, withAvatars] = await Promise.all([
+        patchPostsWithActiveCommentCounts(supabaseAdmin, chosen),
+        enrichPostAvatars(chosen),
+      ]);
+      const top = patched.map((p, i) => {
         const commentCount =
           (p.community_comments as { count?: number }[] | undefined)?.[0]?.count ?? 0;
         return {
-          ...p,
-          likes_post: likeCounts[p.id] ?? (p.likes_post as number) ?? 0,
+          ...withAvatars[i],
+          likes_post: (p.likes_post as number) ?? 0,
           community_comments: [{ count: commentCount }],
         };
       });
-      const enrichedTop = await enrichPostAvatars(top);
-      return NextResponse.json({ posts: enrichedTop });
+      return NextResponse.json({ posts: top });
     }
 
     const ctx = await getHomeRankContext(supabaseAdmin, {

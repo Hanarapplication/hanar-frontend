@@ -7,6 +7,7 @@ import { supabase } from '@/lib/supabaseClient';
 import Link from 'next/link';
 import { User, Trash2, X, ShoppingBag, Building2, Ban, SendHorizontal } from 'lucide-react';
 import PostActionsBar from '@/components/PostActionsBar';
+import { alertDialog, confirmDialog } from '@/components/AppDialog';
 import FeedVideoPlayer from '@/components/FeedVideoPlayer';
 import { Avatar } from '@/components/Avatar';
 import { normalizeAvatarUrl, withAvatarCacheBust } from '@/lib/avatarUrl';
@@ -515,7 +516,7 @@ export default function ProfilePage() {
         });
         if (!res.ok) {
           const err = await res.json().catch(() => ({}));
-          alert(err?.error || 'Could not unblock');
+          void alertDialog(err?.error || 'Could not unblock');
           return;
         }
         setBlockStatus({
@@ -541,7 +542,7 @@ export default function ProfilePage() {
         });
         if (!res.ok) {
           const err = await res.json().catch(() => ({}));
-          alert(err?.error || 'Could not block');
+          void alertDialog(err?.error || 'Could not block');
           return;
         }
         setBlockStatus({ mutuallyBlocked: true, iBlockedThem: true, theyBlockedMe: false });
@@ -576,7 +577,7 @@ export default function ProfilePage() {
           setFollowerCount((c) => Math.max(0, c - 1));
         } else {
           const data = await res.json().catch(() => ({}));
-          alert(data?.error || 'Could not unfollow');
+          void alertDialog(data?.error || 'Could not unfollow');
         }
       } else {
         const res = await fetch('/api/follow', {
@@ -589,7 +590,7 @@ export default function ProfilePage() {
           setFollowerCount((c) => c + 1);
         } else {
           const data = await res.json().catch(() => ({}));
-          alert(data?.error || 'Could not follow');
+          void alertDialog(data?.error || 'Could not follow');
         }
       }
     } finally {
@@ -755,7 +756,7 @@ export default function ProfilePage() {
 
   const handleDeleteComment = async (postId: string, commentId: string) => {
     if (!currentUser?.id) return;
-    if (!confirm('Delete this comment?')) return;
+    if (!(await confirmDialog({ title: 'Delete comment?', message: 'Delete this comment?' }))) return;
 
     const before = commentsByPost[postId] || [];
     const after = removeCommentBranch(before, commentId);
@@ -775,7 +776,7 @@ export default function ProfilePage() {
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      alert(typeof data?.error === 'string' ? data.error : 'Could not delete comment');
+      void alertDialog(typeof data?.error === 'string' ? data.error : 'Could not delete comment');
       setCommentsByPost((prev) => ({ ...prev, [postId]: before }));
       setCommentCounts((prev) => ({ ...prev, [postId]: countBefore }));
       return;
@@ -792,7 +793,13 @@ export default function ProfilePage() {
 
   const handleDeletePost = async (postId: string) => {
     if (!profile?.id || currentUser?.id !== profile.id) return;
-    if (!confirm('Are you sure you want to delete this post? This cannot be undone.')) return;
+    if (
+      !(await confirmDialog({
+        title: 'Delete post?',
+        message: 'Are you sure you want to delete this post? This cannot be undone.',
+      }))
+    )
+      return;
     setDeletingPost(postId);
     try {
       const { error } = await supabase
@@ -804,7 +811,7 @@ export default function ProfilePage() {
       if (error) throw error;
       setPosts((prev) => prev.filter((p) => p.id !== postId));
     } catch {
-      alert('Failed to delete post');
+      void alertDialog('Failed to delete post');
     } finally {
       setDeletingPost(null);
     }

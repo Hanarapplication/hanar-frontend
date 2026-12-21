@@ -1,5 +1,7 @@
 'use client';
 
+import { confirmDialog } from '@/components/AppDialog';
+
 import { useEffect, useMemo, useState } from 'react';
 import { Search, Pencil, Trash2, PauseCircle, PlayCircle, CheckCircle2, XCircle, Mail, ChevronRight, ChevronDown } from 'lucide-react';
 import { toast } from 'react-hot-toast';
@@ -241,7 +243,7 @@ export default function AdminMarketplaceItemsPage() {
   };
 
   const deleteNote = async (itemId: string, noteId: string) => {
-    if (!window.confirm('Delete this note?')) return;
+    if (!(await confirmDialog({ title: 'Delete note?', message: 'Delete this note?' }))) return;
     try {
       const headers = await authHeaders();
       const res = await fetch(
@@ -294,9 +296,13 @@ export default function AdminMarketplaceItemsPage() {
   };
 
   const deleteItem = async (itemId: string) => {
-    const yes = window.confirm(
-      'Archive this listing? It will leave the public marketplace, appear under Archives for admins, and the seller will receive a removal email.'
-    );
+    const yes = await confirmDialog({
+      title: 'Archive listing?',
+      message:
+        'Archive this listing? It will leave the public marketplace, appear under Archives for admins, and the seller will receive a removal email.',
+      tone: 'warning',
+      confirmLabel: 'Archive',
+    });
     if (!yes) return;
     setActionLoadingId(itemId);
     setError(null);

@@ -11,7 +11,10 @@ import CommunityVideoStudio from '@/components/CommunityVideoStudio';
 import { COMMUNITY_VIDEO_MAX_SEGMENT_SEC } from '@/lib/communityVideoLimits';
 import { getCommunityImagesPublicUrl, uploadToCommunityImagesBucket } from '@/lib/supabaseStorageUpload';
 import { FaEye, FaEdit } from 'react-icons/fa';
-import { Image as ImageMediaIcon, Loader2, Tag, X } from 'lucide-react';
+import { Building2, ChevronDown, Globe, Image as ImageMediaIcon, Loader2, Store, Tag, UserRound, Users, X } from 'lucide-react';
+import { Avatar } from '@/components/Avatar';
+import { mergePostHashtags } from '@/lib/hashtags';
+import { alertDialog } from '@/components/AppDialog';
 import { cn } from '@/lib/utils';
 import { t } from '@/utils/translations';
 import { supportedLanguages } from '@/utils/languages';
@@ -50,12 +53,24 @@ export type CreateCommunityPostClientProps = {
   onCloseRequest?: () => void;
   /** Called after a successful publish (e.g. refresh home feed) */
   onPublished?: (post: PublishedCommunityPost) => void;
+  /** Inline only: author avatar shown in the identity row. */
+  avatarUrl?: string | null;
+  /** Inline only: whether the surrounding sheet is open (used to focus the text box). */
+  open?: boolean;
+  /** Inline only: a file picked outside the composer (e.g. home "Photo/video" shortcut); `id` changes per pick. */
+  mediaRequest?: { id: number; file: File } | null;
+  /** Inline only: bump to open the tags field (e.g. home "Tags" shortcut). */
+  tagsRequest?: number;
 };
 
 export default function CreateCommunityPostClient({
   embed = false,
   onCloseRequest,
   onPublished,
+  avatarUrl = null,
+  open = true,
+  mediaRequest = null,
+  tagsRequest = 0,
 }: CreateCommunityPostClientProps = {}) {
   const embedded = embed === 'modal' || embed === 'inline';
   const inline = embed === 'inline';
@@ -99,9 +114,12 @@ export default function CreateCommunityPostClient({
   const [videoReading, setVideoReading] = useState(false);
   const [videoError, setVideoError] = useState('');
   const [videoStudioFile, setVideoStudioFile] = useState<File | null>(null);
+  const [submitting, setSubmitting] = useState(false);
 
   /** Single picker for image or video (`accept="image/*,video/*"`). */
   const mediaInputRef = useRef<HTMLInputElement | null>(null);
+  const bodyTextareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const handledMediaRequestRef = useRef<number | null>(null);
   const { effectiveLang } = useLanguage();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -218,7 +236,7 @@ export default function CreateCommunityPostClient({
 
   const processImageFile = async (file: File) => {
     if (!file.type.startsWith('image/')) {
-      alert('Please choose a photo or video.');
+      void alertDialog('Please choose a photo or video.');
       return;
     }
 
@@ -226,7 +244,7 @@ export default function CreateCommunityPostClient({
     // Soft ceiling only to avoid browser OOM on extreme camera dumps.
     const RAW_MAX_BYTES = 50 * 1024 * 1024;
     if (file.size > RAW_MAX_BYTES) {
-      alert('Image is too large to process on this device. Try a smaller photo.');
+      void alertDialog({ title: 'Image too large', message: 'Image is too large to process on this device. Try a smaller photo.' });
       return;
     }
 
@@ -253,7 +271,7 @@ export default function CreateCommunityPostClient({
       clearImagePreview();
       setImage(null);
       setImageUrl(null);
-      alert(t(effectiveLang, 'Image processing failed'));
+      void alertDialog(t(effectiveLang, 'Image processing failed'));
     } finally {
       setImageUploading(false);
     }
@@ -369,7 +387,7 @@ export default function CreateCommunityPostClient({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!userId) {
-      alert('User not authenticated');
+      void alertDialog({ title: 'Please log in', message: 'User not authenticated' });
       return;
     }
 
@@ -401,48 +419,56 @@ export default function CreateCommunityPostClient({
     const payloadOrgId = postAs === 'organization' ? orgId : null;
 
     if (postAs === 'business' && !businessSlug) {
-      alert('Could not load business profile. Please try again.');
+      void alertDialog('Could not load business profile. Please try again.');
       return;
     }
 
     if (videoFile && !videoUrl) {
-      alert('Video is still uploading. Please wait.');
+      void alertDialog({ title: 'Still uploading', message: 'Video is still uploading. Please wait.', tone: 'info' });
       return;
     }
 
     if (imageUploading) {
-      alert('Photo is still uploading. Please wait.');
+      void alertDialog({ title: 'Still uploading', message: 'Photo is still uploading. Please wait.', tone: 'info' });
       return;
     }
 
     const visibilityToSend = postAs === 'personal' ? visibility : 'community';
 
-    const res = await fetch('/api/community/post', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        title: plainText.slice(0, 100),
-        body: plainText,
-        tags: tags ? tags.split(',').map(tag => tag.trim()) : [],
-        lang: postLanguageCodeForApi(),
-        image: imageUrl,
-        video: videoUrl,
-        author,
-        user_id: userId,
-        org_id: payloadOrgId,
-        author_type: authorType,
-        username: payloadUsername,
-        visibility: visibilityToSend,
-      }),
-    });
-
-    const result = await res.json();
-    if (!res.ok) return alert(result.error || 'Failed to submit post');
+    setSubmitting(true);
+    let res: Response;
+    let result: { error?: string; post?: { id?: unknown } };
+    try {
+      res = await fetch('/api/community/post', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title: plainText.slice(0, 100),
+          body: plainText,
+          tags: mergePostHashtags(plainText, tags),
+          lang: postLanguageCodeForApi(),
+          image: imageUrl,
+          video: videoUrl,
+          author,
+          user_id: userId,
+          org_id: payloadOrgId,
+          author_type: authorType,
+          username: payloadUsername,
+          visibility: visibilityToSend,
+        }),
+      });
+      result = await res.json().catch(() => ({}));
+    } catch {
+      setSubmitting(false);
+      return void alertDialog('Failed to submit post');
+    }
+    setSubmitting(false);
+    if (!res.ok) return void alertDialog(result.error || 'Failed to submit post');
 
     if (embedded) {
       toast.success(t(effectiveLang, 'Post published!'));
       if (result.post && typeof result.post.id === 'string') {
-        onPublished?.(result.post as PublishedCommunityPost);
+        onPublished?.(result.post as unknown as PublishedCommunityPost);
       }
       setPostBody('');
       setTags('');
@@ -457,6 +483,35 @@ export default function CreateCommunityPostClient({
   };
 
   const getDirection = () => (effectiveLang === 'ar' ? 'rtl' : 'ltr');
+
+  useEffect(() => {
+    if (!inline || checkingAccount || !mediaRequest) return;
+    if (handledMediaRequestRef.current === mediaRequest.id) return;
+    handledMediaRequestRef.current = mediaRequest.id;
+    const { file } = mediaRequest;
+    setVideoError('');
+    if (file.type.startsWith('image/')) void processImageFile(file);
+    else if (file.type.startsWith('video/')) void processVideoFile(file);
+    else setVideoError('Please choose a photo or video.');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [inline, checkingAccount, mediaRequest]);
+
+  useEffect(() => {
+    if (inline && tagsRequest > 0) setTagsExpanded(true);
+  }, [inline, tagsRequest]);
+
+  useEffect(() => {
+    if (!inline || !open || checkingAccount) return;
+    const id = window.setTimeout(() => bodyTextareaRef.current?.focus({ preventScroll: true }), 220);
+    return () => window.clearTimeout(id);
+  }, [inline, open, checkingAccount]);
+
+  useEffect(() => {
+    const el = bodyTextareaRef.current;
+    if (!el || !inline) return;
+    el.style.height = 'auto';
+    el.style.height = `${Math.min(el.scrollHeight, 320)}px`;
+  }, [postBody, inline]);
 
   const postAsOptions: { value: string; label: string }[] = [
     username ? { value: 'personal', label: displayName || username } : null,
@@ -507,6 +562,365 @@ export default function CreateCommunityPostClient({
       </div>
     );
     return noIdentity;
+  }
+
+  const mediaBusy = videoReading || videoUploading || imageUploading || !!videoStudioFile;
+
+  const openMediaPicker = () => {
+    const input = mediaInputRef.current;
+    if (!input || input.disabled) return;
+    // Reset so picking the same file again still fires change (WebView-friendly).
+    input.value = '';
+    input.click();
+  };
+
+  const mediaInput = (
+    <input
+      ref={mediaInputRef}
+      id="post-media-upload"
+      type="file"
+      accept="image/*,video/*,image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif,video/mp4,video/quicktime,video/webm,.jpg,.jpeg,.png,.gif,.webp,.heic,.mp4,.mov,.webm"
+      // Avoid `hidden`/`display:none` — many mobile WebViews ignore label→input and block chooser.
+      className="pointer-events-none absolute h-px w-px overflow-hidden opacity-0"
+      tabIndex={-1}
+      aria-hidden
+      onChange={handleMediaChange}
+      disabled={mediaBusy}
+    />
+  );
+
+  const mediaPreview = (
+    <>
+      {videoStudioFile && (
+        <div className={compact ? 'mt-2' : 'mt-3'}>
+          <CommunityVideoStudio
+            compact={compact}
+            file={videoStudioFile}
+            onCancel={() => {
+              setVideoStudioFile(null);
+              if (mediaInputRef.current) mediaInputRef.current.value = '';
+            }}
+            onDone={async (processed) => {
+              let pendingBlobUrl: string | null = null;
+              try {
+                if (videoPreviewUrl) URL.revokeObjectURL(videoPreviewUrl);
+                pendingBlobUrl = URL.createObjectURL(processed);
+                const dur = await getVideoDuration(processed);
+                setVideoDuration(Math.round(dur * 10) / 10);
+                setVideoPreviewUrl(pendingBlobUrl);
+                pendingBlobUrl = null;
+                setVideoFile(processed);
+                setVideoUrl(null);
+                setImage(null);
+                setImageUrl(null);
+                clearImagePreview();
+                if (mediaInputRef.current) mediaInputRef.current.value = '';
+                setVideoStudioFile(null);
+
+                setVideoUploading(true);
+                setVideoUploadPercent(0);
+                const uploadedUrl = await handleVideoUpload(processed, (p) => setVideoUploadPercent(p));
+                setVideoUrl(uploadedUrl);
+              } catch {
+                if (pendingBlobUrl) URL.revokeObjectURL(pendingBlobUrl);
+                setVideoError('Upload failed after editing. Try again.');
+              } finally {
+                setVideoUploading(false);
+                setVideoUploadPercent(null);
+              }
+            }}
+          />
+        </div>
+      )}
+
+      {!videoStudioFile && (imagePreviewUrl || imageUrl) && !videoPreviewUrl && (
+        <div
+          className={cn(
+            'relative w-full overflow-hidden rounded-xl border border-slate-200 bg-slate-50 dark:border-slate-600 dark:bg-slate-900',
+            compact ? 'mt-2' : 'mt-3'
+          )}
+        >
+          <img src={imagePreviewUrl || imageUrl || ''} alt="" className="block h-auto max-h-[50vh] w-full object-contain" />
+          {!imageUploading && (
+            <button
+              type="button"
+              onClick={clearMedia}
+              className="absolute right-2 top-2 rounded-full bg-black/55 p-1.5 text-white hover:bg-black/75"
+              aria-label="Remove media"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          )}
+          {imageUploading && (
+            <div className="absolute inset-x-0 bottom-0 flex items-center justify-center gap-2 bg-black/55 px-3 py-2 text-xs font-medium text-white">
+              <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
+              Uploading photo…
+            </div>
+          )}
+        </div>
+      )}
+
+      {!videoStudioFile && videoPreviewUrl && (
+        <div
+          className={cn(
+            'relative min-h-[200px] overflow-hidden rounded-xl border border-slate-200 bg-black dark:border-slate-600',
+            compact ? 'mt-2' : 'mt-3'
+          )}
+        >
+          <video
+            src={videoPreviewUrl}
+            controls={!videoUploading}
+            className={cn('w-full object-contain', compact ? 'max-h-64' : 'max-h-56')}
+          />
+          <button
+            type="button"
+            onClick={clearVideo}
+            disabled={videoUploading}
+            className="absolute right-2 top-2 rounded-full bg-black/60 p-1.5 text-white transition hover:bg-black/80 disabled:pointer-events-none disabled:opacity-40"
+            aria-label="Remove video"
+          >
+            <X className="h-4 w-4" />
+          </button>
+          {videoUploading && (
+            <div
+              className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-black/70 px-6 text-center backdrop-blur-sm"
+              aria-live="polite"
+              aria-busy="true"
+            >
+              <Loader2 className="h-10 w-10 shrink-0 animate-spin text-white" aria-hidden />
+              <p className="text-sm font-semibold text-white">
+                {videoUploadPercent !== null ? `Uploading video ${videoUploadPercent}%` : 'Uploading video…'}
+              </p>
+              <div className="h-2 w-full max-w-[240px] overflow-hidden rounded-full bg-white/20">
+                <div
+                  className="h-full rounded-full bg-amber-400 transition-[width] duration-150"
+                  style={{
+                    width: `${videoUploadPercent !== null ? Math.min(100, Math.max(0, videoUploadPercent)) : 8}%`,
+                  }}
+                />
+              </div>
+              <p className="text-xs text-white/75">
+                Your clip is being sent to the server. The preview stays visible underneath.
+              </p>
+            </div>
+          )}
+          <div className="absolute bottom-2 left-2 flex flex-wrap items-center gap-2">
+            {videoUrl && !videoUploading && (
+              <span className="rounded-full bg-emerald-500 px-2.5 py-1 text-[11px] font-semibold text-white">Uploaded</span>
+            )}
+            {videoDuration !== null && (
+              <span className="rounded-full bg-black/60 px-2.5 py-1 text-[11px] font-semibold text-white">
+                {videoDuration}s / {COMMUNITY_VIDEO_MAX_SEGMENT_SEC}s
+              </span>
+            )}
+          </div>
+        </div>
+      )}
+
+      {videoError && (
+        <p className={cn('text-sm text-red-600 dark:text-red-400', compact ? 'mt-1.5' : 'mt-2')}>{videoError}</p>
+      )}
+    </>
+  );
+
+  if (inline) {
+    const selectedIdentity = postAsOptions.find((o) => o.value === postAs) ?? postAsOptions[0];
+    const canPost = postBody.trim().length > 0 && !mediaBusy && !submitting;
+    const pillClass =
+      'relative inline-flex items-center gap-1 rounded-md bg-slate-100 py-1 pl-2 pr-6 text-xs font-semibold text-slate-700 transition hover:bg-slate-200 dark:bg-gray-700 dark:text-gray-200 dark:hover:bg-gray-600';
+    const pillSelectClass = 'absolute inset-0 cursor-pointer appearance-none opacity-0';
+    const visibilityLabel =
+      postAs !== 'personal' || visibility === 'community'
+        ? t(effectiveLang, 'Community (public)')
+        : t(effectiveLang, 'Profile only (followers)');
+
+    return (
+      <form onSubmit={handleSubmit} className="flex flex-col">
+        {mediaInput}
+
+        <div className="flex items-center gap-3 px-4 pt-4">
+          <Avatar src={avatarUrl} alt={selectedIdentity?.label || 'User'} className="h-10 w-10 shrink-0 rounded-full object-cover" />
+          <div className="min-w-0">
+            <p className="truncate text-[15px] font-semibold text-slate-900 dark:text-gray-100">{selectedIdentity?.label}</p>
+            <div className="mt-1 flex flex-wrap items-center gap-1.5">
+              {postAsOptions.length > 1 && (
+                <span className={pillClass}>
+                  {postAs === 'organization' ? (
+                    <Building2 className="h-3 w-3" aria-hidden />
+                  ) : postAs === 'business' ? (
+                    <Store className="h-3 w-3" aria-hidden />
+                  ) : (
+                    <UserRound className="h-3 w-3" aria-hidden />
+                  )}
+                  {t(effectiveLang, 'Post as')}
+                  <ChevronDown className="pointer-events-none absolute right-1.5 h-3 w-3" aria-hidden />
+                  <select
+                    value={postAs}
+                    onChange={(e) => setPostAs(e.target.value)}
+                    className={pillSelectClass}
+                    aria-label={t(effectiveLang, 'Post as')}
+                  >
+                    {postAsOptions.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                </span>
+              )}
+              <span className={cn(pillClass, postAs !== 'personal' && 'pr-2')}>
+                {postAs !== 'personal' || visibility === 'community' ? (
+                  <Globe className="h-3 w-3" aria-hidden />
+                ) : (
+                  <Users className="h-3 w-3" aria-hidden />
+                )}
+                {visibilityLabel}
+                {postAs === 'personal' && (
+                  <>
+                    <ChevronDown className="pointer-events-none absolute right-1.5 h-3 w-3" aria-hidden />
+                    <select
+                      value={visibility}
+                      onChange={(e) => setVisibility(e.target.value as 'profile' | 'community')}
+                      className={pillSelectClass}
+                      aria-label={t(effectiveLang, 'Who can see this?')}
+                    >
+                      <option value="community">{t(effectiveLang, 'Community (public)')}</option>
+                      <option value="profile">{t(effectiveLang, 'Profile only (followers)')}</option>
+                    </select>
+                  </>
+                )}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div className="px-4 pt-3">
+          <label htmlFor="post-body" className="sr-only">
+            {t(effectiveLang, 'Content')}
+          </label>
+          <textarea
+            ref={bodyTextareaRef}
+            id="post-body"
+            name="post-body"
+            value={postBody}
+            onChange={(e) => setPostBody(e.target.value)}
+            maxLength={500}
+            rows={3}
+            dir={getDirection()}
+            placeholder={t(effectiveLang, 'Ask the community...')}
+            className={cn(
+              'block min-h-[96px] w-full resize-none border-0 bg-transparent p-0 leading-relaxed text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-0 dark:text-gray-100 dark:placeholder:text-gray-500',
+              postBody.length > 120 || imagePreviewUrl || videoPreviewUrl ? 'text-base' : 'text-xl'
+            )}
+            autoComplete="off"
+          />
+
+          {mediaPreview}
+
+          {tagsExpanded && (
+            <div id="post-tags-inline-panel" className="mt-3">
+              <label htmlFor="post-tags-inline" className="sr-only">
+                {t(effectiveLang, 'Tags (comma-separated)')}
+              </label>
+              <div className="flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 focus-within:border-indigo-400 focus-within:ring-2 focus-within:ring-indigo-100 dark:border-gray-600 dark:bg-gray-700">
+                <Tag className="h-4 w-4 shrink-0 text-indigo-500" aria-hidden />
+                <input
+                  ref={tagsInlineInputRef}
+                  id="post-tags-inline"
+                  type="text"
+                  value={tags}
+                  onChange={(e) => setTags(e.target.value)}
+                  className="min-w-0 flex-1 border-0 bg-transparent p-0 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-0 dark:text-gray-100"
+                  placeholder="#local, #food, #question"
+                  autoComplete="off"
+                />
+              </div>
+              {mergePostHashtags(postBody, tags).length > 0 && (
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {mergePostHashtags(postBody, tags).map((tag) => (
+                    <span
+                      key={tag}
+                      className="inline-flex items-center rounded-full bg-sky-50 px-2.5 py-0.5 text-xs font-medium text-sky-700 dark:bg-sky-900/40 dark:text-sky-300"
+                    >
+                      #{tag}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {(emptyFieldsToast || charLimitToast) && (
+            <p className="mt-2 text-sm text-red-600 dark:text-red-400">
+              {emptyFieldsToast
+                ? t(effectiveLang, 'Post content is required.')
+                : t(effectiveLang, 'Post content must be under 500 characters.')}
+            </p>
+          )}
+        </div>
+
+        <div className="mx-4 mt-4 flex items-center justify-between gap-2 rounded-xl border border-slate-200 px-3 py-1.5 shadow-sm dark:border-gray-700">
+          <span className="text-sm font-semibold text-slate-700 dark:text-gray-200">{t(effectiveLang, 'Add to your post')}</span>
+          <div className="flex items-center gap-0.5">
+            <button
+              type="button"
+              onClick={openMediaPicker}
+              disabled={mediaBusy}
+              className="inline-flex h-10 w-10 items-center justify-center rounded-full text-[#45bd62] transition hover:bg-[#45bd62]/10 disabled:cursor-not-allowed disabled:opacity-40 [-webkit-tap-highlight-color:transparent]"
+              title={t(effectiveLang, 'Photo/video')}
+              aria-label="Add photo or video"
+            >
+              <ImageMediaIcon className="h-6 w-6" strokeWidth={2} aria-hidden />
+            </button>
+            <button
+              type="button"
+              onClick={() => setTagsExpanded((v) => !v)}
+              className={cn(
+                'inline-flex h-10 w-10 items-center justify-center rounded-full text-indigo-600 transition hover:bg-indigo-50 dark:text-indigo-400 dark:hover:bg-indigo-950/40',
+                (tagsExpanded || tags.trim() !== '') && 'bg-indigo-50 dark:bg-indigo-950/50'
+              )}
+              title={t(effectiveLang, 'Tags')}
+              aria-expanded={tagsExpanded}
+              aria-controls="post-tags-inline-panel"
+            >
+              <Tag className="h-5 w-5" strokeWidth={2} aria-hidden />
+            </button>
+          </div>
+        </div>
+
+        <div className="flex items-center justify-between gap-2 px-4 pt-2 text-xs text-slate-400 dark:text-gray-500">
+          <span className="flex items-center gap-1.5">
+            {(imageUploading || videoReading) && <Loader2 className="h-3.5 w-3.5 animate-spin text-indigo-500" aria-hidden />}
+            {imageUploading
+              ? imagePreviewUrl
+                ? 'Uploading photo…'
+                : 'Resizing photo…'
+              : videoReading
+                ? 'Reading video…'
+                : ''}
+          </span>
+          <span className={cn('tabular-nums', postBody.length > 450 && 'text-amber-600')}>{postBody.length}/500</span>
+        </div>
+
+        <div className="px-4 pb-4 pt-3">
+          <button
+            type="submit"
+            id="post-to-community-submit"
+            disabled={!canPost}
+            className="flex w-full items-center justify-center gap-2 rounded-lg bg-rose-600 py-2.5 text-[15px] font-semibold text-white shadow-sm transition hover:bg-rose-700 active:scale-[0.99] disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400 disabled:shadow-none dark:disabled:bg-gray-700 dark:disabled:text-gray-500"
+          >
+            {submitting && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
+            {submitting
+              ? t(effectiveLang, 'Posting...')
+              : imageUploading
+                ? 'Uploading photo…'
+                : videoUploading
+                  ? 'Uploading video…'
+                  : t(effectiveLang, 'Post')}
+          </button>
+        </div>
+      </form>
+    );
   }
 
   return (
@@ -778,158 +1192,8 @@ export default function CreateCommunityPostClient({
                       </div>
                     )}
 
-                  {videoStudioFile && (
-                    <div className={compact ? 'mt-2' : 'mt-3'}>
-                      <CommunityVideoStudio
-                        compact={compact}
-                        file={videoStudioFile}
-                        onCancel={() => {
-                          setVideoStudioFile(null);
-                          if (mediaInputRef.current) mediaInputRef.current.value = '';
-                        }}
-                        onDone={async (processed) => {
-                          let pendingBlobUrl: string | null = null;
-                          try {
-                            if (videoPreviewUrl) URL.revokeObjectURL(videoPreviewUrl);
-                            pendingBlobUrl = URL.createObjectURL(processed);
-                            const dur = await getVideoDuration(processed);
-                            setVideoDuration(Math.round(dur * 10) / 10);
-                            setVideoPreviewUrl(pendingBlobUrl);
-                            pendingBlobUrl = null;
-                            setVideoFile(processed);
-                            setVideoUrl(null);
-                            setImage(null);
-                            setImageUrl(null);
-                            clearImagePreview();
-                            if (mediaInputRef.current) mediaInputRef.current.value = '';
-                            setVideoStudioFile(null);
-
-                            setVideoUploading(true);
-                            setVideoUploadPercent(0);
-                            const uploadedUrl = await handleVideoUpload(processed, (p) =>
-                              setVideoUploadPercent(p)
-                            );
-                            setVideoUrl(uploadedUrl);
-                          } catch {
-                            if (pendingBlobUrl) URL.revokeObjectURL(pendingBlobUrl);
-                            setVideoError('Upload failed after editing. Try again.');
-                          } finally {
-                            setVideoUploading(false);
-                            setVideoUploadPercent(null);
-                          }
-                        }}
-                      />
-                    </div>
-                  )}
-
-                  {!videoStudioFile && (
-                    <>
-                      {(imagePreviewUrl || imageUrl) && !videoPreviewUrl && (
-                        <div
-                          className={cn(
-                            'relative w-full overflow-hidden rounded-xl border border-slate-200 bg-slate-50 dark:border-slate-600 dark:bg-slate-900',
-                            compact ? 'mt-2' : 'mt-3'
-                          )}
-                        >
-                          <img
-                            src={imagePreviewUrl || imageUrl || ''}
-                            alt=""
-                            className="block h-auto w-full object-contain"
-                          />
-                          {!imageUploading && (
-                            <button
-                              type="button"
-                              onClick={clearMedia}
-                              className="absolute right-2 top-2 rounded-full bg-black/55 p-1.5 text-white hover:bg-black/75"
-                              aria-label="Remove media"
-                            >
-                              <X className="h-4 w-4" />
-                            </button>
-                          )}
-                          {imageUploading && (
-                            <div className="absolute inset-x-0 bottom-0 flex items-center justify-center gap-2 bg-black/55 px-3 py-2 text-xs font-medium text-white">
-                              <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
-                              Uploading photo…
-                            </div>
-                          )}
-                        </div>
-                      )}
-
-                      {videoPreviewUrl && (
-                        <div
-                          className={cn(
-                            'relative min-h-[200px] overflow-hidden rounded-xl border-2 border-indigo-200 bg-black',
-                            compact ? 'mt-2' : 'mt-3'
-                          )}
-                        >
-                          <video
-                            src={videoPreviewUrl}
-                            controls={!videoUploading}
-                            className={cn('w-full object-contain', compact ? 'max-h-44' : 'max-h-56')}
-                          />
-                          <button
-                            type="button"
-                            onClick={clearVideo}
-                            disabled={videoUploading}
-                            className="absolute right-2 top-2 rounded-full bg-black/60 p-1.5 text-white transition hover:bg-black/80 disabled:pointer-events-none disabled:opacity-40"
-                            aria-label="Remove video"
-                          >
-                            <X className="h-4 w-4" />
-                          </button>
-                          {videoUploading && (
-                            <div
-                              className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-black/70 px-6 text-center backdrop-blur-sm"
-                              aria-live="polite"
-                              aria-busy="true"
-                            >
-                              <Loader2 className="h-10 w-10 shrink-0 animate-spin text-white" aria-hidden />
-                              <p className="text-sm font-semibold text-white">
-                                {videoUploadPercent !== null
-                                  ? `Uploading video ${videoUploadPercent}%`
-                                  : 'Uploading video…'}
-                              </p>
-                              <div className="h-2 w-full max-w-[240px] overflow-hidden rounded-full bg-white/20">
-                                <div
-                                  className="h-full rounded-full bg-amber-400 transition-[width] duration-150"
-                                  style={{
-                                    width: `${videoUploadPercent !== null ? Math.min(100, Math.max(0, videoUploadPercent)) : 8}%`,
-                                  }}
-                                />
-                              </div>
-                              <p className="text-xs text-white/75">
-                                Your clip is being sent to the server. The preview stays visible underneath.
-                              </p>
-                            </div>
-                          )}
-                          <div className="absolute bottom-2 left-2 flex flex-wrap items-center gap-2">
-                            {videoUrl && !videoUploading && (
-                              <span className="rounded-full bg-emerald-500 px-2.5 py-1 text-[11px] font-semibold text-white">
-                                Uploaded
-                              </span>
-                            )}
-                            {videoDuration !== null && (
-                              <span className="rounded-full bg-black/60 px-2.5 py-1 text-[11px] font-semibold text-white">
-                                {videoDuration}s / {COMMUNITY_VIDEO_MAX_SEGMENT_SEC}s
-                              </span>
-                            )}
-                          </div>
-                        </div>
-                      )}
-                    </>
-                  )}
-
-                  {videoError && (
-                    <p
-                      className={cn(
-                        'text-sm text-red-600 dark:text-red-400',
-                        compact ? 'mt-1.5' : 'mt-2'
-                      )}
-                    >
-                      {videoError}
-                    </p>
-                  )}
+                  {mediaPreview}
                 </div>
-
                 <div>
                   <label
                     className={cn(

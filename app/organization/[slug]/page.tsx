@@ -21,6 +21,7 @@ import {
   Ban,
 } from 'lucide-react';
 import ReportButton from '@/components/ReportButton';
+import { alertDialog, confirmDialog } from '@/components/AppDialog';
 
 /** Ensure social/website URLs open externally in a new tab (absolute URL). */
 function ensureExternalUrl(url: string | undefined | null): string {
@@ -295,7 +296,7 @@ export default function OrganizationProfilePage() {
         });
         if (!res.ok) {
           const err = await res.json().catch(() => ({}));
-          alert(err?.error || 'Could not unblock');
+          void alertDialog(err?.error || 'Could not unblock');
           return;
         }
         setBlockStatus({
@@ -322,7 +323,7 @@ export default function OrganizationProfilePage() {
         });
         if (!res.ok) {
           const err = await res.json().catch(() => ({}));
-          alert(err?.error || 'Could not block');
+          void alertDialog(err?.error || 'Could not block');
           return;
         }
         setBlockStatus({ mutuallyBlocked: true, iBlockedThem: true, theyBlockedMe: false });
@@ -403,7 +404,13 @@ export default function OrganizationProfilePage() {
 
   const handleDeletePost = async (postId: string) => {
     if (!profile?.user_id || currentUser?.id !== profile.user_id) return;
-    if (!confirm('Are you sure you want to delete this post? This cannot be undone.')) return;
+    if (
+      !(await confirmDialog({
+        title: 'Delete post?',
+        message: 'Are you sure you want to delete this post? This cannot be undone.',
+      }))
+    )
+      return;
     setDeletingPost(postId);
     try {
       const { error } = await supabase
@@ -416,7 +423,7 @@ export default function OrganizationProfilePage() {
       setPosts((prev) => prev.filter((p) => p.id !== postId));
     } catch (err) {
       console.error('Delete error:', err);
-      alert('Failed to delete post');
+      void alertDialog('Failed to delete post');
     } finally {
       setDeletingPost(null);
     }

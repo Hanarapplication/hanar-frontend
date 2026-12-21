@@ -1,5 +1,7 @@
 'use client';
 
+import { confirmDialog } from '@/components/AppDialog';
+
 import { useState } from 'react';
 import toast from 'react-hot-toast';
 
@@ -93,7 +95,16 @@ export default function AdminSeedCommunityPage() {
   };
 
   const handleSeedFromFiles = async () => {
-    if (!confirm('Create/update seed users and add posts from the JSON files. Duplicate posts (same author + title + body) are skipped. Continue?')) return;
+    if (
+      !(await confirmDialog({
+        title: 'Seed community posts?',
+        message:
+          'Create/update seed users and add posts from the JSON files. Duplicate posts (same author + title + body) are skipped. Continue?',
+        tone: 'warning',
+        confirmLabel: 'Continue',
+      }))
+    )
+      return;
     await runSeed(null);
   };
 
@@ -115,12 +126,27 @@ export default function AdminSeedCommunityPage() {
       setPasteError('Invalid JSON.');
       return;
     }
-    if (!confirm(`Seed ${parsed.length} post(s) from pasted JSON? Duplicates (same author + title + body) will be skipped. Continue?`)) return;
+    if (
+      !(await confirmDialog({
+        title: 'Seed pasted posts?',
+        message: `Seed ${parsed.length} post(s) from pasted JSON? Duplicates (same author + title + body) will be skipped. Continue?`,
+        tone: 'warning',
+        confirmLabel: 'Continue',
+      }))
+    )
+      return;
     await runSeed({ posts: parsed });
   };
 
   const handleDeleteSeeds = async () => {
-    if (!confirm('Delete all community seed posts, comments, and likes? Seed users (profiles) will remain so you can fix seed data and re-seed.')) return;
+    if (
+      !(await confirmDialog({
+        title: 'Delete seed content?',
+        message:
+          'Delete all community seed posts, comments, and likes? Seed users (profiles) will remain so you can fix seed data and re-seed.',
+      }))
+    )
+      return;
     setDeleteLoading(true);
     try {
       const res = await fetch('/api/seed-community-full', { method: 'DELETE' });

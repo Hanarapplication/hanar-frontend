@@ -18,6 +18,32 @@ type SearchResultItem = {
   href: string;
 };
 
+type PostSearchItem = {
+  id: string;
+  label: string;
+  author: string | null;
+  imageUrl: string | null;
+  tags: string[];
+  createdAt: string | null;
+  href: string;
+};
+
+/** Event the home feed listens for to filter posts from the navbar search. */
+export const HOME_FEED_SEARCH_EVENT = 'hanar-home-feed-search';
+
+export function dispatchHomeFeedSearch(query: string) {
+  if (typeof window === 'undefined') return;
+  window.dispatchEvent(new CustomEvent<string>(HOME_FEED_SEARCH_EVENT, { detail: query }));
+  const url = new URL(window.location.href);
+  const trimmed = query.trim();
+  if (trimmed) {
+    url.searchParams.set('q', trimmed);
+  } else {
+    url.searchParams.delete('q');
+  }
+  window.history.replaceState({}, '', url.toString());
+}
+
 function typeLabel(lang: string, type: SearchResultItem['type']): string {
   if (type === 'business') return t(lang, 'Business');
   if (type === 'organization') return t(lang, 'Organization');
@@ -37,6 +63,8 @@ function NavbarEntitySearchContent({ effectiveLang }: { effectiveLang: string })
   const [resultsOpen, setResultsOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [results, setResults] = useState<SearchResultItem[]>([]);
+  const [postResults, setPostResults] = useState<PostSearchItem[]>([]);
+  const [hashtags, setHashtags] = useState<string[]>([]);
   const rootRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -54,6 +82,8 @@ function NavbarEntitySearchContent({ effectiveLang }: { effectiveLang: string })
     setResultsOpen(false);
     setQuery('');
     setResults([]);
+    setPostResults([]);
+    setHashtags([]);
     setLoading(false);
   }, [isBusinessesDirectory, query, router]);
 
@@ -69,16 +99,26 @@ function NavbarEntitySearchContent({ effectiveLang }: { effectiveLang: string })
     const trimmed = q.trim();
     if (trimmed.length < 2) {
       setResults([]);
+      setPostResults([]);
+      setHashtags([]);
       setLoading(false);
       return;
     }
     setLoading(true);
     try {
       const res = await fetch(`/api/search?q=${encodeURIComponent(trimmed)}`);
-      const data = (await res.json()) as { results?: SearchResultItem[] };
+      const data = (await res.json()) as {
+        results?: SearchResultItem[];
+        posts?: PostSearchItem[];
+        hashtags?: string[];
+      };
       setResults(Array.isArray(data.results) ? data.results : []);
+      setPostResults(Array.isArray(data.posts) ? data.posts : []);
+      setHashtags(Array.isArray(data.hashtags) ? data.hashtags : []);
     } catch {
       setResults([]);
+      setPostResults([]);
+      setHashtags([]);
     } finally {
       setLoading(false);
     }
@@ -106,6 +146,8 @@ function NavbarEntitySearchContent({ effectiveLang }: { effectiveLang: string })
     if (debounceRef.current) clearTimeout(debounceRef.current);
     if (query.trim().length < 2) {
       setResults([]);
+      setPostResults([]);
+      setHashtags([]);
       setLoading(false);
       return;
     }
@@ -141,6 +183,29 @@ function NavbarEntitySearchContent({ effectiveLang }: { effectiveLang: string })
     collapse();
     router.push(href);
   };
+
+  const isHomePage = pathname === '/';
+  const trimmedQuery = query.trim();
+  const directHashtag = trimmedQuery.startsWith('#')
+    ? trimmedQuery.replace(/^#+/, '').trim().toLowerCase()
+    : '';
+
+  /** Apply the unified search to the home feed (in place on `/`, via `?q=` elsewhere). */
+  const submitFeedSearch = useCallback(() => {
+    const value = query.trim();
+    if (!value || isBusinessesDirectory) return;
+    collapse();
+    if (isHomePage) {
+      dispatchHomeFeedSearch(value);
+      requestAnimationFrame(() => {
+        document
+          .getElementById('home-feed-tabs')
+          ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    } else {
+      router.push(`/?q=${encodeURIComponent(value)}`);
+    }
+  }, [collapse, isBusinessesDirectory, isHomePage, query, router]);
 
   const showResultsPanel =
     !isBusinessesDirectory && expanded && resultsOpen && (query.trim().length >= 2 || loading);
@@ -181,10 +246,16 @@ function NavbarEntitySearchContent({ effectiveLang }: { effectiveLang: string })
             placeholder={
               isBusinessesDirectory
                 ? t(effectiveLang, 'Find a restaurant, salon, gym...')
-                : t(effectiveLang, 'Search businesses, people, etc.')
+                : t(effectiveLang, 'Search posts, people, businesses…')
             }
             autoComplete="off"
             spellCheck={false}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                submitFeedSearch();
+              }
+            }}
             aria-autocomplete={isBusinessesDirectory ? 'none' : 'list'}
             aria-expanded={showResultsPanel}
             aria-label={t(effectiveLang, 'Search')}
@@ -204,49 +275,144 @@ function NavbarEntitySearchContent({ effectiveLang }: { effectiveLang: string })
 
       {showResultsPanel ? (
         <div
-          role="listbox"
           className={cn(
-            'absolute z-[130] max-h-[min(18rem,calc(100vh-8rem))] overflow-y-auto rounded-xl border border-[#e4e6eb] bg-white py-1 shadow-xl dark:border-[#3e4042] dark:bg-[#242526]',
+            'absolute z-[130] max-h-[min(24rem,calc(100vh-8rem))] overflow-y-auto rounded-xl border border-[#e4e6eb] bg-white py-1 shadow-xl dark:border-[#3e4042] dark:bg-[#242526]',
             expanded ? 'left-0 right-0 top-[calc(100%+4px)]' : 'hidden',
           )}
         >
-          {loading ? (
+          {loading && postResults.length === 0 && results.length === 0 && !directHashtag ? (
             <p className="px-3 py-3 text-center text-xs text-[#65676B] dark:text-[#b0b3b8]">
               {t(effectiveLang, 'Searching…')}
             </p>
-          ) : results.length === 0 ? (
+          ) : null}
+
+          {directHashtag ? (
+            <button
+              type="button"
+              onClick={() => pick(`/?tag=${encodeURIComponent(directHashtag)}`)}
+              className="flex w-full items-center gap-2.5 px-3 py-2 text-left transition hover:bg-[#f2f2f2] dark:hover:bg-white/5"
+            >
+              <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-tr from-sky-500 to-indigo-500 text-base font-bold text-white">
+                #
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="line-clamp-1 text-sm font-medium text-[#050505] dark:text-[#e4e6eb]">
+                  #{directHashtag}
+                </span>
+                <span className="mt-0.5 block text-[11px] text-[#65676B] dark:text-[#b0b3b8]">
+                  {t(effectiveLang, 'Hashtag')}
+                </span>
+              </span>
+            </button>
+          ) : null}
+
+          {hashtags.length > 0 && !directHashtag ? (
+            <div className="px-3 pb-1 pt-2">
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-[#65676B] dark:text-[#b0b3b8]">
+                {t(effectiveLang, 'Hashtags')}
+              </p>
+              <div className="mt-1.5 flex flex-wrap gap-1.5">
+                {hashtags.slice(0, 8).map((tag) => (
+                  <button
+                    key={tag}
+                    type="button"
+                    onClick={() => pick(`/?tag=${encodeURIComponent(tag)}`)}
+                    className="rounded-full bg-sky-50 px-2.5 py-1 text-xs font-semibold text-sky-700 transition hover:bg-sky-100 dark:bg-sky-900/40 dark:text-sky-300 dark:hover:bg-sky-900/60"
+                  >
+                    #{tag}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : null}
+
+          {postResults.length > 0 ? (
+            <div className="pt-1">
+              <p className="px-3 pb-0.5 pt-1.5 text-[11px] font-semibold uppercase tracking-wide text-[#65676B] dark:text-[#b0b3b8]">
+                {t(effectiveLang, 'Posts')}
+              </p>
+              <ul className="divide-y divide-[#e4e6eb] dark:divide-[#3e4042]">
+                {postResults.map((post) => (
+                  <li key={post.id}>
+                    <button
+                      type="button"
+                      onClick={() => pick(post.href)}
+                      className="flex w-full items-center gap-2.5 px-3 py-2 text-left transition hover:bg-[#f2f2f2] dark:hover:bg-white/5"
+                    >
+                      <span className="relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-[#e4e6eb] text-xs font-bold text-[#65676B] dark:bg-[#3a3b3c] dark:text-[#b0b3b8]">
+                        {post.imageUrl ? (
+                          <img src={post.imageUrl} alt="" className="h-full w-full object-cover" />
+                        ) : (
+                          '#'
+                        )}
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="line-clamp-2 text-sm font-medium text-[#050505] dark:text-[#e4e6eb]">
+                          {post.label}
+                        </span>
+                        <span className="mt-0.5 block truncate text-[11px] text-[#65676B] dark:text-[#b0b3b8]">
+                          {[post.author, post.createdAt ? new Date(post.createdAt).toLocaleDateString() : null]
+                            .filter(Boolean)
+                            .join(' · ')}
+                        </span>
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+
+          {results.length > 0 ? (
+            <div className="pt-1">
+              <p className="px-3 pb-0.5 pt-1.5 text-[11px] font-semibold uppercase tracking-wide text-[#65676B] dark:text-[#b0b3b8]">
+                {t(effectiveLang, 'People & businesses')}
+              </p>
+              <ul className="divide-y divide-[#e4e6eb] dark:divide-[#3e4042]">
+                {results.map((r) => (
+                  <li key={`${r.type}-${r.href}`}>
+                    <button
+                      type="button"
+                      onClick={() => pick(r.href)}
+                      className="flex w-full items-center gap-2.5 px-3 py-2 text-left transition hover:bg-[#f2f2f2] dark:hover:bg-white/5"
+                    >
+                      <span className="relative flex h-9 w-9 shrink-0 overflow-hidden rounded-full bg-[#e4e6eb] dark:bg-[#3e4042]">
+                        {r.imageUrl ? <img src={r.imageUrl} alt="" className="h-full w-full object-cover" /> : null}
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="line-clamp-1 text-sm font-medium text-[#050505] dark:text-[#e4e6eb]">
+                          {r.label}
+                        </span>
+                        <span className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] text-[#65676B] dark:text-[#b0b3b8]">
+                          <span className="rounded bg-[#f0f2f5] px-1.5 py-0.5 font-medium dark:bg-[#3a3b3c]">
+                            {typeLabel(effectiveLang, r.type)}
+                          </span>
+                          {r.subtitle ? <span className="line-clamp-1">{r.subtitle}</span> : null}
+                        </span>
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+
+          {!loading && postResults.length === 0 && results.length === 0 && !directHashtag ? (
             <p className="px-3 py-3 text-center text-xs text-[#65676B] dark:text-[#b0b3b8]">
               {t(effectiveLang, 'No matches found')}
             </p>
-          ) : (
-            <ul className="divide-y divide-[#e4e6eb] dark:divide-[#3e4042]">
-              {results.map((r) => (
-                <li key={`${r.type}-${r.href}`}>
-                  <button
-                    type="button"
-                    role="option"
-                    onClick={() => pick(r.href)}
-                    className="flex w-full items-center gap-2.5 px-3 py-2 text-left transition hover:bg-[#f2f2f2] dark:hover:bg-white/5"
-                  >
-                    <span className="relative flex h-9 w-9 shrink-0 overflow-hidden rounded-full bg-[#e4e6eb] dark:bg-[#3e4042]">
-                      {r.imageUrl ? <img src={r.imageUrl} alt="" className="h-full w-full object-cover" /> : null}
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="line-clamp-1 text-sm font-medium text-[#050505] dark:text-[#e4e6eb]">
-                        {r.label}
-                      </span>
-                      <span className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] text-[#65676B] dark:text-[#b0b3b8]">
-                        <span className="rounded bg-[#f0f2f5] px-1.5 py-0.5 font-medium dark:bg-[#3a3b3c]">
-                          {typeLabel(effectiveLang, r.type)}
-                        </span>
-                        {r.subtitle ? <span className="line-clamp-1">{r.subtitle}</span> : null}
-                      </span>
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
+          ) : null}
+
+          {trimmedQuery.length >= 2 ? (
+            <button
+              type="button"
+              onClick={submitFeedSearch}
+              className="mt-1 flex w-full items-center justify-center gap-1.5 border-t border-[#e4e6eb] px-3 py-2.5 text-sm font-semibold text-[#1877F2] transition hover:bg-[#f2f2f2] dark:border-[#3e4042] dark:hover:bg-white/5"
+            >
+              <Search className="h-4 w-4" strokeWidth={2} aria-hidden />
+              {t(effectiveLang, 'See all posts for')} &ldquo;{trimmedQuery}&rdquo;
+            </button>
+          ) : null}
         </div>
       ) : null}
     </div>

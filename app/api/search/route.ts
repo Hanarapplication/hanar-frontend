@@ -18,6 +18,17 @@ export type SearchResultItem = {
   href: string;
 };
 
+export type PostSearchItem = {
+  id: string;
+  /** Short excerpt of the post body/title for display. */
+  label: string;
+  author: string | null;
+  imageUrl: string | null;
+  tags: string[];
+  createdAt: string | null;
+  href: string;
+};
+
 function ensureFullImageUrl(url: string | null | undefined, base: string): string | null {
   if (!url || typeof url !== 'string' || !url.trim()) return null;
   const u = url.trim();
@@ -31,7 +42,7 @@ export async function GET(req: Request) {
     const { searchParams } = new URL(req.url);
     const q = (searchParams.get('q') ?? '').trim().replace(/%/g, '');
     if (!q) {
-      return NextResponse.json({ results: [] });
+      return NextResponse.json({ results: [], posts: [], hashtags: [] });
     }
     const term = `%${q}%`;
     const base = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
@@ -136,7 +147,67 @@ export async function GET(req: Request) {
       }
     }
 
-    return NextResponse.json({ results: results.slice(0, 20) });
+    // Posts: match body/title text, or fall back to hashtag matches.
+    // Mirrors the home feed visibility rule (community or legacy null rows).
+    const tagQuery = q.replace(/^#+/, '').trim().toLowerCase();
+    const postSelect = 'id, title, body, tags, image, author, created_at';
+    const [textPostsRes, tagPostsRes] = await Promise.all([
+      supabaseAdmin
+        .from('community_posts')
+        .select(postSelect)
+        .or('visibility.eq.community,visibility.is.null')
+        .or(`body.ilike."${term}",title.ilike."${term}",author.ilike."${term}"`)
+        .order('created_at', { ascending: false })
+        .limit(6),
+      tagQuery
+        ? supabaseAdmin
+            .from('community_posts')
+            .select(postSelect)
+            .or('visibility.eq.community,visibility.is.null')
+            .contains('tags', [tagQuery])
+            .order('created_at', { ascending: false })
+            .limit(6)
+        : Promise.resolve({ data: [] as Record<string, unknown>[] }),
+    ]);
+
+    const postRows: Record<string, unknown>[] = [];
+    const seenPostIds = new Set<string>();
+    for (const row of [...((textPostsRes.data ?? []) as Record<string, unknown>[]), ...((tagPostsRes.data ?? []) as Record<string, unknown>[])]) {
+      const id = String(row.id ?? '');
+      if (!id || seenPostIds.has(id)) continue;
+      seenPostIds.add(id);
+      postRows.push(row);
+    }
+
+    const posts: PostSearchItem[] = postRows.slice(0, 6).map((row) => {
+      const bodyText = String(row.body ?? row.title ?? '').replace(/\s+/g, ' ').trim();
+      const label = bodyText.length > 110 ? `${bodyText.slice(0, 110)}…` : bodyText;
+      const tags = Array.isArray(row.tags)
+        ? (row.tags as unknown[]).map((x) => String(x).trim().toLowerCase()).filter(Boolean)
+        : [];
+      return {
+        id: String(row.id),
+        label: label || 'Post',
+        author: typeof row.author === 'string' && row.author.trim() ? row.author : null,
+        imageUrl: typeof row.image === 'string' && row.image.trim() ? row.image : null,
+        tags,
+        createdAt: typeof row.created_at === 'string' ? row.created_at : null,
+        href: `/community/post/${String(row.id)}`,
+      };
+    });
+
+    const hashtags: string[] = [];
+    const seenTags = new Set<string>();
+    for (const post of posts) {
+      for (const tag of post.tags) {
+        if (tag && !seenTags.has(tag)) {
+          seenTags.add(tag);
+          hashtags.push(tag);
+        }
+      }
+    }
+
+    return NextResponse.json({ results: results.slice(0, 20), posts, hashtags });
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Unexpected error';
     return NextResponse.json({ error: message }, { status: 500 });

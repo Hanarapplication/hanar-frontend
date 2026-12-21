@@ -7,6 +7,7 @@ import ConditionalAppShell from '@/components/ConditionalAppShell';
 import PwaRegistration from '@/components/PwaRegistration';
 import { LanguageProvider } from '@/context/LanguageContext';
 import FcmTokenHandler from '@/components/FcmTokenHandler';
+import { AppDialogHost } from '@/components/AppDialog';
 
 /** Theme matches home-screen / standalone chrome with the pomegranate app icon. */
 const BRAND_THEME = '#d63384';
@@ -74,6 +75,7 @@ export default function RootLayout({
         <LanguageProvider>
           <DarkModeProvider>
             <ConditionalAppShell>{children}</ConditionalAppShell>
+            <AppDialogHost />
             <Toaster
               position="top-center"
               toastOptions={{

@@ -24,6 +24,7 @@ import {
 } from '@/lib/marketplaceLocationFilter';
 import { useLanguage } from '@/context/LanguageContext';
 import { t } from '@/utils/translations';
+import { alertDialog } from '@/components/AppDialog';
 import { CATEGORY_SEPARATOR, parseMarketplaceCategoryForForm } from '@/lib/marketplaceCategories';
 import { getMarketplaceCategoryIcon } from '@/lib/marketplaceCategoryIcons';
 
@@ -422,7 +423,7 @@ export default function MarketplacePage() {
         localStorage.setItem('userCoords', JSON.stringify(coords));
         void applyGeoLabel(coords);
       },
-      () => alert(t(effectiveLang, 'Could not get your location.'))
+      () => void alertDialog(t(effectiveLang, 'Could not get your location.'))
     );
   };
 

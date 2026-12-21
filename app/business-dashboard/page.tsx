@@ -22,6 +22,7 @@ import { isAppIOS, withAppParam } from '@/utils/isAppIOS';
 import { useLanguage } from '@/context/LanguageContext';
 import { t } from '@/utils/translations';
 import ConfirmModal from '@/components/ConfirmModal';
+import { AppDialogView, confirmDialog } from '@/components/AppDialog';
 
 type BusinessStatus = 'pending' | 'approved' | 'rejected' | 'hold' | 'archived';
 type ModerationStatus = 'on_hold' | 'active' | 'rejected';
@@ -304,6 +305,8 @@ function BusinessDashboardContent() {
   const [notificationToDelete, setNotificationToDelete] = useState<NotificationHistoryItem | null>(null);
   const [deletingNotificationId, setDeletingNotificationId] = useState<string | null>(null);
   const [insightsOpen, setInsightsOpen] = useState(false);
+  const [downloadingQr, setDownloadingQr] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
   const [insightsData, setInsightsData] = useState<{
     businessViews: number;
     retailItemViews: number;
@@ -802,7 +805,10 @@ function BusinessDashboardContent() {
 
   const deleteBusinessPost = async (postId: string) => {
     if (!postId || deletingBusinessPostId) return;
-    const confirmed = window.confirm('Delete this post? This cannot be undone.');
+    const confirmed = await confirmDialog({
+      title: 'Delete post?',
+      message: 'Delete this post? This cannot be undone.',
+    });
     if (!confirmed) return;
     setDeletingBusinessPostId(postId);
     try {
@@ -1064,8 +1070,7 @@ function BusinessDashboardContent() {
   const handleOpenInsights = useCallback(async () => {
     if (!business?.id) return;
     setInsightsOpen(true);
-    setInsightsData(null);
-    setInsightsLoading(true);
+    if (!insightsData) setInsightsLoading(true);
     try {
       const {
         data: { session },
@@ -1145,7 +1150,8 @@ function BusinessDashboardContent() {
       : 'text-white bg-slate-500 border-slate-500';
   const canViewPublicProfile = true;
   const handleDownloadBusinessQr = async () => {
-    if (!business?.slug) return;
+    if (!business?.slug || downloadingQr) return;
+    setDownloadingQr(true);
     try {
       const targetUrl =
         typeof window !== 'undefined'
@@ -1166,15 +1172,23 @@ function BusinessDashboardContent() {
       toast.success(t(effectiveLang, 'QR downloaded'));
     } catch {
       toast.error(t(effectiveLang, 'Could not download QR right now'));
+    } finally {
+      setDownloadingQr(false);
     }
   };
 
   const handleHeaderLogout = async () => {
-    await supabase.auth.signOut();
-    if (typeof window !== 'undefined') {
-      localStorage.removeItem('userType');
+    if (loggingOut) return;
+    setLoggingOut(true);
+    try {
+      await supabase.auth.signOut();
+      if (typeof window !== 'undefined') {
+        localStorage.removeItem('userType');
+      }
+      router.push('/login');
+    } finally {
+      setLoggingOut(false);
     }
-    router.push('/login');
   };
 
   const isOnPremiumTrial =
@@ -1300,12 +1314,12 @@ function BusinessDashboardContent() {
       icon: <Crown className="h-5 w-5 shrink-0" />,
     },
     { label: 'Promote your business', href: '/promote', icon: <Megaphone className="h-5 w-5 shrink-0" /> },
-    { label: 'Download Business QR', onClick: handleDownloadBusinessQr, icon: <Download className="h-5 w-5 shrink-0" /> },
+    { label: 'Download Business QR', onClick: handleDownloadBusinessQr, busy: downloadingQr, icon: <Download className="h-5 w-5 shrink-0" /> },
     { label: 'Business page colors', onClick: () => setPageColorsOpen(true), icon: <Palette className="h-5 w-5 shrink-0" /> },
     { label: 'FAQ', href: '/faq', icon: <CircleHelp className="h-5 w-5 shrink-0" /> },
     { label: 'Contact', href: '/contact', icon: <Phone className="h-5 w-5 shrink-0" /> },
     { label: 'Settings', href: '/settings', icon: <Settings className="h-5 w-5 shrink-0" /> },
-    { label: 'Logout', onClick: handleHeaderLogout, icon: <LogOut className="h-5 w-5 shrink-0" /> },
+    { label: 'Logout', onClick: handleHeaderLogout, busy: loggingOut, icon: <LogOut className="h-5 w-5 shrink-0" /> },
   ];
   const pagePreviewBackground = buildBrandBackground(
     sanitizeHexColor(slugPrimaryColorInput, DEFAULT_SLUG_PRIMARY),
@@ -1391,7 +1405,8 @@ function BusinessDashboardContent() {
               <div className="flex w-full shrink-0 flex-wrap items-stretch gap-2 sm:w-auto sm:items-center sm:justify-end">
                 <Link
                   href={`/business/${business.slug}`}
-                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-500 via-violet-500 to-fuchsia-500 px-4 py-2.5 text-sm font-semibold text-white shadow-md shadow-indigo-500/30 transition hover:brightness-110 hover:shadow-lg hover:shadow-violet-500/35 active:scale-[0.98] dark:from-indigo-600 dark:via-violet-600 dark:to-fuchsia-600 dark:shadow-indigo-900/40"
+                  prefetch={true}
+                  className="inline-flex touch-manipulation items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-500 via-violet-500 to-fuchsia-500 px-4 py-2.5 text-sm font-semibold text-white shadow-md shadow-indigo-500/30 transition hover:brightness-110 hover:shadow-lg hover:shadow-violet-500/35 active:scale-[0.98] dark:from-indigo-600 dark:via-violet-600 dark:to-fuchsia-600 dark:shadow-indigo-900/40"
                 >
                   <Eye className="h-4 w-4 shrink-0 text-white" aria-hidden />
                   {t(effectiveLang, 'View public profile')}
@@ -2023,97 +2038,34 @@ function BusinessDashboardContent() {
                   excludeBusinessId={business?.id}
                 />
 
-                {notificationToDelete && typeof document !== 'undefined' && createPortal(
-                  <div
-                    className="fixed inset-0 z-[9999] flex items-center justify-center overflow-y-auto bg-black/50 p-4 backdrop-blur-sm"
-                    role="dialog"
-                    aria-modal="true"
-                    aria-labelledby="confirm-unsend-title"
-                    onClick={() => setNotificationToDelete(null)}
-                  >
-                    <div
-                      className="my-8 w-full max-w-sm shrink-0 rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-gray-600 dark:bg-gray-800"
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      <div className="flex items-center gap-3">
-                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-rose-100 dark:bg-rose-900/40">
-                          <Trash2 className="h-5 w-5 text-rose-600 dark:text-rose-300" />
-                        </div>
-                        <h3 id="confirm-unsend-title" className="text-lg font-semibold text-slate-900 dark:text-gray-100">
-                          Unsend this notification?
-                        </h3>
-                      </div>
-                      <p className="mt-3 text-sm text-slate-600 dark:text-gray-300">
-                        This will remove it for recipients. This action cannot be undone.
-                      </p>
-                      <div className="mt-6 flex justify-end gap-3">
-                        <button
-                          type="button"
-                          onClick={() => setNotificationToDelete(null)}
-                          disabled={!!deletingNotificationId}
-                          className="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200 dark:hover:bg-gray-600"
-                        >
-                          Cancel
-                        </button>
-                        <button
-                          type="button"
-                          onClick={confirmDeleteNotification}
-                          disabled={!!deletingNotificationId}
-                          className="rounded-xl bg-rose-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-rose-500 disabled:opacity-50"
-                        >
-                          {deletingNotificationId ? 'Removing…' : 'Unsend'}
-                        </button>
-                      </div>
-                    </div>
-                  </div>,
-                  document.body
-                )}
+                <AppDialogView
+                  open={Boolean(notificationToDelete)}
+                  tone="danger"
+                  title={t(effectiveLang, 'Unsend this notification?')}
+                  message={t(effectiveLang, 'This will remove it for recipients. This action cannot be undone.')}
+                  confirmLabel={t(effectiveLang, 'Unsend')}
+                  busy={Boolean(deletingNotificationId)}
+                  busyLabel={t(effectiveLang, 'Removing…')}
+                  onConfirm={confirmDeleteNotification}
+                  onCancel={() => setNotificationToDelete(null)}
+                />
 
-                {bannerToRemoveId && typeof document !== 'undefined' && createPortal(
-                  <div
-                    className="fixed inset-0 z-[9999] flex items-center justify-center overflow-y-auto bg-black/50 p-4 backdrop-blur-sm"
-                    role="dialog"
-                    aria-modal="true"
-                    aria-labelledby="confirm-remove-title"
-                    onClick={() => setBannerToRemoveId(null)}
-                  >
-                    <div
-                      className="my-8 w-full max-w-sm shrink-0 rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-gray-600 dark:bg-gray-800"
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      <div className="flex items-center gap-3">
-                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-amber-100 dark:bg-amber-900/40">
-                          <Megaphone className="h-5 w-5 text-amber-600 dark:text-amber-300" />
-                        </div>
-                        <h3 id="confirm-remove-title" className="text-lg font-semibold text-slate-900 dark:text-gray-100">
-                          End campaign?
-                        </h3>
-                      </div>
-                      <p className="mt-3 text-sm text-slate-600 dark:text-gray-300">
-                        Are you sure you want to end this campaign? This will remove the banner from your list and stop it from showing.
-                      </p>
-                      <div className="mt-6 flex justify-end gap-3">
-                        <button
-                          type="button"
-                          onClick={() => setBannerToRemoveId(null)}
-                          disabled={!!removingBannerId}
-                          className="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200 dark:hover:bg-gray-600"
-                        >
-                          Cancel
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => bannerToRemoveId && removeBanner(bannerToRemoveId)}
-                          disabled={!!removingBannerId}
-                          className="rounded-xl bg-rose-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-rose-500 disabled:opacity-50"
-                        >
-                          {removingBannerId === bannerToRemoveId ? 'Ending…' : 'End campaign'}
-                        </button>
-                      </div>
-                    </div>
-                  </div>,
-                  document.body
-                )}
+                <AppDialogView
+                  open={Boolean(bannerToRemoveId)}
+                  tone="warning"
+                  title={t(effectiveLang, 'End campaign?')}
+                  message={t(
+                    effectiveLang,
+                    'Are you sure you want to end this campaign? This will remove the banner from your list and stop it from showing.'
+                  )}
+                  confirmLabel={t(effectiveLang, 'End campaign')}
+                  busy={Boolean(removingBannerId && removingBannerId === bannerToRemoveId)}
+                  busyLabel={t(effectiveLang, 'Ending…')}
+                  onConfirm={() => {
+                    if (bannerToRemoveId) removeBanner(bannerToRemoveId);
+                  }}
+                  onCancel={() => setBannerToRemoveId(null)}
+                />
 
                 {insightsOpen && typeof document !== 'undefined' && createPortal(
                   <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true" aria-labelledby="insights-title" onClick={() => setInsightsOpen(false)}>

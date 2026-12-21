@@ -380,20 +380,16 @@ function computeViewportTarget(input: ViewportComputeInput): ViewportTarget | nu
     return null;
   }
 
-  if (canFitBounds) {
-    let box = { south: userLatLng.lat, west: userLatLng.lng, north: userLatLng.lat, east: userLatLng.lng };
-    boundsPins.forEach((biz) => {
-      box = {
-        south: Math.min(box.south, biz.lat),
-        north: Math.max(box.north, biz.lat),
-        west: Math.min(box.west, biz.lon),
-        east: Math.max(box.east, biz.lon),
-      };
-    });
-    return { kind: 'bounds', ...box, padding: radiusPad };
-  }
-
-  return { kind: 'center', lat: userLatLng.lat, lng: userLatLng.lng, zoom: zoomForRadiusMiles(radiusMiles) };
+  const latPad = radiusMiles / 69;
+  const lonPad = radiusMiles / (69 * Math.max(0.35, Math.cos((userLatLng.lat * Math.PI) / 180)));
+  return {
+    kind: 'bounds',
+    south: userLatLng.lat - latPad,
+    north: userLatLng.lat + latPad,
+    west: userLatLng.lng - lonPad,
+    east: userLatLng.lng + lonPad,
+    padding: radiusPad,
+  };
 }
 
 /** Bounds for preview: USA, user + radius, selected area, or business pins. */

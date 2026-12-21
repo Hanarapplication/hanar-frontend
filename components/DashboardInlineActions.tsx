@@ -1,7 +1,9 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Languages } from 'lucide-react';
+import { usePathname } from 'next/navigation';
+import { Languages, Loader2 } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
 import { getNativeLanguageName, supportedLanguages } from '@/utils/languages';
 import { t } from '@/utils/translations';
@@ -14,6 +16,7 @@ export type DashboardInlineMenuItem = {
   onClick?: () => void;
   icon?: React.ReactNode;
   color?: string;
+  busy?: boolean;
 };
 
 type DashboardInlineActionsProps = {
@@ -32,13 +35,13 @@ const fbHeader = 'bg-white px-4 py-3 sm:px-5 dark:bg-gray-800';
 const fbCanvas = 'bg-[#f0f2f5] p-3 dark:bg-gray-950/40';
 
 const fbTile =
-  'flex min-h-[5.25rem] flex-col items-start gap-2 rounded-xl bg-white p-3 text-left shadow-none transition-colors hover:bg-[#f2f3f5] active:bg-[#e4e6eb] dark:bg-gray-800 dark:hover:bg-gray-700 dark:active:bg-gray-600';
+  'flex min-h-[5.25rem] touch-manipulation flex-col items-start gap-2 rounded-xl bg-white p-3 text-left shadow-none transition-[background-color,transform,opacity] duration-100 hover:bg-[#f2f3f5] active:scale-[0.98] active:bg-[#e4e6eb] disabled:opacity-60 dark:bg-gray-800 dark:hover:bg-gray-700 dark:active:bg-gray-600 [-webkit-tap-highlight-color:transparent]';
 
 const fbIconWrap =
   'flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#f0f2f5] text-[#65676B] dark:bg-gray-700 dark:text-gray-300 [&_svg]:h-6 [&_svg]:w-6';
 
 const fbLogoutBarDanger =
-  'flex w-full items-center justify-center gap-2 rounded-xl bg-white py-3 text-[15px] font-semibold text-red-700 shadow-none transition-colors hover:bg-red-50 dark:bg-gray-800 dark:text-red-300 dark:hover:bg-red-950/40';
+  'flex w-full touch-manipulation items-center justify-center gap-2 rounded-xl bg-white py-3 text-[15px] font-semibold text-red-700 shadow-none transition-[background-color,transform,opacity] duration-100 hover:bg-red-50 active:scale-[0.99] disabled:opacity-60 dark:bg-gray-800 dark:text-red-300 dark:hover:bg-red-950/40 [-webkit-tap-highlight-color:transparent]';
 
 /** Shared with business dashboard expandable panels (same UI language as Quick actions tiles) */
 export const dashboardFbOuter = fbOuter;
@@ -49,7 +52,7 @@ export const dashboardFbIconWrap = fbIconWrap;
 export const dashboardFbPanelShell =
   'rounded-xl bg-white shadow-none dark:bg-gray-800 overflow-hidden';
 export const dashboardFbPanelTrigger =
-  'flex w-full items-center gap-3 p-3 text-left transition-colors hover:bg-[#f2f3f5] active:bg-[#e4e6eb] dark:hover:bg-gray-700 dark:active:bg-gray-600';
+  'flex w-full touch-manipulation items-center gap-3 p-3 text-left transition-[background-color,transform] duration-100 hover:bg-[#f2f3f5] active:scale-[0.99] active:bg-[#e4e6eb] dark:hover:bg-gray-700 dark:active:bg-gray-600 [-webkit-tap-highlight-color:transparent]';
 export const dashboardFbPanelTitle =
   'text-[15px] font-semibold leading-snug text-[#050505] dark:text-gray-100';
 
@@ -61,20 +64,30 @@ export function DashboardInlineActions({
   translateLabels = true,
 }: DashboardInlineActionsProps) {
   const { effectiveLang, lang, setLang } = useLanguage();
+  const pathname = usePathname();
+  const [navigatingHref, setNavigatingHref] = useState<string | null>(null);
+
+  useEffect(() => {
+    setNavigatingHref(null);
+  }, [pathname]);
 
   const lbl = (s: string) => (translateLabels ? t(effectiveLang, s) : s);
   const logoutItem = items.length > 0 ? items[items.length - 1] : null;
   const primaryItems = items.length > 1 ? items.slice(0, -1) : items;
 
-  const renderIcon = (item: DashboardInlineMenuItem) =>
-    item.icon ? <span className={fbIconWrap}>{item.icon}</span> : null;
+  const renderIcon = (item: DashboardInlineMenuItem, isBusy: boolean) =>
+    item.icon ? (
+      <span className={fbIconWrap}>
+        {isBusy ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : item.icon}
+      </span>
+    ) : null;
 
-  const tileContent = (item: DashboardInlineMenuItem) => {
+  const tileContent = (item: DashboardInlineMenuItem, isBusy: boolean) => {
     const label = lbl(item.label);
     const sub = item.subtitle ? lbl(item.subtitle) : null;
     return (
       <>
-        {renderIcon(item)}
+        {renderIcon(item, isBusy)}
         <span className="min-w-0 flex-1 text-left">
           <span className="block text-[15px] font-semibold leading-snug text-[#050505] dark:text-gray-100">{label}</span>
           {sub ? <span className="mt-1 block text-[13px] leading-snug text-[#65676B] dark:text-gray-400">{sub}</span> : null}
@@ -94,15 +107,29 @@ export function DashboardInlineActions({
         <div className="grid grid-cols-2 gap-2">
           {primaryItems.map((item, i) => {
             if (item.href) {
+              const isBusy = Boolean(item.busy || navigatingHref === item.href);
               return (
-                <Link key={i} href={item.href} className={fbTile}>
-                  {tileContent(item)}
+                <Link
+                  key={i}
+                  href={item.href}
+                  prefetch={true}
+                  onClick={() => setNavigatingHref(item.href ?? null)}
+                  className={`${fbTile} ${isBusy ? 'opacity-75' : ''}`}
+                >
+                  {tileContent(item, isBusy)}
                 </Link>
               );
             }
+            const isBusy = Boolean(item.busy);
             return (
-              <button key={i} type="button" onClick={item.onClick} className={fbTile}>
-                {tileContent(item)}
+              <button
+                key={i}
+                type="button"
+                disabled={isBusy}
+                onClick={item.onClick}
+                className={fbTile}
+              >
+                {tileContent(item, isBusy)}
               </button>
             );
           })}
@@ -111,13 +138,23 @@ export function DashboardInlineActions({
         {logoutItem ? (
           <div className="mt-2">
             {logoutItem.href ? (
-              <Link href={logoutItem.href} className={fbLogoutBarDanger}>
-                {renderIcon(logoutItem)}
+              <Link
+                href={logoutItem.href}
+                prefetch={true}
+                onClick={() => setNavigatingHref(logoutItem.href ?? null)}
+                className={fbLogoutBarDanger}
+              >
+                {renderIcon(logoutItem, Boolean(logoutItem.busy || navigatingHref === logoutItem.href))}
                 <span>{lbl(logoutItem.label)}</span>
               </Link>
             ) : (
-              <button type="button" onClick={logoutItem.onClick} className={fbLogoutBarDanger}>
-                {renderIcon(logoutItem)}
+              <button
+                type="button"
+                disabled={Boolean(logoutItem.busy)}
+                onClick={logoutItem.onClick}
+                className={fbLogoutBarDanger}
+              >
+                {renderIcon(logoutItem, Boolean(logoutItem.busy))}
                 <span>{lbl(logoutItem.label)}</span>
               </button>
             )}

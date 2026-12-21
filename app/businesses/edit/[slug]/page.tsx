@@ -38,6 +38,7 @@ import {
   isRealEstateCategory,
 } from '@/utils/businessCategories';
 import { BUSINESS_DESCRIPTION_MAX_LENGTH } from '@/utils/businessDescription';
+import { AppDialogView } from '@/components/AppDialog';
 
 /**
  * Global variables (from Canvas environment, if applicable).
@@ -283,57 +284,28 @@ function SortableItem({ id, children }: { id: string; children: React.ReactNode 
  * @param {string} props.message - The main content message of the modal.
  * @param {function} props.onClose - Callback function to be executed when the modal is closed.
 */
-function CustomModal({ isOpen, title, message, onClose, onConfirm, backdropClassName = '' }: { 
-  isOpen: boolean; 
-  title: string; 
-  message: string; 
+function CustomModal({ isOpen, title, message, onClose, onConfirm, isAlert = false }: {
+  isOpen: boolean;
+  title: string;
+  message: string;
   onClose: () => void;
   onConfirm: () => void;
+  /** Single OK button (success/error notices) instead of Yes/No. */
+  isAlert?: boolean;
   backdropClassName?: string;
 }) {
-  if (!isOpen) return null;
-
-  const modalEl = (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="modal-title"
-      className={`fixed inset-0 z-[10000] flex items-center justify-center p-4 bg-black/50 backdrop-blur-md font-inter overflow-y-auto ${backdropClassName}`}
-      style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0 }}
-    >
-      <div
-        className="relative bg-white dark:bg-gray-800 rounded-lg shadow-2xl p-6 max-w-sm w-full text-gray-800 dark:text-gray-200 my-auto max-h-[85vh] flex flex-col"
-        style={{ boxShadow: '0 25px 50px -12px rgba(0,0,0,0.25)' }}
-      >
-        <div className="flex justify-between items-center mb-4 shrink-0">
-          <h3 id="modal-title" className="text-lg font-semibold pr-8">{title}</h3>
-          <button onClick={onClose} className="text-gray-500 hover:text-gray-700 dark:hover:text-gray-300 p-1 rounded-full hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors duration-200 absolute top-4 right-4">
-            <X size={20} />
-          </button>
-        </div>
-        <p className="text-gray-600 dark:text-gray-300 mb-6 overflow-y-auto flex-1 min-h-0">{message}</p>
-        <div className="flex justify-end gap-3 shrink-0">
-          <button
-            onClick={onClose}
-            className="px-4 py-2 bg-gray-200 text-gray-800 rounded-md hover:bg-gray-300 focus:outline-none focus:ring-2 focus:ring-gray-500 focus:ring-offset-2 transition-colors duration-200 shadow-md"
-          >
-            No
-          </button>
-          <button
-            onClick={onConfirm}
-            className="px-4 py-2 bg-red-600 text-white rounded-md hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 transition-colors duration-200 shadow-md"
-          >
-            Yes
-          </button>
-        </div>
-      </div>
-    </div>
+  return (
+    <AppDialogView
+      open={isOpen}
+      title={title}
+      message={message}
+      tone={isAlert ? 'info' : 'danger'}
+      confirmLabel={isAlert ? 'OK' : 'Yes'}
+      cancelLabel={isAlert ? null : 'No'}
+      onConfirm={isAlert ? onClose : onConfirm}
+      onCancel={onClose}
+    />
   );
-
-  if (typeof document !== 'undefined') {
-    return createPortal(modalEl, document.body);
-  }
-  return modalEl;
 }
 
 /**
@@ -2297,6 +2269,7 @@ export default function EditBusinessPage() {
       )}
       <CustomModal
         isOpen={modal.isOpen}
+        isAlert
         title={modal.title}
         message={modal.message}
         onClose={() => setModal({ isOpen: false, title: '', message: '', onConfirm: () => {} })}
