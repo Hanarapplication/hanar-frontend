@@ -46,3 +46,20 @@ google-service-account.json
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Capacitor / Android signing & build outputs
+android/key.properties
+android/*.jks
+android/*.keystore
+android/app/*.jks
+android/app/*.keystore
+android/local.properties
+android/.gradle/
+android/build/
+android/app/build/
+android/capacitor-cordova-android-plugins/build/
+android/app/src/main/assets/public/
+ios/App/Pods/
+ios/App/build/
+*.aab
+*.apk

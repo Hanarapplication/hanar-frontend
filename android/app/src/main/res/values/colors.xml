@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- FCM / system tray small icon tint (Android 5.0+). -->
+    <color name="notification_accent">#FCCF02</color>
+</resources>

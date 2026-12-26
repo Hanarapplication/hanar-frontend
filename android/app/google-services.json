@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "410747058278",
+    "project_id": "hanar-android",
+    "storage_bucket": "hanar-android.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:410747058278:android:0428ed311196b2c04355a7",
+        "android_client_info": {
+          "package_name": "net.hanar.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCsaPz7id-s9cDIu1kmYMK2sdjoQ11xEMA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

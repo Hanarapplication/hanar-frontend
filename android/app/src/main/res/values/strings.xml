@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Hanar</string>
+    <string name="title_activity_main">Hanar</string>
+    <string name="package_name">net.hanar.app</string>
+    <string name="custom_url_scheme">hanar</string>
+</resources>
