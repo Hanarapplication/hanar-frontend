@@ -55,6 +55,8 @@ export type CreateCommunityPostClientProps = {
   onPublished?: (post: PublishedCommunityPost) => void;
   /** Inline only: author avatar shown in the identity row. */
   avatarUrl?: string | null;
+  /** Inline only: pre-loaded user identity from the host page so the composer renders instantly without a loading flash. */
+  initialUser?: { id: string; username: string | null; displayName: string | null } | null;
   /** Inline only: whether the surrounding sheet is open (used to focus the text box). */
   open?: boolean;
   /** Inline only: a file picked outside the composer (e.g. home "Photo/video" shortcut); `id` changes per pick. */
@@ -68,6 +70,7 @@ export default function CreateCommunityPostClient({
   onCloseRequest,
   onPublished,
   avatarUrl = null,
+  initialUser = null,
   open = true,
   mediaRequest = null,
   tagsRequest = 0,
@@ -94,15 +97,17 @@ export default function CreateCommunityPostClient({
   const [showToast, setShowToast] = useState(false);
   const [charLimitToast, setCharLimitToast] = useState(false);
   const [emptyFieldsToast, setEmptyFieldsToast] = useState(false);
-  const [username, setUsername] = useState<string | null>(null);
-  const [displayName, setDisplayName] = useState<string | null>(null);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const hasInitialUser = Boolean(initialUser?.id && (initialUser.username || initialUser.displayName));
+  const [username, setUsername] = useState<string | null>(initialUser?.username ?? null);
+  const [displayName, setDisplayName] = useState<string | null>(initialUser?.displayName ?? null);
   const [orgName, setOrgName] = useState<string | null>(null);
   const [orgId, setOrgId] = useState<string | null>(null);
   const [orgUsername, setOrgUsername] = useState<string | null>(null);
-  const [userId, setUserId] = useState<string | null>(null);
+  const [userId, setUserId] = useState<string | null>(initialUser?.id ?? null);
   const [businessSlug, setBusinessSlug] = useState<string | null>(null);
   const [businessName, setBusinessName] = useState<string | null>(null);
-  const [checkingAccount, setCheckingAccount] = useState(true);
+  const [checkingAccount, setCheckingAccount] = useState(!hasInitialUser);
   const [videoFile, setVideoFile] = useState<File | null>(null);
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
   const [videoPreviewUrl, setVideoPreviewUrl] = useState<string | null>(null);
@@ -392,10 +397,16 @@ export default function CreateCommunityPostClient({
     }
 
     const plainText = postBody.trim();
+    setSubmitError(null);
 
     if (!plainText) {
       setEmptyFieldsToast(true);
       setTimeout(() => setEmptyFieldsToast(false), 3000);
+      return;
+    }
+
+    if (inline && plainText.length < 5) {
+      setSubmitError(t(effectiveLang, 'Write at least 5 characters to post.'));
       return;
     }
 
@@ -460,10 +471,20 @@ export default function CreateCommunityPostClient({
       result = await res.json().catch(() => ({}));
     } catch {
       setSubmitting(false);
+      if (inline) {
+        setSubmitError(t(effectiveLang, 'Could not post right now. Please try again.'));
+        return;
+      }
       return void alertDialog('Failed to submit post');
     }
     setSubmitting(false);
-    if (!res.ok) return void alertDialog(result.error || 'Failed to submit post');
+    if (!res.ok) {
+      if (inline) {
+        setSubmitError(result.error || t(effectiveLang, 'Failed to submit post'));
+        return;
+      }
+      return void alertDialog(result.error || 'Failed to submit post');
+    }
 
     if (embedded) {
       toast.success(t(effectiveLang, 'Post published!'));
@@ -473,6 +494,7 @@ export default function CreateCommunityPostClient({
       setPostBody('');
       setTags('');
       setTagsExpanded(false);
+      setSubmitError(null);
       clearMedia();
       setPreview(false);
       onCloseRequest?.();
@@ -725,189 +747,236 @@ export default function CreateCommunityPostClient({
 
   if (inline) {
     const selectedIdentity = postAsOptions.find((o) => o.value === postAs) ?? postAsOptions[0];
-    const canPost = postBody.trim().length > 0 && !mediaBusy && !submitting;
+    const trimmedLen = postBody.trim().length;
+    const isTooShort = trimmedLen > 0 && trimmedLen < 5;
+    const canPost = trimmedLen >= 5 && trimmedLen <= 500 && !mediaBusy && !submitting;
     const pillClass =
-      'relative inline-flex items-center gap-1 rounded-md bg-slate-100 py-1 pl-2 pr-6 text-xs font-semibold text-slate-700 transition hover:bg-slate-200 dark:bg-gray-700 dark:text-gray-200 dark:hover:bg-gray-600';
+      'relative inline-flex items-center gap-1.5 rounded-md bg-slate-100 py-1 pl-2 pr-6 text-xs font-semibold text-slate-700 transition hover:bg-slate-200 dark:bg-gray-700 dark:text-gray-200 dark:hover:bg-gray-600';
     const pillSelectClass = 'absolute inset-0 cursor-pointer appearance-none opacity-0';
     const visibilityLabel =
       postAs !== 'personal' || visibility === 'community'
         ? t(effectiveLang, 'Community (public)')
         : t(effectiveLang, 'Profile only (followers)');
+    const showCompactText = postBody.length > 100 || Boolean(imagePreviewUrl) || Boolean(videoPreviewUrl);
 
     return (
-      <form onSubmit={handleSubmit} className="flex flex-col">
+      <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
         {mediaInput}
 
-        <div className="flex items-center gap-3 px-4 pt-4">
-          <Avatar src={avatarUrl} alt={selectedIdentity?.label || 'User'} className="h-10 w-10 shrink-0 rounded-full object-cover" />
-          <div className="min-w-0">
-            <p className="truncate text-[15px] font-semibold text-slate-900 dark:text-gray-100">{selectedIdentity?.label}</p>
-            <div className="mt-1 flex flex-wrap items-center gap-1.5">
-              {postAsOptions.length > 1 && (
-                <span className={pillClass}>
-                  {postAs === 'organization' ? (
-                    <Building2 className="h-3 w-3" aria-hidden />
-                  ) : postAs === 'business' ? (
-                    <Store className="h-3 w-3" aria-hidden />
-                  ) : (
-                    <UserRound className="h-3 w-3" aria-hidden />
-                  )}
-                  {t(effectiveLang, 'Post as')}
-                  <ChevronDown className="pointer-events-none absolute right-1.5 h-3 w-3" aria-hidden />
-                  <select
-                    value={postAs}
-                    onChange={(e) => setPostAs(e.target.value)}
-                    className={pillSelectClass}
-                    aria-label={t(effectiveLang, 'Post as')}
-                  >
-                    {postAsOptions.map((opt) => (
-                      <option key={opt.value} value={opt.value}>
-                        {opt.label}
-                      </option>
-                    ))}
-                  </select>
-                </span>
-              )}
-              <span className={cn(pillClass, postAs !== 'personal' && 'pr-2')}>
-                {postAs !== 'personal' || visibility === 'community' ? (
-                  <Globe className="h-3 w-3" aria-hidden />
-                ) : (
-                  <Users className="h-3 w-3" aria-hidden />
-                )}
-                {visibilityLabel}
-                {postAs === 'personal' && (
-                  <>
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain [-webkit-overflow-scrolling:touch]">
+          <div className="flex items-center gap-3 px-4 pt-3.5">
+            <Avatar
+              src={avatarUrl}
+              alt={selectedIdentity?.label || 'User'}
+              className="h-10 w-10 shrink-0 rounded-full object-cover ring-1 ring-slate-200/80 dark:ring-gray-600"
+            />
+            <div className="min-w-0">
+              <p className="truncate text-[15px] font-semibold leading-tight text-slate-900 dark:text-gray-100">
+                {selectedIdentity?.label}
+              </p>
+              <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                {postAsOptions.length > 1 && (
+                  <span className={pillClass}>
+                    {postAs === 'organization' ? (
+                      <Building2 className="h-3 w-3 shrink-0" aria-hidden />
+                    ) : postAs === 'business' ? (
+                      <Store className="h-3 w-3 shrink-0" aria-hidden />
+                    ) : (
+                      <UserRound className="h-3 w-3 shrink-0" aria-hidden />
+                    )}
+                    <span className="max-w-[120px] truncate">{selectedIdentity?.label || t(effectiveLang, 'Post as')}</span>
                     <ChevronDown className="pointer-events-none absolute right-1.5 h-3 w-3" aria-hidden />
                     <select
-                      value={visibility}
-                      onChange={(e) => setVisibility(e.target.value as 'profile' | 'community')}
+                      value={postAs}
+                      onChange={(e) => setPostAs(e.target.value)}
                       className={pillSelectClass}
-                      aria-label={t(effectiveLang, 'Who can see this?')}
+                      aria-label={t(effectiveLang, 'Post as')}
                     >
-                      <option value="community">{t(effectiveLang, 'Community (public)')}</option>
-                      <option value="profile">{t(effectiveLang, 'Profile only (followers)')}</option>
+                      {postAsOptions.map((opt) => (
+                        <option key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </option>
+                      ))}
                     </select>
-                  </>
+                  </span>
                 )}
-              </span>
-            </div>
-          </div>
-        </div>
-
-        <div className="px-4 pt-3">
-          <label htmlFor="post-body" className="sr-only">
-            {t(effectiveLang, 'Content')}
-          </label>
-          <textarea
-            ref={bodyTextareaRef}
-            id="post-body"
-            name="post-body"
-            value={postBody}
-            onChange={(e) => setPostBody(e.target.value)}
-            maxLength={500}
-            rows={3}
-            dir={getDirection()}
-            placeholder={t(effectiveLang, 'Ask the community...')}
-            className={cn(
-              'block min-h-[96px] w-full resize-none border-0 bg-transparent p-0 leading-relaxed text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-0 dark:text-gray-100 dark:placeholder:text-gray-500',
-              postBody.length > 120 || imagePreviewUrl || videoPreviewUrl ? 'text-base' : 'text-xl'
-            )}
-            autoComplete="off"
-          />
-
-          {mediaPreview}
-
-          {tagsExpanded && (
-            <div id="post-tags-inline-panel" className="mt-3">
-              <label htmlFor="post-tags-inline" className="sr-only">
-                {t(effectiveLang, 'Tags (comma-separated)')}
-              </label>
-              <div className="flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 focus-within:border-indigo-400 focus-within:ring-2 focus-within:ring-indigo-100 dark:border-gray-600 dark:bg-gray-700">
-                <Tag className="h-4 w-4 shrink-0 text-indigo-500" aria-hidden />
-                <input
-                  ref={tagsInlineInputRef}
-                  id="post-tags-inline"
-                  type="text"
-                  value={tags}
-                  onChange={(e) => setTags(e.target.value)}
-                  className="min-w-0 flex-1 border-0 bg-transparent p-0 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-0 dark:text-gray-100"
-                  placeholder="#local, #food, #question"
-                  autoComplete="off"
-                />
+                <span className={cn(pillClass, postAs !== 'personal' && 'pr-2')}>
+                  {postAs !== 'personal' || visibility === 'community' ? (
+                    <Globe className="h-3 w-3 shrink-0" aria-hidden />
+                  ) : (
+                    <Users className="h-3 w-3 shrink-0" aria-hidden />
+                  )}
+                  {visibilityLabel}
+                  {postAs === 'personal' && (
+                    <>
+                      <ChevronDown className="pointer-events-none absolute right-1.5 h-3 w-3" aria-hidden />
+                      <select
+                        value={visibility}
+                        onChange={(e) => setVisibility(e.target.value as 'profile' | 'community')}
+                        className={pillSelectClass}
+                        aria-label={t(effectiveLang, 'Who can see this?')}
+                      >
+                        <option value="community">{t(effectiveLang, 'Community (public)')}</option>
+                        <option value="profile">{t(effectiveLang, 'Profile only (followers)')}</option>
+                      </select>
+                    </>
+                  )}
+                </span>
               </div>
-              {mergePostHashtags(postBody, tags).length > 0 && (
-                <div className="mt-2 flex flex-wrap gap-1.5">
-                  {mergePostHashtags(postBody, tags).map((tag) => (
-                    <span
-                      key={tag}
-                      className="inline-flex items-center rounded-full bg-sky-50 px-2.5 py-0.5 text-xs font-medium text-sky-700 dark:bg-sky-900/40 dark:text-sky-300"
-                    >
-                      #{tag}
-                    </span>
-                  ))}
-                </div>
-              )}
             </div>
-          )}
+          </div>
 
-          {(emptyFieldsToast || charLimitToast) && (
-            <p className="mt-2 text-sm text-red-600 dark:text-red-400">
-              {emptyFieldsToast
-                ? t(effectiveLang, 'Post content is required.')
-                : t(effectiveLang, 'Post content must be under 500 characters.')}
-            </p>
-          )}
-        </div>
-
-        <div className="mx-4 mt-4 flex items-center justify-between gap-2 rounded-xl border border-slate-200 px-3 py-1.5 shadow-sm dark:border-gray-700">
-          <span className="text-sm font-semibold text-slate-700 dark:text-gray-200">{t(effectiveLang, 'Add to your post')}</span>
-          <div className="flex items-center gap-0.5">
-            <button
-              type="button"
-              onClick={openMediaPicker}
-              disabled={mediaBusy}
-              className="inline-flex h-10 w-10 items-center justify-center rounded-full text-[#45bd62] transition hover:bg-[#45bd62]/10 disabled:cursor-not-allowed disabled:opacity-40 [-webkit-tap-highlight-color:transparent]"
-              title={t(effectiveLang, 'Photo/video')}
-              aria-label="Add photo or video"
-            >
-              <ImageMediaIcon className="h-6 w-6" strokeWidth={2} aria-hidden />
-            </button>
-            <button
-              type="button"
-              onClick={() => setTagsExpanded((v) => !v)}
+          <div className="px-4 pb-3 pt-3">
+            <label htmlFor="post-body" className="sr-only">
+              {t(effectiveLang, 'Content')}
+            </label>
+            <textarea
+              ref={bodyTextareaRef}
+              id="post-body"
+              name="post-body"
+              value={postBody}
+              onChange={(e) => {
+                setPostBody(e.target.value);
+                if (submitError) setSubmitError(null);
+              }}
+              onKeyDown={(e) => {
+                if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && canPost) {
+                  e.preventDefault();
+                  e.currentTarget.form?.requestSubmit();
+                }
+              }}
+              maxLength={500}
+              rows={3}
+              dir={getDirection()}
+              placeholder={t(effectiveLang, 'Ask the community...')}
               className={cn(
-                'inline-flex h-10 w-10 items-center justify-center rounded-full text-indigo-600 transition hover:bg-indigo-50 dark:text-indigo-400 dark:hover:bg-indigo-950/40',
-                (tagsExpanded || tags.trim() !== '') && 'bg-indigo-50 dark:bg-indigo-950/50'
+                'block min-h-[84px] w-full resize-none border-0 bg-transparent p-0 leading-relaxed text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-0 dark:text-gray-100 dark:placeholder:text-gray-500 sm:min-h-[112px]',
+                showCompactText ? 'text-base' : 'text-[17px] sm:text-xl'
               )}
-              title={t(effectiveLang, 'Tags')}
-              aria-expanded={tagsExpanded}
-              aria-controls="post-tags-inline-panel"
-            >
-              <Tag className="h-5 w-5" strokeWidth={2} aria-hidden />
-            </button>
+              autoComplete="off"
+            />
+
+            {mediaPreview}
+
+            {tagsExpanded && (
+              <div id="post-tags-inline-panel" className="mt-3">
+                <label htmlFor="post-tags-inline" className="sr-only">
+                  {t(effectiveLang, 'Tags (comma-separated)')}
+                </label>
+                <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 transition focus-within:border-indigo-400 focus-within:bg-white focus-within:ring-2 focus-within:ring-indigo-100 dark:border-gray-600 dark:bg-gray-700/70 dark:focus-within:bg-gray-700">
+                  <Tag className="h-4 w-4 shrink-0 text-indigo-500" aria-hidden />
+                  <input
+                    ref={tagsInlineInputRef}
+                    id="post-tags-inline"
+                    type="text"
+                    value={tags}
+                    onChange={(e) => setTags(e.target.value)}
+                    className="min-w-0 flex-1 border-0 bg-transparent p-0 text-base text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-0 sm:text-sm dark:text-gray-100"
+                    placeholder="#local, #food, #question"
+                    autoComplete="off"
+                  />
+                  {tags && (
+                    <button
+                      type="button"
+                      onClick={() => setTags('')}
+                      className="rounded-full p-0.5 text-slate-400 transition hover:bg-slate-200 hover:text-slate-600 dark:hover:bg-gray-600"
+                      aria-label={t(effectiveLang, 'Clear tags')}
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                </div>
+                {mergePostHashtags(postBody, tags).length > 0 && (
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {mergePostHashtags(postBody, tags).map((tag) => (
+                      <span
+                        key={tag}
+                        className="inline-flex items-center rounded-full bg-sky-50 px-2.5 py-0.5 text-xs font-medium text-sky-700 dark:bg-sky-900/40 dark:text-sky-300"
+                      >
+                        #{tag}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {(emptyFieldsToast || charLimitToast || submitError) && (
+              <p
+                role="alert"
+                className="mt-2.5 rounded-lg border border-red-200/80 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-300"
+              >
+                {submitError
+                  ? submitError
+                  : emptyFieldsToast
+                    ? t(effectiveLang, 'Post content is required.')
+                    : t(effectiveLang, 'Post content must be under 500 characters.')}
+              </p>
+            )}
           </div>
         </div>
 
-        <div className="flex items-center justify-between gap-2 px-4 pt-2 text-xs text-slate-400 dark:text-gray-500">
-          <span className="flex items-center gap-1.5">
-            {(imageUploading || videoReading) && <Loader2 className="h-3.5 w-3.5 animate-spin text-indigo-500" aria-hidden />}
-            {imageUploading
-              ? imagePreviewUrl
-                ? 'Uploading photo…'
-                : 'Resizing photo…'
-              : videoReading
-                ? 'Reading video…'
-                : ''}
-          </span>
-          <span className={cn('tabular-nums', postBody.length > 450 && 'text-amber-600')}>{postBody.length}/500</span>
-        </div>
+        <div className="shrink-0 border-t border-slate-100 bg-white px-4 pb-[max(0.75rem,env(safe-area-inset-bottom,0px))] pt-2.5 dark:border-gray-700/70 dark:bg-gray-800 sm:pb-4 sm:pt-3">
+          <div className="flex items-center justify-between gap-2 rounded-xl border border-slate-200/90 px-3 py-1.5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:border-gray-700">
+            <span className="text-sm font-semibold text-slate-700 dark:text-gray-200">
+              {t(effectiveLang, 'Add to your post')}
+            </span>
+            <div className="flex items-center gap-0.5">
+              <button
+                type="button"
+                onClick={openMediaPicker}
+                disabled={mediaBusy}
+                className="inline-flex h-10 w-10 items-center justify-center rounded-full text-[#45bd62] transition hover:bg-[#45bd62]/10 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 [-webkit-tap-highlight-color:transparent]"
+                title={t(effectiveLang, 'Photo/video')}
+                aria-label="Add photo or video"
+              >
+                <ImageMediaIcon className="h-6 w-6" strokeWidth={2} aria-hidden />
+              </button>
+              <button
+                type="button"
+                onClick={() => setTagsExpanded((v) => !v)}
+                className={cn(
+                  'inline-flex h-10 w-10 items-center justify-center rounded-full text-indigo-600 transition hover:bg-indigo-50 active:scale-95 dark:text-indigo-400 dark:hover:bg-indigo-950/40',
+                  (tagsExpanded || tags.trim() !== '') && 'bg-indigo-50 ring-1 ring-indigo-200/80 dark:bg-indigo-950/50 dark:ring-indigo-800'
+                )}
+                title={t(effectiveLang, 'Tags')}
+                aria-expanded={tagsExpanded}
+                aria-controls="post-tags-inline-panel"
+              >
+                <Tag className="h-5 w-5" strokeWidth={2} aria-hidden />
+              </button>
+            </div>
+          </div>
 
-        <div className="px-4 pb-4 pt-3">
+          <div className="mt-2 flex items-center justify-between gap-2 text-xs text-slate-400 dark:text-gray-500">
+            <span className="flex min-w-0 items-center gap-1.5 truncate">
+              {(imageUploading || videoReading) && <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-indigo-500" aria-hidden />}
+              {imageUploading
+                ? imagePreviewUrl
+                  ? 'Uploading photo…'
+                  : 'Resizing photo…'
+                : videoReading
+                  ? 'Reading video…'
+                  : isTooShort
+                    ? t(effectiveLang, 'Write at least 5 characters')
+                    : ''}
+            </span>
+            <span
+              className={cn(
+                'shrink-0 tabular-nums transition-colors',
+                postBody.length > 450 && 'font-medium text-amber-600',
+                postBody.length >= 500 && 'text-red-600'
+              )}
+            >
+              {postBody.length}/500
+            </span>
+          </div>
+
           <button
             type="submit"
             id="post-to-community-submit"
             disabled={!canPost}
-            className="flex w-full items-center justify-center gap-2 rounded-lg bg-rose-600 py-2.5 text-[15px] font-semibold text-white shadow-sm transition hover:bg-rose-700 active:scale-[0.99] disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400 disabled:shadow-none dark:disabled:bg-gray-700 dark:disabled:text-gray-500"
+            className="mt-2.5 flex w-full items-center justify-center gap-2 rounded-lg bg-rose-600 py-2.5 text-[15px] font-semibold text-white shadow-sm transition-all duration-150 hover:bg-rose-700 active:scale-[0.985] disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400 disabled:shadow-none dark:disabled:bg-gray-700 dark:disabled:text-gray-500"
           >
             {submitting && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
             {submitting

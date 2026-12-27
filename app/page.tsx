@@ -16,6 +16,7 @@ import {
   ShoppingCart,
   MapPin,
   Images,
+  Tag,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { supabase } from '@/lib/supabaseClient';
@@ -786,6 +787,8 @@ export default function Home() {
   const [composerExpanded, setComposerExpanded] = useState(false);
   /** Mount the composer on first open so logged-out visitors never load it. */
   const [composerMounted, setComposerMounted] = useState(false);
+  /** Tracks the visual viewport while the composer is open so it always stays above the mobile keyboard. */
+  const [composerViewport, setComposerViewport] = useState<{ top: number; height: number } | null>(null);
   const [composerMediaRequest, setComposerMediaRequest] = useState<{ id: number; file: File } | null>(null);
   const [composerTagsRequest, setComposerTagsRequest] = useState(0);
   const homeMediaInputRef = useRef<HTMLInputElement | null>(null);
@@ -1701,27 +1704,65 @@ const formatDateLabel = (value?: string | null) => {
   }, []);
 
   useEffect(() => {
-    if (!composerExpanded) return;
+    if (!composerExpanded) {
+      setComposerViewport(null);
+      return;
+    }
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setComposerExpanded(false);
     };
     window.addEventListener('keydown', onKey);
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
+
+    const vv = window.visualViewport;
+    let rafId = 0;
+    const syncViewport = () => {
+      if (!vv) return;
+      cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(() => {
+        setComposerViewport({
+          top: Math.max(0, Math.round(vv.offsetTop)),
+          height: Math.max(240, Math.round(vv.height)),
+        });
+      });
+    };
+
+    if (vv) {
+      syncViewport();
+      vv.addEventListener('resize', syncViewport);
+      vv.addEventListener('scroll', syncViewport);
+    }
+
     return () => {
+      cancelAnimationFrame(rafId);
       window.removeEventListener('keydown', onKey);
       document.body.style.overflow = prevOverflow;
+      if (vv) {
+        vv.removeEventListener('resize', syncViewport);
+        vv.removeEventListener('scroll', syncViewport);
+      }
     };
   }, [composerExpanded]);
+
+  const showComposerSmooth = useCallback(() => {
+    if (!composerMounted) {
+      setComposerMounted(true);
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => setComposerExpanded(true));
+      });
+    } else {
+      setComposerExpanded(true);
+    }
+  }, [composerMounted]);
 
   const openComposer = useCallback(
     async (action?: 'tags') => {
       if (!(await requireLogin())) return;
-      setComposerMounted(true);
-      setComposerExpanded(true);
+      showComposerSmooth();
       if (action === 'tags') setComposerTagsRequest((n) => n + 1);
     },
-    [requireLogin]
+    [requireLogin, showComposerSmooth]
   );
 
   const pickComposerMedia = useCallback(() => {
@@ -2856,30 +2897,41 @@ const formatDateLabel = (value?: string | null) => {
           : null}
 
         <div className={HOME_FEED_BETWEEN_ROW} aria-hidden />
-        <div className="bg-white px-3 py-3 shadow-sm dark:bg-gray-800 sm:px-4">
-          <div className="flex items-center gap-2">
+        <div className="bg-white px-3 pt-3 pb-2 shadow-sm dark:bg-gray-800 sm:px-4">
+          <div className="flex items-center gap-2.5">
             <Avatar
               src={currentUser.avatarUrl}
               alt={currentUser.displayName || currentUser.username || 'User'}
-              className="h-10 w-10 shrink-0 rounded-full object-cover ring-1 ring-slate-200 dark:ring-gray-600"
+              className="h-10 w-10 shrink-0 rounded-full object-cover ring-1 ring-slate-200/80 dark:ring-gray-600"
             />
             <button
               type="button"
               onClick={() => void openComposer()}
-              className="min-w-0 flex-1 rounded-full border border-slate-300 bg-white px-4 py-2 text-left text-[15px] text-slate-600 transition hover:bg-slate-50 active:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-200 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"
+              className="min-w-0 flex-1 rounded-full bg-slate-100/90 px-4 py-2.5 text-left text-[15px] text-slate-500 transition-colors duration-150 hover:bg-slate-200/75 active:bg-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-200 dark:bg-gray-700/80 dark:text-gray-300 dark:hover:bg-gray-700"
               aria-label={t(effectiveLang, 'Ask — write a post')}
               aria-haspopup="dialog"
             >
               <span className="block truncate">{t(effectiveLang, 'Ask the community...')}</span>
             </button>
+          </div>
+          <div className="mt-2.5 flex items-center gap-1 border-t border-slate-100 pt-2 dark:border-gray-700/70">
             <button
               type="button"
               onClick={pickComposerMedia}
-              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition hover:bg-slate-100 active:scale-95 dark:hover:bg-gray-700"
+              className="flex flex-1 items-center justify-center gap-2 rounded-lg py-1.5 text-sm font-semibold text-slate-600 transition-colors duration-150 hover:bg-slate-100 active:scale-[0.98] dark:text-gray-300 dark:hover:bg-gray-700/80"
               aria-label={t(effectiveLang, 'Photo/video')}
-              title={t(effectiveLang, 'Photo/video')}
             >
-              <Images className="h-6 w-6 text-[#45bd62]" strokeWidth={2.25} aria-hidden />
+              <Images className="h-5 w-5 text-[#45bd62]" strokeWidth={2.15} aria-hidden />
+              <span className="truncate">{t(effectiveLang, 'Photo/video')}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => void openComposer('tags')}
+              className="flex flex-1 items-center justify-center gap-2 rounded-lg py-1.5 text-sm font-semibold text-slate-600 transition-colors duration-150 hover:bg-slate-100 active:scale-[0.98] dark:text-gray-300 dark:hover:bg-gray-700/80"
+              aria-label={t(effectiveLang, 'Tags')}
+            >
+              <Tag className="h-5 w-5 text-indigo-500" strokeWidth={2.15} aria-hidden />
+              <span className="truncate">{t(effectiveLang, 'Tags')}</span>
             </button>
           </div>
           <input
@@ -2894,8 +2946,7 @@ const formatDateLabel = (value?: string | null) => {
               e.target.value = '';
               if (!file) return;
               setComposerMediaRequest({ id: Date.now(), file });
-              setComposerMounted(true);
-              setComposerExpanded(true);
+              showComposerSmooth();
             }}
           />
         </div>
@@ -2903,7 +2954,18 @@ const formatDateLabel = (value?: string | null) => {
         {composerMounted && typeof document !== 'undefined'
           ? createPortal(
               <div
-                className={`fixed inset-0 z-[10000] flex items-start justify-center px-2 pb-2 pt-[max(0.75rem,env(safe-area-inset-top,0px))] transition-opacity duration-200 ease-out sm:items-center sm:p-4 ${
+                style={
+                  composerViewport
+                    ? {
+                        top: `${composerViewport.top}px`,
+                        height: `${composerViewport.height}px`,
+                        bottom: 'auto',
+                      }
+                    : undefined
+                }
+                className={`fixed inset-x-0 top-0 z-[10000] flex items-end justify-center px-0 pt-[max(0.5rem,env(safe-area-inset-top,0px))] transition-opacity duration-250 ease-out sm:inset-0 sm:items-center sm:p-4 ${
+                  composerViewport ? '' : 'h-[100dvh]'
+                } ${
                   composerExpanded ? 'opacity-100' : 'pointer-events-none opacity-0'
                 }`}
                 role="dialog"
@@ -2916,28 +2978,28 @@ const formatDateLabel = (value?: string | null) => {
                   type="button"
                   tabIndex={-1}
                   aria-label={t(effectiveLang, 'Close composer')}
-                  className="absolute inset-0 cursor-default bg-slate-900/55 backdrop-blur-[2px] [-webkit-tap-highlight-color:transparent]"
+                  className="absolute inset-0 cursor-default bg-slate-900/50 [-webkit-tap-highlight-color:transparent]"
                   onClick={() => setComposerExpanded(false)}
                 />
                 <div
-                  className={`relative flex max-h-[calc(100dvh-1.5rem)] w-full flex-col overflow-hidden rounded-2xl bg-white shadow-2xl transition-transform duration-200 ease-out dark:bg-gray-800 sm:max-h-[calc(100dvh-2rem)] sm:max-w-lg ${
-                    composerExpanded ? 'translate-y-0 sm:scale-100' : '-translate-y-4 sm:translate-y-2 sm:scale-95'
+                  className={`relative flex max-h-full w-full flex-col overflow-hidden rounded-t-2xl bg-white shadow-2xl transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] dark:bg-gray-800 sm:max-h-[calc(100dvh-2rem)] sm:max-w-lg sm:rounded-2xl ${
+                    composerExpanded ? 'translate-y-0 sm:scale-100' : 'translate-y-10 sm:translate-y-4 sm:scale-95'
                   }`}
                 >
-                  <div className="relative flex shrink-0 items-center justify-center border-b border-slate-200 px-12 py-3.5 dark:border-gray-700">
-                    <h2 id="home-compose-post-title" className="text-lg font-bold text-slate-900 dark:text-gray-100">
+                  <div className="relative flex shrink-0 items-center justify-center border-b border-slate-200/80 px-12 py-3.5 dark:border-gray-700">
+                    <h2 id="home-compose-post-title" className="text-[17px] font-bold text-slate-900 dark:text-gray-100">
                       {t(effectiveLang, 'Create post')}
                     </h2>
                     <button
                       type="button"
                       onClick={() => setComposerExpanded(false)}
-                      className="absolute right-3 inline-flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-slate-600 transition hover:bg-slate-200 hover:text-slate-900 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600"
+                      className="absolute right-3 inline-flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-slate-600 transition hover:bg-slate-200 hover:text-slate-900 active:scale-95 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600"
                       aria-label={t(effectiveLang, 'Close composer')}
                     >
                       <X className="h-5 w-5" />
                     </button>
                   </div>
-                  <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-[env(safe-area-inset-bottom,0px)] [-webkit-overflow-scrolling:touch]">
+                  <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
                     <Suspense
                       fallback={
                         <div className="flex justify-center py-12 text-base text-slate-500 dark:text-gray-400">
@@ -2949,6 +3011,15 @@ const formatDateLabel = (value?: string | null) => {
                         embed="inline"
                         open={composerExpanded}
                         avatarUrl={currentUser.avatarUrl}
+                        initialUser={
+                          currentUser.id
+                            ? {
+                                id: currentUser.id,
+                                username: currentUser.username,
+                                displayName: currentUser.displayName,
+                              }
+                            : null
+                        }
                         mediaRequest={composerMediaRequest}
                         tagsRequest={composerTagsRequest}
                         onCloseRequest={() => setComposerExpanded(false)}
