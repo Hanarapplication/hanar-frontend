@@ -2,8 +2,9 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import Script from 'next/script';
+import { useRouter } from 'next/navigation';
 import BusinessProfileLink from '@/components/BusinessProfileLink';
-import { ChevronDown, ChevronUp, MapPin, Navigation, Phone, User } from 'lucide-react';
+import { Maximize2, Minimize2, MapPin, Minus, Navigation, Phone, Plus, User, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { milesToMeters, zoomForRadiusMiles } from '@/lib/businessMapCoords';
 import { getDistanceMiles } from '@/lib/geoDistance';
@@ -481,6 +482,7 @@ export default function BusinessesMapPanel({
   mapOverlay,
   labels,
 }: BusinessesMapPanelProps) {
+  const router = useRouter();
   const [internalExpanded, setInternalExpanded] = useState(defaultExpanded);
   const suppressExpandRef = useRef(false);
   const toggleLockRef = useRef(false);
@@ -582,6 +584,14 @@ export default function BusinessesMapPanel({
     );
   }, [selectedBusiness, businesses, chips, selectedId]);
 
+  const handleZoomBy = useCallback((delta: number) => {
+    const map = mapInstanceRef.current;
+    if (!map) return;
+    const current = map.getZoom();
+    if (typeof current !== 'number') return;
+    map.setZoom(Math.max(2, Math.min(20, current + delta)));
+  }, []);
+
   const clearMapListeners = useCallback(() => {
     mapListenersRef.current.forEach((listener) => listener.remove());
     mapListenersRef.current = [];
@@ -599,7 +609,7 @@ export default function BusinessesMapPanel({
         mapTypeControl: false,
         streetViewControl: false,
         fullscreenControl: false,
-        zoomControl: true,
+        zoomControl: false,
         rotateControl: false,
         cameraControl: false,
         clickableIcons: false,
@@ -614,7 +624,8 @@ export default function BusinessesMapPanel({
       const redraw = () => requestPinRedraw();
       mapListenersRef.current.push(
         map.addListener('idle', redraw),
-        map.addListener('tilesloaded', redraw)
+        map.addListener('tilesloaded', redraw),
+        map.addListener('click', () => onSelect(null))
       );
     }
     return mapInstanceRef.current;
@@ -718,9 +729,17 @@ export default function BusinessesMapPanel({
 
     let newPinCount = 0;
     pinsForView.forEach((biz, index) => {
+      const langs = (biz.spoken_languages || [])
+        .map(formatSpokenLanguageLabel)
+        .filter(Boolean)
+        .slice(0, 2);
+      const pinData = {
+        ...biz,
+        subtitle: langs.length > 0 ? langs.join(' · ') : null,
+      };
       const existing = overlays.get(biz.id);
       if (existing) {
-        existing.updateBusiness(biz);
+        existing.updateBusiness(pinData);
         existing.setSelected(String(selectedId) === String(biz.id));
         return;
       }
@@ -728,11 +747,22 @@ export default function BusinessesMapPanel({
       const isNew = !knownIds.has(biz.id);
       if (isNew) newPinCount += 1;
 
-      const overlay = createBusinessPinOverlay(biz, map, {
+      const overlay = createBusinessPinOverlay(pinData, map, {
         selected: String(selectedId) === String(biz.id),
         animationDelayMs: Math.min(newPinCount * 40, 800),
         animateEntry: isNew,
         onClick: () => onSelect(biz.id),
+        onClose: () => onSelect(null),
+        onViewProfile: () => router.push(getBusinessHref(biz)),
+        profileHref: getBusinessHref(biz),
+        labels: {
+          openInMaps: labels.openInMaps,
+          viewProfile: labels.viewProfile,
+          call: labels.call,
+          close: 'Close',
+          miles: labels.miles,
+          away: labels.away,
+        },
       });
       overlays.set(biz.id, overlay);
       knownIds.add(biz.id);
@@ -746,7 +776,12 @@ export default function BusinessesMapPanel({
     pinsForView,
     selectedId,
     onSelect,
+    getBusinessHref,
+    labels.openInMaps,
+    labels.viewProfile,
+    labels.call,
     requestPinRedraw,
+    router,
     youAvatar,
   ]);
 
@@ -799,6 +834,27 @@ export default function BusinessesMapPanel({
   );
 
   const lastViewportKeyRef = useRef('');
+
+  const lastCenteredSelectedIdRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!expanded || !scriptReady || !apiKey) return;
+    if (!selectedId || !selected) {
+      lastCenteredSelectedIdRef.current = null;
+      return;
+    }
+    const id = String(selected.id);
+    if (lastCenteredSelectedIdRef.current === id) return;
+    const map = mapInstanceRef.current;
+    if (!map) return;
+    lastCenteredSelectedIdRef.current = id;
+    router.prefetch(getBusinessHref(selected));
+    map.panTo({ lat: selected.lat, lng: selected.lon });
+    // Slight upward offset so the popped pin + name pill sit visually centered below the top search bar.
+    window.setTimeout(() => {
+      mapInstanceRef.current?.panBy(0, -40);
+    }, 120);
+  }, [expanded, scriptReady, apiKey, selectedId, selected, router, getBusinessHref]);
 
   useEffect(() => {
     if (!expanded || !scriptReady || !apiKey) return;
@@ -983,21 +1039,35 @@ export default function BusinessesMapPanel({
     'group flex min-h-0 flex-1 touch-manipulation flex-col items-center justify-center gap-0.5 rounded-lg px-1 py-1.5 text-[9px] font-semibold leading-tight shadow-sm transition active:scale-[0.97] [-webkit-tap-highlight-color:transparent]';
 
   const showMapSurface = expanded && Boolean(apiKey);
+  const hasPremium = useMemo(() => businesses.some((b) => b.isPremium), [businesses]);
 
   return (
-    <section
-      id="businesses-map-panel"
-      className="relative left-1/2 mb-5 w-screen -translate-x-1/2 -mt-[calc(4rem+env(safe-area-inset-top,0px))] px-0"
-    >
-      <div className="overflow-hidden rounded-none border-0 bg-white">
+    <section id="businesses-map-panel" className="mx-auto mb-7 w-full max-w-6xl px-3 sm:px-6">
+      <div className="overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-[0_8px_30px_rgba(15,23,42,0.06)] dark:border-slate-800 dark:bg-slate-900">
+        {/* Compact pin legend */}
+        <div className="flex flex-wrap items-center gap-3 border-b border-slate-100 bg-slate-50/70 px-4 py-2 text-[11px] font-medium text-slate-600 dark:border-slate-800 dark:bg-slate-900/80 dark:text-slate-300">
+          {hasPremium ? (
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-2.5 w-2.5 rounded-full bg-amber-400 ring-2 ring-amber-200 dark:ring-amber-900" aria-hidden />
+              Premium
+            </span>
+          ) : null}
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-full bg-slate-600 ring-2 ring-slate-200 dark:bg-slate-300 dark:ring-slate-700" aria-hidden />
+            Free
+          </span>
+          {youOnMap ? (
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-2.5 w-2.5 rounded-full bg-blue-600 ring-2 ring-blue-200 dark:ring-blue-900" aria-hidden />
+              {labels.youLabel}
+            </span>
+          ) : null}
+        </div>
+
         <div
           className={cn(
-            'relative overflow-hidden bg-slate-100 transition-all duration-300 ease-out',
-            expanded
-              ? 'h-[100dvh]'
-              : mapOverlay || locationBar
-                ? 'h-[calc(4rem+env(safe-area-inset-top,0px)+13rem)]'
-                : 'h-[calc(4rem+env(safe-area-inset-top,0px)+5rem)]',
+            'relative overflow-hidden bg-slate-100 transition-all duration-300 ease-out dark:bg-slate-800',
+            expanded ? 'h-[62vh] min-h-[420px] max-h-[680px] sm:h-[520px]' : 'h-48 sm:h-56',
             mapInteractionLocked && 'pointer-events-none'
           )}
         >
@@ -1014,14 +1084,29 @@ export default function BusinessesMapPanel({
           {showMapSurface ? (
             <div ref={mapRef} className="hanar-businesses-map-surface absolute inset-0" />
           ) : (
-            <div className="absolute inset-0 bg-slate-200/80" aria-hidden={showMapSurface}>
+            <div
+              onClick={() => {
+                if (!expanded) setExpanded(true);
+              }}
+              className="absolute inset-0 cursor-pointer bg-gradient-to-br from-slate-100 via-slate-200/70 to-indigo-50/70 dark:from-slate-800 dark:via-slate-800 dark:to-slate-900"
+              aria-hidden={showMapSurface}
+            >
+              {/* Subtle grid texture */}
+              <div
+                className="pointer-events-none absolute inset-0 opacity-[0.35] dark:opacity-[0.15]"
+                style={{
+                  backgroundImage:
+                    'linear-gradient(to right, rgba(148,163,184,0.35) 1px, transparent 1px), linear-gradient(to bottom, rgba(148,163,184,0.35) 1px, transparent 1px)',
+                  backgroundSize: '36px 36px',
+                }}
+              />
               {previewAreaBox ? (
                 <div
                   className="pointer-events-none absolute z-[1]"
                   style={previewAreaBox}
                   aria-hidden
                 >
-                  <div className="absolute inset-0 bg-rose-600/15" />
+                  <div className="absolute inset-0 rounded-lg border border-rose-500/40 bg-rose-600/15" />
                 </div>
               ) : null}
               {previewMapBounds &&
@@ -1063,11 +1148,11 @@ export default function BusinessesMapPanel({
                       <span
                         className={cn(
                           'overflow-hidden rounded-full border-2 bg-slate-200 shadow-md',
-                          expanded ? 'h-7 w-7' : 'h-5 w-5',
+                          expanded ? 'h-7 w-7' : 'h-6 w-6',
                           active
-                            ? 'border-violet-600 ring-2 ring-violet-300'
+                            ? 'border-indigo-600 ring-2 ring-indigo-300'
                             : biz.isPremium
-                              ? 'border-[#e8c547] shadow-[0_0_0_1.5px_rgba(255,255,255,0.95),0_4px_10px_rgba(212,160,23,0.35)]'
+                              ? 'border-[#e8c547] shadow-[0_0_0_1.5px_rgba(255,255,255,0.95),0_4px_10px_rgba(212,160,23,0.4)]'
                               : 'border-white'
                         )}
                       >
@@ -1082,7 +1167,7 @@ export default function BusinessesMapPanel({
                       <span
                         className={cn(
                           'h-0 w-0 border-x-[5px] border-t-[6px] border-x-transparent',
-                          active ? 'border-t-violet-600' : 'border-t-white'
+                          active ? 'border-t-indigo-600' : biz.isPremium ? 'border-t-[#e8c547]' : 'border-t-white'
                         )}
                         aria-hidden
                       />
@@ -1110,181 +1195,99 @@ export default function BusinessesMapPanel({
               {!isRadiusMode && mapViewCenter && previewMapBounds && (
                 <span
                   style={toPercent(mapViewCenter.lat, mapViewCenter.lon, previewMapBounds)}
-                  className="absolute z-20 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-violet-600 shadow"
+                  className="absolute z-20 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-indigo-600 shadow"
                   title="Area center"
                   aria-hidden
                 />
               )}
+
+              {!expanded ? (
+                <div className="pointer-events-none absolute inset-0 z-20 flex items-end justify-center pb-4">
+                  <span className="inline-flex items-center gap-2 rounded-full border border-white/80 bg-white/95 px-4 py-2 text-xs font-bold text-slate-900 shadow-lg ring-1 ring-slate-900/5 backdrop-blur-md dark:border-slate-700 dark:bg-slate-900/95 dark:text-white">
+                    <MapPin className="h-3.5 w-3.5 text-indigo-600 dark:text-indigo-400" aria-hidden />
+                    {labels.showOnMap}
+                  </span>
+                </div>
+              ) : null}
             </div>
           )}
 
           {showMapSurface && (showPinsLoadingOverlay || showNoAddressOverlay) ? (
-            <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-white/80 px-4 text-center backdrop-blur-[2px]">
+            <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-white/85 px-4 text-center backdrop-blur-sm dark:bg-slate-900/85">
               <MapPin className="mb-2 h-8 w-8 text-slate-400" aria-hidden />
               {showPinsLoadingOverlay ? (
-                <>
-                  <p className="text-sm font-medium text-slate-700">{labels.geocodingAddresses}</p>
-                  {pendingGeocodeCount > 0 ? (
-                    <p className="mt-1 text-xs text-slate-500">
-                      {pendingGeocodeCount} {labels.onMap}
-                    </p>
-                  ) : null}
-                </>
+                <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">{labels.geocodingAddresses}</p>
               ) : (
-                <p className="text-sm text-slate-600">{labels.noLocationsButMatches}</p>
+                <p className="text-sm text-slate-600 dark:text-slate-300">{labels.noLocationsButMatches}</p>
               )}
             </div>
           ) : null}
 
-          {mapOverlay || locationBar ? (
-            <div className="pointer-events-none absolute inset-x-0 top-0 z-20 px-3 pb-2 pt-[calc(4rem+env(safe-area-inset-top,0px)+0.75rem)] pr-14 sm:px-6 sm:pr-16">
-              <div className="mx-auto max-w-3xl">
-                <div className="pointer-events-auto overflow-visible">{mapOverlay}</div>
+          {(mapOverlay && expanded) || locationBar || (onShareMapLocation && expanded) ? (
+            <div className="pointer-events-none absolute inset-x-0 top-3 z-[35] px-3 sm:px-4">
+              <div className={locationBar ? 'mx-auto max-w-2xl' : ''}>
+                <div className="flex items-start justify-between gap-2">
+                  {mapOverlay && expanded ? (
+                    <div className="pointer-events-auto min-w-0 flex-1 overflow-visible">{mapOverlay}</div>
+                  ) : (
+                    <div />
+                  )}
+                  {onShareMapLocation && expanded ? (
+                    <button
+                      type="button"
+                      onClick={onShareMapLocation}
+                      disabled={sharingMapLocation}
+                      title={youOnMap ? labels.myLocationOnMap : labels.shareMyLocation}
+                      aria-label={youOnMap ? labels.myLocationOnMap : labels.shareMyLocation}
+                      className="pointer-events-auto inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-full border border-slate-200/90 bg-white/95 px-3 text-xs font-semibold text-blue-700 shadow-lg ring-1 ring-slate-900/5 backdrop-blur-md transition hover:bg-blue-50 active:scale-[0.98] disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900/95 dark:text-blue-300 dark:hover:bg-slate-800"
+                    >
+                      <Navigation
+                        className={cn(
+                          'h-4 w-4 shrink-0 fill-blue-600 text-blue-600 dark:fill-blue-400 dark:text-blue-400',
+                          sharingMapLocation && 'animate-pulse'
+                        )}
+                        aria-hidden
+                      />
+                      <span className="hidden sm:inline">
+                        {sharingMapLocation ? '…' : youOnMap ? labels.myLocationOnMap : labels.shareMyLocation}
+                      </span>
+                    </button>
+                  ) : null}
+                </div>
                 {locationBar ? <div className="pointer-events-auto mt-2 overflow-visible">{locationBar}</div> : null}
               </div>
             </div>
           ) : null}
 
-          {onShareMapLocation && expanded ? (
-            <button
-              type="button"
-              onClick={onShareMapLocation}
-              disabled={sharingMapLocation}
-              className={cn(
-                'absolute left-3 z-20 inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-white/95 px-3 py-1.5 text-xs font-semibold text-slate-800 shadow-md transition hover:bg-white disabled:opacity-60',
-                selected
-                  ? 'bottom-[calc(13.5rem+env(safe-area-inset-bottom,0px))]'
-                  : 'bottom-[calc(1rem+env(safe-area-inset-bottom,0px))]'
-              )}
-            >
-              <Navigation className="h-3.5 w-3.5 shrink-0 text-blue-600" aria-hidden />
-              {sharingMapLocation ? '…' : youOnMap ? labels.myLocationOnMap : labels.shareMyLocation}
-            </button>
-          ) : null}
-
-          <button
-            type="button"
-            onClick={toggleExpanded}
-            aria-expanded={expanded}
-            data-no-translate
-            className="absolute right-3 z-30 inline-flex touch-manipulation items-center justify-center rounded-full border border-white/80 bg-white/95 p-2 text-slate-700 shadow-md ring-1 ring-slate-200/80 backdrop-blur-sm transition hover:bg-white active:scale-[0.98] dark:border-slate-600/80 dark:bg-gray-900/95 dark:text-slate-100 dark:ring-slate-700/80 top-[calc(4rem+env(safe-area-inset-top,0px)+0.75rem)]"
-            aria-label={expanded ? labels.hideMap : labels.showOnMap}
-            title={expanded ? labels.hideMap : labels.showOnMap}
-          >
-            {expanded ? (
-              <ChevronUp className="h-4 w-4 shrink-0" aria-hidden />
-            ) : (
-              <ChevronDown className="h-4 w-4 shrink-0" aria-hidden />
-            )}
-          </button>
-
-          {selected && expanded && (
+          {showMapSurface ? (
             <div
-              key={selected.id}
-              className="absolute inset-x-3 z-30 mx-auto max-w-xl overflow-hidden rounded-2xl border border-white/80 bg-white/90 p-3.5 shadow-[0_16px_40px_rgba(15,23,42,0.16)] ring-1 ring-slate-900/5 backdrop-blur-xl backdrop-saturate-150 animate-[hanar-map-detail-in_0.35s_cubic-bezier(0.16,1,0.3,1)_both] dark:border-slate-700/80 dark:bg-slate-900/90 dark:ring-white/10 bottom-[calc(3.75rem+env(safe-area-inset-bottom,0px))]"
+              className="absolute left-3 top-[4.25rem] z-20 flex flex-col overflow-hidden rounded-2xl border border-slate-200/90 bg-white/95 shadow-lg ring-1 ring-slate-900/5 backdrop-blur-md dark:border-slate-700 dark:bg-slate-900/95 sm:left-4"
               data-no-translate
             >
-              <div className="mb-3 flex min-w-0 items-center gap-3">
-                <img
-                  src={
-                    selected.logo_url ||
-                    'https://images.unsplash.com/photo-1557426272-fc91fdb8f385?w=200&auto=format&fit=crop'
-                  }
-                  alt=""
-                  className="h-12 w-12 shrink-0 rounded-xl object-cover shadow-sm ring-1 ring-slate-200 dark:ring-slate-700"
-                />
-                <div className="min-w-0 flex-1">
-                  <p className="line-clamp-1 text-[15px] font-bold tracking-tight text-slate-900 dark:text-white">
-                    {selected.business_name}
-                  </p>
-                  {(languageLine || selected.distanceMi != null) && (
-                    <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] font-medium text-slate-500 dark:text-slate-400">
-                      {languageLine ? <span className="line-clamp-1">{languageLine}</span> : null}
-                      {languageLine && selected.distanceMi != null ? <span aria-hidden>·</span> : null}
-                      {selected.distanceMi != null ? (
-                        <span className="whitespace-nowrap">
-                          {selected.distanceMi.toFixed(1)} {labels.miles} {labels.away}
-                        </span>
-                      ) : null}
-                    </div>
-                  )}
-                </div>
-              </div>
-              <div className="grid grid-cols-3 gap-2">
-                {mapsDirectionsUrl ? (
-                  <a
-                    href={mapsDirectionsUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className={cn(
-                      mapActionClass,
-                      'bg-slate-900 text-white shadow-sm transition-all duration-150 hover:bg-slate-800 active:scale-[0.98] dark:bg-white dark:text-slate-900 dark:hover:bg-slate-100'
-                    )}
-                  >
-                    <span className={mapActionIconWrap}>
-                      <Navigation className="h-3 w-3" strokeWidth={2.25} aria-hidden />
-                    </span>
-                    <span>{labels.openInMaps}</span>
-                  </a>
-                ) : (
-                  <span
-                    className={cn(mapActionClass, 'cursor-not-allowed bg-slate-100 text-slate-400 shadow-none dark:bg-slate-800 dark:text-slate-500')}
-                    aria-disabled
-                  >
-                    <span className={mapActionIconWrapMuted}>
-                      <Navigation className="h-3 w-3" aria-hidden />
-                    </span>
-                    <span>{labels.openInMaps}</span>
-                  </span>
-                )}
-                <BusinessProfileLink
-                  href={getBusinessHref(selected)}
-                  className={cn(
-                    mapActionClass,
-                    'bg-slate-900 text-white shadow-sm transition-all duration-150 hover:bg-slate-800 active:scale-[0.98] dark:bg-white dark:text-slate-900 dark:hover:bg-slate-100'
-                  )}
-                >
-                  <span className={mapActionIconWrap}>
-                    <User className="h-3 w-3" strokeWidth={2.25} aria-hidden />
-                  </span>
-                  <span>{labels.viewProfile}</span>
-                </BusinessProfileLink>
-                {selectedPhone ? (
-                  <a
-                    href={`tel:${selectedPhone}`}
-                    className={cn(
-                      mapActionClass,
-                      'bg-slate-900 text-white shadow-sm transition-all duration-150 hover:bg-slate-800 active:scale-[0.98] dark:bg-white dark:text-slate-900 dark:hover:bg-slate-100'
-                    )}
-                  >
-                    <span className={mapActionIconWrap}>
-                      <Phone className="h-3 w-3" strokeWidth={2.25} aria-hidden />
-                    </span>
-                    <span>{labels.call}</span>
-                  </a>
-                ) : (
-                  <span
-                    className={cn(mapActionClass, 'cursor-not-allowed bg-slate-100 text-slate-400 shadow-none dark:bg-slate-800 dark:text-slate-500')}
-                    aria-disabled
-                  >
-                    <span className={mapActionIconWrapMuted}>
-                      <Phone className="h-3 w-3" aria-hidden />
-                    </span>
-                    <span>{labels.call}</span>
-                  </span>
-                )}
-              </div>
+              <button
+                type="button"
+                onClick={() => handleZoomBy(1)}
+                aria-label="Zoom in"
+                title="Zoom in"
+                className="flex h-10 w-10 items-center justify-center text-slate-700 transition hover:bg-slate-100 active:scale-95 dark:text-slate-100 dark:hover:bg-slate-800"
+              >
+                <Plus className="h-4 w-4" strokeWidth={2.5} aria-hidden />
+              </button>
+              <span className="h-px w-full bg-slate-200/80 dark:bg-slate-700/80" aria-hidden />
+              <button
+                type="button"
+                onClick={() => handleZoomBy(-1)}
+                aria-label="Zoom out"
+                title="Zoom out"
+                className="flex h-10 w-10 items-center justify-center text-slate-700 transition hover:bg-slate-100 active:scale-95 dark:text-slate-100 dark:hover:bg-slate-800"
+              >
+                <Minus className="h-4 w-4" strokeWidth={2.5} aria-hidden />
+              </button>
             </div>
-          )}
-
-          {!expanded && (
-            <p className="pointer-events-none absolute bottom-1 left-0 right-0 text-center text-[10px] text-slate-500">
-              {labels.tapToExplore}
-            </p>
-          )}
+          ) : null}
 
           {mapError && expanded && (
-            <p className="absolute inset-0 z-40 flex items-center justify-center bg-white/90 p-4 text-center text-sm text-red-600">
+            <p className="absolute inset-0 z-40 flex items-center justify-center bg-white/90 p-4 text-center text-sm text-red-600 dark:bg-slate-900/90">
               {mapError}
             </p>
           )}

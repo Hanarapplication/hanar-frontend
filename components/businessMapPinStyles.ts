@@ -39,14 +39,25 @@ export const BUSINESS_MAP_PIN_CSS = `
   transform: translate(-50%, -100%);
 }
 
+@keyframes hanar-pin-pop-selected {
+  0% {
+    transform: translate(-50%, -100%) scale(0.85);
+  }
+  55% {
+    transform: translate(-50%, -100%) scale(1.12);
+  }
+  100% {
+    transform: translate(-50%, -100%) scale(1);
+  }
+}
+
 .hanar-business-map-pin--selected {
-  z-index: 60;
-  animation: hanar-pin-drop 0.45s cubic-bezier(0.34, 1.45, 0.64, 1) both,
-    hanar-pin-pulse 1.8s ease-in-out 0.45s infinite;
+  z-index: 120;
+  animation: hanar-pin-pop-selected 0.38s cubic-bezier(0.34, 1.56, 0.64, 1) both;
 }
 
 .hanar-business-map-pin--instant.hanar-business-map-pin--selected {
-  animation: hanar-pin-pulse 1.8s ease-in-out infinite;
+  animation: hanar-pin-pop-selected 0.38s cubic-bezier(0.34, 1.56, 0.64, 1) both;
 }
 
 .hanar-business-map-pin__card {
@@ -55,6 +66,19 @@ export const BUSINESS_MAP_PIN_CSS = `
   align-items: center;
   gap: 4px;
   max-width: 120px;
+}
+
+.hanar-business-map-pin--selected .hanar-business-map-pin__card {
+  max-width: 240px;
+  gap: 8px;
+}
+
+.hanar-business-map-pin__label-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  pointer-events: none;
 }
 
 .hanar-business-map-pin__name {
@@ -73,10 +97,42 @@ export const BUSINESS_MAP_PIN_CSS = `
   pointer-events: none;
 }
 
+.hanar-business-map-pin__meta {
+  display: none;
+  margin: 0;
+  padding: 2px 9px;
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.97);
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.16);
+  font: 600 10.5px/1.3 system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+  color: #475569;
+  pointer-events: none;
+}
+
+.hanar-business-map-pin--selected .hanar-business-map-pin__label-box {
+  position: relative;
+  z-index: 4;
+  transform: translateY(-16px);
+}
+
 .hanar-business-map-pin--selected .hanar-business-map-pin__name {
+  max-width: 210px;
+  padding: 4px 12px;
+  font-size: 13px;
+  font-weight: 700;
   background: #0f172a;
   color: #fff;
   border-color: #0f172a;
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.28);
+}
+
+.hanar-business-map-pin--selected .hanar-business-map-pin__meta {
+  display: block;
 }
 
 .hanar-business-map-pin__logo-wrap {
@@ -87,7 +143,11 @@ export const BUSINESS_MAP_PIN_CSS = `
   border: 3px solid #fff;
   box-shadow: 0 4px 14px rgba(15, 23, 42, 0.22);
   background: #f1f5f9;
-  transition: transform 0.2s ease, border-color 0.2s ease;
+  transition: width 0.28s cubic-bezier(0.34, 1.56, 0.64, 1),
+    height 0.28s cubic-bezier(0.34, 1.56, 0.64, 1),
+    transform 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.25s ease;
 }
 
 .hanar-business-map-pin:hover .hanar-business-map-pin__logo-wrap {
@@ -95,9 +155,14 @@ export const BUSINESS_MAP_PIN_CSS = `
 }
 
 .hanar-business-map-pin--selected .hanar-business-map-pin__logo-wrap {
-  width: 46px;
-  height: 46px;
-  border-color: #7c3aed;
+  width: 104px;
+  height: 104px;
+  border-width: 4px;
+  border-color: #0f172a;
+  box-shadow:
+    0 0 0 5px rgba(15, 23, 42, 0.1),
+    0 18px 40px rgba(15, 23, 42, 0.28);
+  animation: hanar-pin-pulse 1.8s ease-in-out 0.35s infinite;
 }
 
 .hanar-business-map-pin--premium {
@@ -142,7 +207,204 @@ export const BUSINESS_MAP_PIN_CSS = `
 }
 
 .hanar-business-map-pin--selected .hanar-business-map-pin__tail {
-  border-top-color: #7c3aed;
+  border-top-color: #0f172a;
+}
+
+@keyframes hanar-radial-ring-in {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 50%) scale(0.45);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(-50%, 50%) scale(1);
+  }
+}
+
+@keyframes hanar-radial-btn-in {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.3);
+  }
+  70% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.1);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+.hanar-pin-radial {
+  position: absolute;
+  left: 50%;
+  bottom: 60px;
+  width: 244px;
+  height: 244px;
+  transform: translate(-50%, 50%);
+  border-radius: 999px;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  z-index: 6;
+}
+
+.hanar-business-map-pin--selected .hanar-pin-radial {
+  opacity: 1;
+  visibility: visible;
+  animation: hanar-radial-ring-in 0.26s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.hanar-pin-radial__ring {
+  position: absolute;
+  left: 50%;
+  bottom: 60px;
+  width: 244px;
+  height: 244px;
+  transform: translate(-50%, 50%);
+  border-radius: 999px;
+  border: 2px solid rgba(15, 23, 42, 0.08);
+  background: radial-gradient(circle at 50% 42%, #ffffff 0%, rgba(255, 255, 255, 0.98) 70%, rgba(248, 250, 252, 0.96) 100%);
+  backdrop-filter: blur(10px);
+  box-shadow:
+    0 24px 60px rgba(15, 23, 42, 0.22),
+    0 4px 14px rgba(15, 23, 42, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 1);
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  z-index: 1;
+}
+
+.hanar-business-map-pin--selected .hanar-pin-radial__ring {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  animation: hanar-radial-ring-in 0.26s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.hanar-pin-radial__btn {
+  position: absolute;
+  width: 56px;
+  height: 56px;
+  padding: 0 4px;
+  border-radius: 999px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  border: 2px solid rgba(255, 255, 255, 0.95);
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.18);
+  cursor: pointer;
+  pointer-events: auto;
+  text-decoration: none;
+  font: 700 8.5px/1 system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+  letter-spacing: 0.015em;
+  white-space: nowrap;
+  transform: translate(-50%, -50%);
+  transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.16s ease, filter 0.16s ease;
+  z-index: 2;
+}
+
+.hanar-business-map-pin--selected .hanar-pin-radial__btn {
+  animation: hanar-radial-btn-in 0.32s cubic-bezier(0.34, 1.45, 0.64, 1) both;
+}
+
+.hanar-pin-radial__btn:hover {
+  transform: translate(-50%, -50%) scale(1.1);
+  filter: brightness(1.04);
+}
+
+.hanar-pin-radial__btn:active {
+  transform: translate(-50%, -50%) scale(0.94);
+}
+
+.hanar-pin-radial__btn svg {
+  width: 17px;
+  height: 17px;
+  display: block;
+}
+
+.hanar-pin-radial__btn span {
+  display: block;
+  max-width: 50px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Directions — bottom-left */
+.hanar-pin-radial__btn--directions {
+  left: 70px;
+  top: 196px;
+  background: linear-gradient(135deg, #0d9488 0%, #0f766e 100%);
+  color: #ffffff;
+  box-shadow: 0 10px 22px rgba(13, 148, 136, 0.34);
+  animation-delay: 0.03s !important;
+}
+
+/* View profile — right */
+.hanar-pin-radial__btn--profile {
+  left: 210px;
+  top: 112px;
+  background: linear-gradient(135deg, #ec4899 0%, #db2777 100%);
+  color: #ffffff;
+  box-shadow: 0 10px 22px rgba(219, 39, 119, 0.34);
+  animation-delay: 0.07s !important;
+}
+
+/* Call — bottom-right */
+.hanar-pin-radial__btn--call {
+  left: 174px;
+  top: 196px;
+  background: linear-gradient(135deg, #16a34a 0%, #15803d 100%);
+  color: #ffffff;
+  box-shadow: 0 10px 22px rgba(22, 163, 74, 0.32);
+  animation-delay: 0.11s !important;
+}
+
+.hanar-pin-radial__btn--disabled {
+  background: #f1f5f9;
+  color: #94a3b8;
+  border-color: #e2e8f0;
+  box-shadow: 0 4px 10px rgba(15, 23, 42, 0.08);
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+/* Close — left */
+.hanar-pin-radial__btn--close {
+  left: 34px;
+  top: 112px;
+  width: 50px;
+  height: 50px;
+  background: #f8fafc;
+  color: #475569;
+  border-color: #e2e8f0;
+  box-shadow: 0 8px 18px rgba(15, 23, 42, 0.12);
+  animation-delay: 0.13s !important;
+}
+
+.hanar-pin-radial__btn--close:hover {
+  background: #f1f5f9;
+  color: #0f172a;
+}
+
+.hanar-pin-radial__btn--close svg {
+  width: 15px;
+  height: 15px;
+}
+
+.hanar-business-map-pin--selected .hanar-business-map-pin__card {
+  position: relative;
+  z-index: 2;
+}
+
+.hanar-business-map-pin--selected .hanar-business-map-pin__name {
+  position: relative;
+  z-index: 3;
+  transform: none;
 }
 
 .hanar-user-map-pin {
@@ -210,9 +472,9 @@ export const BUSINESS_MAP_PIN_CSS = `
 .hanar-business-embed-map-surface .gm-style-cc,
 .hanar-businesses-map-surface .gm-style-mtc,
 .hanar-business-embed-map-surface .gm-style-mtc,
-.hanar-businesses-map-surface a[href*="google.com/maps"],
+.hanar-businesses-map-surface a[href*="google.com/maps"]:not(.hanar-pin-radial__btn),
 .hanar-business-embed-map-surface a[href*="google.com/maps"],
-.hanar-businesses-map-surface a[href*="google.com"],
+.hanar-businesses-map-surface a[href*="google.com"]:not(.hanar-pin-radial__btn),
 .hanar-business-embed-map-surface a[href*="google.com"],
 .hanar-businesses-map-surface a[href*="terms"],
 .hanar-business-embed-map-surface a[href*="terms"],

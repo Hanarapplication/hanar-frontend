@@ -5,7 +5,7 @@ import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { FaHeart, FaRegHeart } from 'react-icons/fa';
-import { ChevronDown, LayoutGrid, List, Navigation, Sparkles, TrendingUp } from 'lucide-react';
+import { ChevronDown, LayoutGrid, List, Navigation, Search, Sparkles, TrendingUp, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { MapPanelBusiness } from '@/components/BusinessesMapPanel';
 import TrendingBusinessesSlideshow from '@/components/TrendingBusinessesSlideshow';
@@ -58,7 +58,9 @@ import {
 } from '@/lib/businessesMapLocationPersist';
 import { BUSINESS_CATEGORIES, getBusinessCategoryIcon } from '@/utils/businessCategories';
 import {
-  MAP_RANDOM_FREE_LIMIT,
+  getRandomFreeMapLimit,
+  loadLastShownFreeMapIds,
+  saveLastShownFreeMapIds,
   selectRandomSpreadBusinesses,
 } from '@/lib/selectRandomMapBusinesses';
 
@@ -286,6 +288,19 @@ function BusinessesPageContent() {
     },
     [router, searchParams]
   );
+  const [searchInput, setSearchInput] = useState(query);
+
+  useEffect(() => {
+    setSearchInput(query);
+  }, [query]);
+
+  useEffect(() => {
+    if (searchInput === query) return;
+    const timer = window.setTimeout(() => {
+      setQuery(searchInput);
+    }, 220);
+    return () => window.clearTimeout(timer);
+  }, [searchInput, query, setQuery]);
   const [dynamicUiTranslations, setDynamicUiTranslations] = useState<Record<string, string>>({});
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const yourLocationLabel = t(effectiveLang, 'Your location');
@@ -364,6 +379,11 @@ function BusinessesPageContent() {
   const hasFetchedRef = useRef(false);
   const randomMapBizScoresRef = useRef<Map<string, number>>(new Map());
   const randomMapCellScoresRef = useRef<Map<string, number>>(new Map());
+  const lastShownFreeMapIdsRef = useRef<Set<string> | null>(null);
+
+  if (lastShownFreeMapIdsRef.current === null && typeof window !== 'undefined') {
+    lastShownFreeMapIdsRef.current = loadLastShownFreeMapIds();
+  }
 
   const getRandomMapBizScore = useCallback((id: string) => {
     let score = randomMapBizScoresRef.current.get(id);
@@ -1533,8 +1553,8 @@ function BusinessesPageContent() {
 
   const filteredLocationIds = useMemo(() => new Set(filtered.map((b) => b.id)), [filtered]);
 
-  /** Pins shown on map — exact name matches always show (free or premium); otherwise always show all matching premium businesses first, then up to 50 random free-tier businesses spread across the city/area. */
-  const mapPanelBusinesses = useMemo((): MapPanelBusiness[] => {
+  /** Pins shown on map — exact name matches always show (free or premium); otherwise always show all matching premium businesses first, then a rotating random 70% of free-tier businesses spread across the city/area. */
+  const { mapPanelBusinesses, shownFreeMapIds } = useMemo(() => {
     const eligible = mapCategoryOrSearchActive
       ? allMapPanelBusinesses.filter((b) => categoryOrSearchMatchIds.has(b.id))
       : allMapPanelBusinesses;
@@ -1547,14 +1567,19 @@ function BusinessesPageContent() {
       return true;
     });
 
+    const freeLimit = getRandomFreeMapLimit(freeCandidates.length);
     const randomFreePins = selectRandomSpreadBusinesses(
       freeCandidates,
-      MAP_RANDOM_FREE_LIMIT,
+      freeLimit,
       getRandomMapBizScore,
-      getRandomMapCellScore
+      getRandomMapCellScore,
+      lastShownFreeMapIdsRef.current ?? undefined
     );
 
-    return [...exactPins, ...premiumPins, ...randomFreePins];
+    return {
+      mapPanelBusinesses: [...exactPins, ...premiumPins, ...randomFreePins],
+      shownFreeMapIds: randomFreePins.map((b) => b.id),
+    };
   }, [
     allMapPanelBusinesses,
     mapCategoryOrSearchActive,
@@ -1565,6 +1590,12 @@ function BusinessesPageContent() {
     getRandomMapBizScore,
     getRandomMapCellScore,
   ]);
+
+  useEffect(() => {
+    if (shownFreeMapIds.length > 0 && !mapCategoryOrSearchActive && !areaFilterActive) {
+      saveLastShownFreeMapIds(shownFreeMapIds);
+    }
+  }, [shownFreeMapIds, mapCategoryOrSearchActive, areaFilterActive]);
 
   /** Businesses that still need geocoding for the active map filter. */
   const mapCandidateBusinesses = useMemo(() => {
@@ -1810,35 +1841,15 @@ function BusinessesPageContent() {
     [myMapLocation, isRadiusLocationMode, userCoords]
   );
 
-  const defaultMapBusinessId = useMemo(() => {
-    if (mapPanelBusinesses.length === 0) return null;
-    if (!mapUserPin) return mapPanelBusinesses[0].id;
-    let closest = mapPanelBusinesses[0];
-    let minDist = getDistanceMiles(mapUserPin.lat, mapUserPin.lon, closest.lat, closest.lon);
-    for (let i = 1; i < mapPanelBusinesses.length; i++) {
-      const biz = mapPanelBusinesses[i];
-      const dist = getDistanceMiles(mapUserPin.lat, mapUserPin.lon, biz.lat, biz.lon);
-      if (dist < minDist) {
-        minDist = dist;
-        closest = biz;
-      }
-    }
-    return closest.id;
-  }, [mapPanelBusinesses, mapUserPin]);
-
   useEffect(() => {
     if (
-      hasManualMapSelectionRef.current &&
       selectedMapBusinessId &&
-      mapPanelBusinesses.some((b) => String(b.id) === String(selectedMapBusinessId))
+      !mapPanelBusinesses.some((b) => String(b.id) === String(selectedMapBusinessId))
     ) {
-      return;
+      hasManualMapSelectionRef.current = false;
+      setSelectedMapBusinessId(null);
     }
-    hasManualMapSelectionRef.current = false;
-    if (String(selectedMapBusinessId ?? '') !== String(defaultMapBusinessId ?? '')) {
-      setSelectedMapBusinessId(defaultMapBusinessId);
-    }
-  }, [mapPanelBusinesses, selectedMapBusinessId, defaultMapBusinessId]);
+  }, [mapPanelBusinesses, selectedMapBusinessId]);
 
   const quickFilters = useMemo<Array<{ label: string; icon: string; key: string }>>(
     () => [
@@ -2217,6 +2228,10 @@ function BusinessesPageContent() {
               <span className="pointer-events-none absolute left-2.5 top-2.5 rounded-full bg-amber-500/95 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white shadow-sm backdrop-blur-sm">
                 {t(effectiveLang, 'Unclaimed')}
               </span>
+            ) : isPremium(biz) ? (
+              <span className="pointer-events-none absolute left-2.5 top-2.5 rounded-full bg-slate-900/85 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-300 shadow-sm backdrop-blur-sm">
+                Premium
+              </span>
             ) : null}
           </div>
           <div className="relative z-0 flex flex-col gap-2.5 p-3">
@@ -2288,6 +2303,10 @@ function BusinessesPageContent() {
                 <span className="shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
                   {t(effectiveLang, 'Unclaimed')}
                 </span>
+              ) : isPremium(biz) ? (
+                <span className="shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-900 dark:bg-amber-950/70 dark:text-amber-300">
+                  Premium
+                </span>
               ) : null}
             </div>
             <div className="mt-1 flex flex-wrap items-center gap-1.5">
@@ -2338,157 +2357,66 @@ function BusinessesPageContent() {
 
   return (
     <PullToRefresh onRefresh={handlePullRefresh}>
-    <div className="min-h-screen overflow-x-clip bg-[#F6F7F9] pb-14 dark:bg-gray-950 sm:pb-16">
-        <BusinessesMapPanel
-          mapOverlay={
-            <div
-              data-address-search-bar
-              className="flex items-stretch overflow-visible rounded-2xl border border-white/90 bg-white/92 shadow-[0_10px_32px_rgba(15,23,42,0.14)] ring-1 ring-slate-900/5 backdrop-blur-xl dark:border-slate-700/80 dark:bg-gray-900/92 dark:ring-white/10"
-            >              <div ref={categoryDropdownRef} className="relative min-w-0 shrink-0 border-r border-slate-200/80 dark:border-slate-700/80">
-                <button
-                  type="button"
-                  onClick={() => setCategoryDropdownOpen((open) => !open)}
-                  aria-expanded={categoryDropdownOpen}
-                  aria-haspopup="listbox"
-                  className="flex h-11 max-w-[9.5rem] items-center gap-1.5 rounded-l-2xl px-3 text-left transition-colors hover:bg-slate-50/80 dark:hover:bg-slate-800/60 sm:max-w-[12rem]"
-                >
-                  <span aria-hidden className="text-[14px] leading-none">
-                    {selectedCategoryDisplay.icon}
-                  </span>
-                  <span className="min-w-0 flex-1 truncate text-xs font-semibold text-slate-800 dark:text-slate-100">
-                    {selectedCategoryDisplay.label}
-                  </span>
-                  <ChevronDown
-                    className={cn(
-                      'h-3.5 w-3.5 shrink-0 text-slate-400 transition-transform duration-200',
-                      categoryDropdownOpen && 'rotate-180'
-                    )}
-                    aria-hidden
-                  />
-                </button>
-
-                {categoryDropdownOpen ? (
-                  <div
-                    role="listbox"
-                    aria-label={t(effectiveLang, 'Categories')}
-                    className="absolute left-0 top-full z-40 mt-1.5 w-[min(22rem,calc(100vw-2rem))] max-h-80 overflow-y-auto rounded-xl border border-slate-200 bg-white py-2 shadow-xl dark:border-slate-600 dark:bg-gray-900"
-                  >
-                    <button
-                      type="button"
-                      role="option"
-                      aria-selected={selectedCategoryFilter === null}
-                      onClick={() => selectCategoryFilter(null)}
-                      className={cn(
-                        'flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left text-base font-semibold transition hover:bg-slate-50 dark:hover:bg-gray-800',
-                        selectedCategoryFilter === null
-                          ? 'bg-indigo-50 text-indigo-900 dark:bg-indigo-950/55 dark:text-indigo-100'
-                          : 'text-slate-800 dark:text-slate-100'
-                      )}
-                    >
-                      <span aria-hidden className="text-xl leading-none">
-                        🌐
-                      </span>
-                      <span>{t(effectiveLang, 'All categories')}</span>
-                    </button>
-
-                    <p className="px-3.5 pb-1 pt-2.5 text-xs font-semibold uppercase tracking-wide text-slate-400">
-                      {t(effectiveLang, 'Popular')}
-                    </p>
-                    {quickFilters.map((item) => {
-                      const selected = selectedCategoryFilter === item.key;
-                      return (
-                        <button
-                          key={item.key}
-                          type="button"
-                          role="option"
-                          aria-selected={selected}
-                          onClick={() => selectCategoryFilter(selected ? null : item.key)}
-                          className={cn(
-                            'flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left text-base font-semibold transition hover:bg-slate-50 dark:hover:bg-gray-800',
-                            selected
-                              ? 'bg-indigo-50 text-indigo-900 dark:bg-indigo-950/55 dark:text-indigo-100'
-                              : 'text-slate-800 dark:text-slate-100'
-                          )}
-                        >
-                          <span aria-hidden className="text-xl leading-none">
-                            {item.icon}
-                          </span>
-                          <span className="truncate">{translateUi(item.label)}</span>
-                        </button>
-                      );
-                    })}
-
-                    {moreCategories.length > 0 ? (
-                      <>
-                        <div className="my-1.5 border-t border-slate-100 dark:border-slate-700" />
-                        <p className="px-3.5 pb-1 pt-2 text-xs font-semibold uppercase tracking-wide text-slate-400">
-                          {t(effectiveLang, 'All categories')}
-                        </p>
-                        {moreCategories.map((category) => {
-                          const selected = selectedCategoryFilter === category;
-                          return (
-                            <button
-                              key={`more-cat-${category}`}
-                              type="button"
-                              role="option"
-                              aria-selected={selected}
-                              onClick={() => selectCategoryFilter(selected ? null : category)}
-                              className={cn(
-                                'flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left text-base font-semibold transition hover:bg-slate-50 dark:hover:bg-gray-800',
-                                selected
-                                  ? 'bg-indigo-50 text-indigo-900 dark:bg-indigo-950/55 dark:text-indigo-100'
-                                  : 'text-slate-800 dark:text-slate-100'
-                              )}
-                            >
-                              <span aria-hidden className="text-xl leading-none">
-                                {getBusinessCategoryIcon(category)}
-                              </span>
-                              <span className="truncate">{translateUi(category)}</span>
-                            </button>
-                          );
-                        })}
-                      </>
-                    ) : null}
-                  </div>
-                ) : null}
-              </div>
-
-              <div className="relative z-30 flex min-w-0 flex-1 items-center gap-1.5 overflow-visible px-2">
-                <AddressAutocomplete
-                  value={locationSearchValue}
-                  onSelect={handleLocationSelect}
-                  onChange={setLocationSearchValue}
-                  clearOnFocus
-                  onFocus={() => setLocationInputFocused(true)}
-                  onBlur={() => setLocationInputFocused(false)}
-                  placeholder={
-                    !locationInputFocused && hasChosenLocation
-                      ? chosenLocationDisplay || t(effectiveLang, 'Search location...')
-                      : t(effectiveLang, 'Search location...')
-                  }
-                  mode="locality"
-                  dropdownPlacement="under-search"
-                  className="min-w-0 flex-1"
-                  inputClassName="w-full border-0 bg-transparent px-0 py-2 text-[11px] font-semibold text-slate-800 placeholder:font-medium placeholder:text-slate-400 focus:outline-none focus:ring-0 dark:text-slate-100 dark:placeholder:text-slate-500"
-                />
-                <span className="h-5 w-px shrink-0 bg-slate-200 dark:bg-slate-600" aria-hidden />
-                <button
-                  type="button"
-                  onClick={handleUseMyLocation}
-                  disabled={locatingMyLocation}
-                  title={t(effectiveLang, 'Use my current location')}
-                  aria-label={t(effectiveLang, 'Use my current location')}
-                  className="flex h-8 shrink-0 items-center gap-1 rounded-full px-1.5 text-[10px] font-semibold text-blue-700 transition hover:bg-blue-50 active:scale-[0.98] disabled:opacity-60 dark:text-blue-300 dark:hover:bg-blue-950/40"
-                >
-                  <Navigation
-                    className={`h-3.5 w-3.5 shrink-0 fill-blue-600 text-blue-600 dark:fill-blue-400 dark:text-blue-400 ${locatingMyLocation ? 'animate-pulse' : ''}`}
-                    aria-hidden
-                  />
-                  <span className="whitespace-nowrap">{t(effectiveLang, 'My location')}</span>
-                </button>
-              </div>
+    <div className="min-h-screen overflow-x-clip bg-slate-50 pb-16 dark:bg-gray-950 sm:pb-20">
+      {/* Clean Discovery Header */}
+      <header className="border-b border-slate-200/80 bg-white dark:border-slate-800 dark:bg-slate-900/90">
+        <div className="mx-auto max-w-6xl px-3 pb-0 pt-3 sm:px-6 sm:pt-4">
+          {!isLoggedIn && (
+            <div className="mb-3 flex justify-end">
+              <Link
+                href="/register"
+                className="inline-flex shrink-0 items-center rounded-full bg-slate-900 px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-slate-800 dark:bg-white dark:text-slate-900 dark:hover:bg-slate-100"
+              >
+                {t(effectiveLang, 'Register your business for free')}
+              </Link>
             </div>
-          }
+          )}
+
+          {/* Location Search Bar */}
+          <div
+            data-address-search-bar
+            className="flex flex-col gap-2 rounded-2xl border border-slate-200/90 bg-slate-50/70 p-1.5 shadow-sm dark:border-slate-700/80 dark:bg-slate-800/60 sm:flex-row sm:items-stretch sm:gap-0 sm:p-1"
+          >
+            <div className="relative z-30 flex min-w-0 flex-1 items-center gap-2 rounded-xl bg-white px-3 sm:bg-transparent dark:bg-slate-900 sm:dark:bg-transparent">
+              <AddressAutocomplete
+                value={locationSearchValue}
+                onSelect={handleLocationSelect}
+                onChange={setLocationSearchValue}
+                clearOnFocus
+                onFocus={() => setLocationInputFocused(true)}
+                onBlur={() => setLocationInputFocused(false)}
+                placeholder={
+                  !locationInputFocused && hasChosenLocation
+                    ? chosenLocationDisplay || t(effectiveLang, 'Search location...')
+                    : t(effectiveLang, 'Search location...')
+                }
+                mode="locality"
+                dropdownPlacement="under-search"
+                className="min-w-0 flex-1"
+                inputClassName="w-full border-0 bg-transparent px-0 py-2.5 text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-0 dark:text-slate-100 dark:placeholder:text-slate-500"
+              />
+              <span className="h-6 w-px shrink-0 bg-slate-200 dark:bg-slate-700" aria-hidden />
+              <button
+                type="button"
+                onClick={handleUseMyLocation}
+                disabled={locatingMyLocation}
+                title={t(effectiveLang, 'Use my current location')}
+                aria-label={t(effectiveLang, 'Use my current location')}
+                className="flex h-9 shrink-0 items-center gap-1.5 rounded-xl bg-blue-50 px-3 text-xs font-semibold text-blue-700 transition hover:bg-blue-100 active:scale-[0.98] disabled:opacity-60 dark:bg-blue-950/50 dark:text-blue-300 dark:hover:bg-blue-950"
+              >
+                <Navigation
+                  className={`h-3.5 w-3.5 shrink-0 fill-blue-600 text-blue-600 dark:fill-blue-400 dark:text-blue-400 ${locatingMyLocation ? 'animate-pulse' : ''}`}
+                  aria-hidden
+                />
+                <span className="whitespace-nowrap">{t(effectiveLang, 'My location')}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <div>
+        <BusinessesMapPanel
           businesses={mapPanelBusinesses}
           chipBusinesses={mapChipBusinesses}
           totalRegisteredCount={businesses.length}
@@ -2523,6 +2451,143 @@ function BusinessesPageContent() {
           selectedBusiness={selectedMapBusinessDetail}
           onSelect={handleSelectMapBusiness}
           getBusinessHref={(biz) => `/business/${encodeURIComponent(biz.slug || biz.id)}`}
+          mapOverlay={
+            <div className="flex max-w-2xl items-center rounded-2xl border border-slate-200/90 bg-white/95 shadow-lg ring-1 ring-slate-900/5 backdrop-blur-md transition focus-within:border-slate-400 focus-within:ring-2 focus-within:ring-slate-900/10 dark:border-slate-700 dark:bg-slate-900/95 dark:focus-within:border-slate-500 dark:focus-within:ring-white/10">
+              <div ref={categoryDropdownRef} className="relative shrink-0 border-r border-slate-200/80 dark:border-slate-700/80">
+                <button
+                  type="button"
+                  onClick={() => setCategoryDropdownOpen((open) => !open)}
+                  aria-expanded={categoryDropdownOpen}
+                  aria-haspopup="listbox"
+                  className="flex h-11 max-w-[9.5rem] items-center gap-1.5 rounded-l-2xl px-3 text-left transition hover:bg-slate-100/70 active:scale-[0.98] sm:max-w-[14rem] sm:gap-2 dark:hover:bg-slate-800/70"
+                >
+                  <span aria-hidden className="text-[15px] leading-none">
+                    {selectedCategoryDisplay.icon}
+                  </span>
+                  <span className="min-w-0 flex-1 truncate text-xs font-semibold text-slate-800 sm:text-sm dark:text-slate-100">
+                    {selectedCategoryDisplay.label}
+                  </span>
+                  <ChevronDown
+                    className={cn(
+                      'h-4 w-4 shrink-0 text-slate-400 transition-transform duration-200',
+                      categoryDropdownOpen && 'rotate-180'
+                    )}
+                    aria-hidden
+                  />
+                </button>
+
+                {categoryDropdownOpen ? (
+                  <div
+                    role="listbox"
+                    aria-label={t(effectiveLang, 'Categories')}
+                    className="absolute left-0 top-full z-40 mt-2 w-[min(20rem,calc(100vw-3rem))] max-h-72 overflow-y-auto rounded-2xl border border-slate-200 bg-white/98 py-2 shadow-xl backdrop-blur-md dark:border-slate-700 dark:bg-slate-900/98"
+                  >
+                    <button
+                      type="button"
+                      role="option"
+                      aria-selected={selectedCategoryFilter === null}
+                      onClick={() => selectCategoryFilter(null)}
+                      className={cn(
+                        'flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-sm font-semibold transition hover:bg-slate-50 dark:hover:bg-slate-800',
+                        selectedCategoryFilter === null
+                          ? 'bg-indigo-50 text-indigo-900 dark:bg-indigo-950/55 dark:text-indigo-100'
+                          : 'text-slate-800 dark:text-slate-100'
+                      )}
+                    >
+                      <span aria-hidden className="text-base leading-none">
+                        🌐
+                      </span>
+                      <span>{t(effectiveLang, 'All categories')}</span>
+                    </button>
+
+                    <p className="px-3.5 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+                      {t(effectiveLang, 'Popular')}
+                    </p>
+                    {quickFilters.map((item) => {
+                      const selected = selectedCategoryFilter === item.key;
+                      return (
+                        <button
+                          key={item.key}
+                          type="button"
+                          role="option"
+                          aria-selected={selected}
+                          onClick={() => selectCategoryFilter(selected ? null : item.key)}
+                          className={cn(
+                            'flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-sm font-semibold transition hover:bg-slate-50 dark:hover:bg-slate-800',
+                            selected
+                              ? 'bg-indigo-50 text-indigo-900 dark:bg-indigo-950/55 dark:text-indigo-100'
+                              : 'text-slate-800 dark:text-slate-100'
+                          )}
+                        >
+                          <span aria-hidden className="text-base leading-none">
+                            {item.icon}
+                          </span>
+                          <span className="truncate">{translateUi(item.label)}</span>
+                        </button>
+                      );
+                    })}
+
+                    {moreCategories.length > 0 ? (
+                      <>
+                        <div className="my-1.5 border-t border-slate-100 dark:border-slate-800" />
+                        <p className="px-3.5 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+                          {t(effectiveLang, 'All categories')}
+                        </p>
+                        {moreCategories.map((category) => {
+                          const selected = selectedCategoryFilter === category;
+                          return (
+                            <button
+                              key={`more-cat-${category}`}
+                              type="button"
+                              role="option"
+                              aria-selected={selected}
+                              onClick={() => selectCategoryFilter(selected ? null : category)}
+                              className={cn(
+                                'flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-sm font-semibold transition hover:bg-slate-50 dark:hover:bg-slate-800',
+                                selected
+                                  ? 'bg-indigo-50 text-indigo-900 dark:bg-indigo-950/55 dark:text-indigo-100'
+                                  : 'text-slate-800 dark:text-slate-100'
+                              )}
+                            >
+                              <span aria-hidden className="text-base leading-none">
+                                {getBusinessCategoryIcon(category)}
+                              </span>
+                              <span className="truncate">{translateUi(category)}</span>
+                            </button>
+                          );
+                        })}
+                      </>
+                    ) : null}
+                  </div>
+                ) : null}
+              </div>
+
+              <div className="relative flex min-w-0 flex-1 items-center">
+                <Search className="pointer-events-none ml-3 h-4 w-4 shrink-0 text-slate-400" aria-hidden />
+                <input
+                  type="search"
+                  value={searchInput}
+                  onChange={(e) => setSearchInput(e.target.value)}
+                  placeholder={t(effectiveLang, 'Search businesses by name, food, or service...')}
+                  aria-label={t(effectiveLang, 'Search businesses')}
+                  className="h-11 w-full border-0 bg-transparent px-2.5 text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-0 dark:text-slate-100 dark:placeholder:text-slate-500"
+                />
+                {searchInput ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSearchInput('');
+                      setQuery('');
+                    }}
+                    aria-label={t(effectiveLang, 'Clear search')}
+                    className="mr-2 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+                  >
+                    <X className="h-4 w-4" aria-hidden />
+                  </button>
+                ) : null}
+              </div>
+            </div>
+          }
           labels={{
             showOnMap: t(effectiveLang, 'Show on map'),
             hideMap: t(effectiveLang, 'Hide map'),
@@ -2545,54 +2610,11 @@ function BusinessesPageContent() {
             youLabel: t(effectiveLang, 'You'),
           }}
         />
+      </div>
 
-      <div className="mx-auto max-w-5xl px-3 pt-4 sm:px-6 sm:pt-6">
-        {/* Scrollable Quick Category Pills */}
-        <div
-          className="mb-5 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-          role="tablist"
-          aria-label={t(effectiveLang, 'Categories')}
-        >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={selectedCategoryFilter === null}
-            onClick={() => selectCategoryFilter(null)}
-            className={cn(
-              'inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-semibold transition-all duration-150 active:scale-[0.97]',
-              selectedCategoryFilter === null
-                ? 'border-slate-900 bg-slate-900 text-white shadow-sm dark:border-white dark:bg-white dark:text-slate-900'
-                : 'border-slate-200/90 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-slate-600'
-            )}
-          >
-            <span aria-hidden className="text-sm leading-none">🌐</span>
-            <span>{t(effectiveLang, 'All categories')}</span>
-          </button>
-          {quickFilters.map((item) => {
-            const active = selectedCategoryFilter === item.key;
-            return (
-              <button
-                key={item.key}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => selectCategoryFilter(active ? null : item.key)}
-                className={cn(
-                  'inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-semibold transition-all duration-150 active:scale-[0.97]',
-                  active
-                    ? 'border-slate-900 bg-slate-900 text-white shadow-sm dark:border-white dark:bg-white dark:text-slate-900'
-                    : 'border-slate-200/90 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-slate-600'
-                )}
-              >
-                <span aria-hidden className="text-sm leading-none">{item.icon}</span>
-                <span className="whitespace-nowrap">{translateUi(item.label)}</span>
-              </button>
-            );
-          })}
-        </div>
-
+      <div className="mx-auto max-w-6xl px-3 sm:px-6">
         {trendingPremiumBusinesses.length > 0 && (
-          <section className="mb-7">
+          <section className="mb-8">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2 px-0.5">
               <h2 className="inline-flex items-center gap-2 text-base font-bold tracking-tight text-slate-900 dark:text-white">
                 <span className="inline-flex h-7 w-7 items-center justify-center rounded-xl bg-amber-100 text-amber-600 dark:bg-amber-950/60 dark:text-amber-400">
@@ -2600,16 +2622,8 @@ function BusinessesPageContent() {
                 </span>
                 <span>{t(effectiveLang, 'Trending businesses')}</span>
               </h2>
-              {!isLoggedIn && (
-                <Link
-                  href="/register"
-                  className="shrink-0 rounded-full border border-slate-200 bg-white px-3 py-1 text-[11px] font-semibold text-slate-700 shadow-sm transition hover:border-slate-300 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
-                >
-                  {t(effectiveLang, 'Register your business for free')}
-                </Link>
-              )}
             </div>
-            <div className="overflow-hidden rounded-3xl border border-slate-200/70 bg-white/60 p-3 shadow-[0_2px_16px_rgba(15,23,42,0.03)] backdrop-blur-sm dark:border-slate-800/80 dark:bg-slate-900/40 sm:p-4">
+            <div className="overflow-hidden rounded-3xl border border-amber-200/70 bg-gradient-to-br from-amber-50/70 via-white to-white p-3 shadow-[0_2px_16px_rgba(15,23,42,0.04)] dark:border-amber-900/40 dark:from-amber-950/20 dark:via-slate-900 dark:to-slate-900 sm:p-4">
               <TrendingBusinessesSlideshow
                 businesses={trendingPremiumBusinesses}
                 getBusinessHref={(biz) => getBusinessHref(biz as Business)}
@@ -2631,11 +2645,6 @@ function BusinessesPageContent() {
                 </span>
                 <span>{t(effectiveLang, 'Businesses nearby')}</span>
               </h2>
-              {businessesLoaded && (
-                <span className="rounded-full bg-slate-200/80 px-2 py-0.5 text-[11px] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-                  {filtered.length}
-                </span>
-              )}
             </div>
             <div className="inline-flex rounded-full border border-slate-200/90 bg-white p-0.5 shadow-sm dark:border-slate-700 dark:bg-slate-900">
               <button
