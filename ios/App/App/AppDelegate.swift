@@ -101,6 +101,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificationCenterD
         _ application: UIApplication,
         didFailToRegisterForRemoteNotificationsWithError error: Error
     ) {
+        print("[HanarPush] didFailToRegisterForRemoteNotificationsWithError: \(error.localizedDescription)")
         NotificationCenter.default.post(name: .capacitorDidFailToRegisterForRemoteNotifications, object: error)
     }
 
@@ -142,8 +143,14 @@ class AppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificationCenterD
     }
 
     private func requestNotificationPermissionAndRegister(_ application: UIApplication) {
-        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .badge, .sound]) { granted, _ in
-            guard granted else { return }
+        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .badge, .sound]) { granted, error in
+            if let error = error {
+                print("[HanarPush] requestAuthorization error: \(error.localizedDescription)")
+            }
+            guard granted else {
+                print("[HanarPush] notification permission not granted")
+                return
+            }
             DispatchQueue.main.async {
                 application.registerForRemoteNotifications()
             }
@@ -153,10 +160,15 @@ class AppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificationCenterD
     private func fetchFCMTokenAndSync() {
         #if canImport(FirebaseMessaging)
         guard Bundle.main.path(forResource: "GoogleService-Info", ofType: "plist") != nil else {
+            print("[HanarPush] GoogleService-Info.plist missing from app bundle")
             return
         }
         Messaging.messaging().token { [weak self] token, error in
-            guard let self = self, error == nil, let token = token, !token.isEmpty else {
+            if let error = error {
+                print("[HanarPush] FCM token fetch failed: \(error.localizedDescription)")
+                return
+            }
+            guard let self = self, let token = token, !token.isEmpty else {
                 return
             }
             self.currentFCMToken = token
@@ -194,10 +206,17 @@ class AppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificationCenterD
         request.httpBody = try? JSONSerialization.data(withJSONObject: payload)
 
         URLSession.shared.dataTask(with: request) { [weak self] _, response, error in
-            guard let self = self, error == nil, let http = response as? HTTPURLResponse else { return }
+            guard let self = self else { return }
+            if let error = error {
+                print("[HanarPush] register-token network error: \(error.localizedDescription)")
+                return
+            }
+            guard let http = response as? HTTPURLResponse else { return }
             if http.statusCode == 200 {
                 self.lastPostedFCMToken = fcmToken
                 UserDefaults.standard.removeObject(forKey: self.keyPendingFCMToken)
+            } else {
+                print("[HanarPush] register-token HTTP \(http.statusCode)")
             }
         }.resume()
     }
@@ -234,6 +253,40 @@ class AppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificationCenterD
         return true
     }
 
+    private func handleNativeLogout() {
+        let defaults = UserDefaults.standard
+        let bearer = defaults.string(forKey: keyAccessToken)
+        let fcmToken = currentFCMToken ?? defaults.string(forKey: keyPendingFCMToken)
+
+        defaults.removeObject(forKey: keyAccessToken)
+        defaults.removeObject(forKey: keyRefreshToken)
+        defaults.removeObject(forKey: keyExpiresIn)
+        defaults.removeObject(forKey: keyPendingFCMToken)
+        lastPostedFCMToken = nil
+
+        guard let bearer = bearer, !bearer.isEmpty,
+              let token = fcmToken, !token.isEmpty,
+              let url = URL(string: "\(hanarAPIOrigin)/api/push/unregister-token") else {
+            return
+        }
+
+        var request = URLRequest(url: url, timeoutInterval: 10)
+        request.httpMethod = "POST"
+        request.setValue("Bearer \(bearer)", forHTTPHeaderField: "Authorization")
+        request.setValue("application/json; charset=utf-8", forHTTPHeaderField: "Content-Type")
+        request.httpBody = try? JSONSerialization.data(withJSONObject: ["token": token])
+
+        URLSession.shared.dataTask(with: request) { _, response, error in
+            if let error = error {
+                print("[HanarPush] unregister-token network error: \(error.localizedDescription)")
+                return
+            }
+            if let http = response as? HTTPURLResponse, http.statusCode != 200 {
+                print("[HanarPush] unregister-token HTTP \(http.statusCode)")
+            }
+        }.resume()
+    }
+
     // MARK: - WebView Bridge
 
     private var activeWebView: WKWebView? {
@@ -248,7 +301,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificationCenterD
         bridgesAttached = true
 
         let controller = webView.configuration.userContentController
-        let names = ["HanarAppShare", "HanarAppOpenMaps", "HanarAppOpenUrl", "HanarAppNavigate"]
+        let names = ["HanarAppShare", "HanarAppOpenMaps", "HanarAppOpenUrl", "HanarAppNavigate", "HanarAppReady", "HanarAppLogout"]
         for name in names {
             controller.removeScriptMessageHandler(forName: name)
             controller.add(self, name: name)
@@ -282,9 +335,50 @@ class AppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificationCenterD
         """
         let script = WKUserScript(source: helperJS, injectionTime: .atDocumentEnd, forMainFrameOnly: false)
         controller.addUserScript(script)
+
+        let readyJS = """
+        (function() {
+          var tries = 0;
+          function notifyReady() {
+            try {
+              if (window.HanarApp && typeof window.HanarApp.onToken === 'function') {
+                if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.HanarAppReady) {
+                  window.webkit.messageHandlers.HanarAppReady.postMessage('ready');
+                }
+                return;
+              }
+            } catch (e) {}
+            if (++tries < 20) {
+              setTimeout(notifyReady, 500);
+            }
+          }
+          notifyReady();
+        })();
+        """
+        let readyScript = WKUserScript(source: readyJS, injectionTime: .atDocumentEnd, forMainFrameOnly: true)
+        controller.addUserScript(readyScript)
+        DispatchQueue.main.async {
+            webView.evaluateJavaScript(readyJS, completionHandler: nil)
+        }
     }
 
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
+        if message.name == "HanarAppReady" {
+            if let token = currentFCMToken ?? UserDefaults.standard.string(forKey: keyPendingFCMToken), !token.isEmpty {
+                currentFCMToken = token
+                deliverFCMTokenToWebView()
+            } else {
+                fetchFCMTokenAndSync()
+            }
+            syncUnreadCountsToWebView()
+            return
+        }
+
+        if message.name == "HanarAppLogout" {
+            handleNativeLogout()
+            return
+        }
+
         let raw = (message.body as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         guard !raw.isEmpty else { return }
 
@@ -344,7 +438,8 @@ class AppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificationCenterD
     }
 
     private func deliverFCMTokenToWebView() {
-        guard let token = currentFCMToken, !token.isEmpty, let webView = activeWebView else { return }
+        let resolved = currentFCMToken ?? UserDefaults.standard.string(forKey: keyPendingFCMToken)
+        guard let token = resolved, !token.isEmpty, let webView = activeWebView else { return }
         guard let data = try? JSONSerialization.data(withJSONObject: [token]),
               let arr = String(data: data, encoding: .utf8) else { return }
         let escaped = String(arr.dropFirst().dropLast())

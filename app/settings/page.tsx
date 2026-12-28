@@ -7,6 +7,7 @@ import { useLanguage } from '@/context/LanguageContext';
 import { t } from '@/utils/translations';
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabaseClient';
+import { unregisterCurrentDevicePushToken } from '@/components/FcmTokenHandler';
 import PushNotificationToggle from '@/components/PushNotificationToggle';
 import toast from 'react-hot-toast';
 import { AlertTriangle, X } from 'lucide-react';
@@ -136,6 +137,7 @@ export default function SettingsPage() {
         return;
       }
 
+      await unregisterCurrentDevicePushToken(session?.access_token ?? null);
       await supabase.auth.signOut();
       if (typeof window !== 'undefined') {
         localStorage.removeItem('userType');

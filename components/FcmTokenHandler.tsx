@@ -55,36 +55,68 @@ function readCurrentDevicePushToken(): StoredDeviceFcm | null {
   }
 }
 
+function notifyNativeLogout(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const webkitHandler = (
+      window as unknown as {
+        webkit?: { messageHandlers?: { HanarAppLogout?: { postMessage: (msg: string) => void } } };
+      }
+    ).webkit?.messageHandlers?.HanarAppLogout;
+    if (webkitHandler && typeof webkitHandler.postMessage === 'function') {
+      webkitHandler.postMessage('logout');
+    }
+  } catch {
+    /* ignore */
+  }
+  try {
+    const androidHandler = (
+      window as unknown as {
+        HanarAppLogout?: { postMessage: (msg: string) => void };
+      }
+    ).HanarAppLogout;
+    if (androidHandler && typeof androidHandler.postMessage === 'function') {
+      androidHandler.postMessage('logout');
+    }
+  } catch {
+    /* ignore */
+  }
+}
+
 /**
  * Unregisters ONLY the current device's FCM token from Supabase before signing out,
  * leaving all other logged-in devices intact. Safe to call on every logout flow.
  */
 export async function unregisterCurrentDevicePushToken(accessToken?: string | null): Promise<void> {
   const stored = readCurrentDevicePushToken();
-  if (!stored?.token) return;
   try {
-    let tokenToUse = accessToken ?? null;
-    if (!tokenToUse) {
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
-      tokenToUse = session?.access_token ?? null;
+    if (stored?.token) {
+      let tokenToUse = accessToken ?? null;
+      if (!tokenToUse) {
+        const {
+          data: { session },
+        } = await supabase.auth.getSession();
+        tokenToUse = session?.access_token ?? null;
+      }
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (tokenToUse) {
+        headers.Authorization = `Bearer ${tokenToUse}`;
+      }
+      await fetch('/api/push/unregister-token', {
+        method: 'POST',
+        headers,
+        credentials: 'include',
+        body: JSON.stringify({ token: stored.token }),
+      });
     }
-    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-    if (tokenToUse) {
-      headers.Authorization = `Bearer ${tokenToUse}`;
-    }
-    await fetch('/api/push/unregister-token', {
-      method: 'POST',
-      headers,
-      credentials: 'include',
-      body: JSON.stringify({ token: stored.token }),
-    });
   } catch (err) {
     console.warn('[HanarApp] unregisterCurrentDevicePushToken failed:', err);
   } finally {
+    // Tell native shells (iOS / Android) to clear saved auth JWTs and unregister their FCM token
+    // so they cannot silently re-register the device on resume or token rotation.
+    notifyNativeLogout();
     // Re-queue native tokens so logging back in on this same device re-registers immediately.
-    if (stored.platform === 'ios' || stored.platform === 'android') {
+    if (stored && (stored.platform === 'ios' || stored.platform === 'android')) {
       writePendingNativeFcm({ token: stored.token, platform: stored.platform });
     }
   }
@@ -242,6 +274,7 @@ export default function FcmTokenHandler() {
       }
       if (event === 'SIGNED_OUT') {
         clearPendingNativeFcm();
+        notifyNativeLogout();
       }
     });
 

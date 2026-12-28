@@ -176,6 +176,7 @@ public class MainActivity extends BridgeActivity {
         webView.addJavascriptInterface(new HanarOpenMapsBridge(), "HanarAppOpenMaps");
         webView.addJavascriptInterface(new HanarOpenUrlBridge(), "HanarAppOpenUrl");
         webView.addJavascriptInterface(new HanarNavigateBridge(), "HanarAppNavigate");
+        webView.addJavascriptInterface(new HanarLogoutBridge(), "HanarAppLogout");
 
         webView.setWebViewClient(new BridgeWebViewClient(getBridge()) {
             @Override
@@ -540,6 +541,57 @@ public class MainActivity extends BridgeActivity {
         public void postMessage(String rawUrl) {
             if (rawUrl == null || rawUrl.trim().isEmpty()) return;
             navigateInWebView(appendFromApp(rawUrl.trim()));
+        }
+    }
+
+    private class HanarLogoutBridge {
+        @JavascriptInterface
+        public void postMessage(String raw) {
+            SharedPreferences prefs = getPrefs();
+            String bearer = prefs.getString(KEY_ACCESS_TOKEN, null);
+            String token = currentFcmToken != null ? currentFcmToken : prefs.getString(KEY_PENDING_FCM_TOKEN, null);
+
+            prefs.edit()
+                .remove(KEY_ACCESS_TOKEN)
+                .remove(KEY_REFRESH_TOKEN)
+                .remove(KEY_EXPIRES_IN)
+                .remove(KEY_PENDING_FCM_TOKEN)
+                .apply();
+            lastPostedFcmToken = null;
+
+            if (bearer == null || bearer.isEmpty() || token == null || token.isEmpty()) {
+                return;
+            }
+
+            executor.execute(() -> {
+                HttpURLConnection conn = null;
+                try {
+                    URL url = new URL(HANAR_API_ORIGIN + "/api/push/unregister-token");
+                    conn = (HttpURLConnection) url.openConnection();
+                    conn.setRequestMethod("POST");
+                    conn.setDoOutput(true);
+                    conn.setConnectTimeout(10000);
+                    conn.setReadTimeout(10000);
+                    conn.setRequestProperty("Authorization", "Bearer " + bearer);
+                    conn.setRequestProperty("Content-Type", "application/json; charset=utf-8");
+
+                    JSONObject payload = new JSONObject();
+                    payload.put("token", token);
+                    byte[] body = payload.toString().getBytes(StandardCharsets.UTF_8);
+                    try (OutputStream os = conn.getOutputStream()) {
+                        os.write(body);
+                    }
+
+                    int code = conn.getResponseCode();
+                    if (code != 200) {
+                        Log.w(TAG, "unregister-token HTTP " + code);
+                    }
+                } catch (Exception e) {
+                    Log.w(TAG, "unregister-token error", e);
+                } finally {
+                    if (conn != null) conn.disconnect();
+                }
+            });
         }
     }
 

@@ -5,6 +5,7 @@ import { Suspense, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ArrowLeft, User, Users, Globe, Tag, Ban, CircleHelp, Phone, Settings, LogOut } from 'lucide-react';
 import { supabase } from '@/lib/supabaseClient';
+import { unregisterCurrentDevicePushToken } from '@/components/FcmTokenHandler';
 import { DashboardInlineActions } from '@/components/DashboardInlineActions';
 import { DashboardBlockedAccountsPanel } from '@/components/DashboardBlockedAccountsPanel';
 import { useLanguage } from '@/context/LanguageContext';
@@ -59,6 +60,7 @@ function BlockedAccountsContent() {
   }, [router]);
 
   const handleHeaderLogout = async () => {
+    await unregisterCurrentDevicePushToken();
     await supabase.auth.signOut();
     if (typeof window !== 'undefined') {
       localStorage.removeItem('userType');
