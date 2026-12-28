@@ -7,6 +7,7 @@ import { DashboardInlineActions } from '@/components/DashboardInlineActions';
 import DashboardFavoritesSection from '@/components/DashboardFavoritesSection';
 import { Avatar } from '@/components/Avatar';
 import { supabase } from '@/lib/supabaseClient';
+import { unregisterCurrentDevicePushToken } from '@/components/FcmTokenHandler';
 import { compressImage } from '@/lib/imageCompression';
 import { removeCommentBranch } from '@/lib/communityCommentTree';
 import { coerceLikeCount } from '@/lib/coerceLikeCount';
@@ -1525,6 +1526,7 @@ function OrganizationDashboardContent() {
   }
 
   const handleHeaderLogout = async () => {
+    await unregisterCurrentDevicePushToken();
     await supabase.auth.signOut();
     if (typeof window !== 'undefined') {
       localStorage.removeItem('userType');

@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabaseClient';
+import { unregisterCurrentDevicePushToken } from '@/components/FcmTokenHandler';
 import { AdminConfirmProvider } from '@/components/AdminConfirmContext';
 import { REPORT_INBOX_NAV } from '@/lib/admin/reportTypes';
 
@@ -310,6 +311,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   if (!authorized) return null;
 
   const handleLogout = async () => {
+    await unregisterCurrentDevicePushToken();
     await supabase.auth.signOut();
     router.push('/admin-login');
   };

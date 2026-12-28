@@ -6,6 +6,7 @@ import { Suspense, useEffect, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import toast from 'react-hot-toast';
 import { supabase } from '@/lib/supabaseClient';
+import { unregisterCurrentDevicePushToken } from '@/components/FcmTokenHandler';
 import { User, Building2, ShoppingBag, PenSquare, Camera, Tag, Ban, CircleHelp, Phone, Settings, LogOut, Languages } from 'lucide-react';
 import { getNativeLanguageName, supportedLanguages } from '@/utils/languages';
 import { Avatar } from '@/components/Avatar';
@@ -133,6 +134,7 @@ function DashboardContent() {
   }, [searchParams, router, effectiveLang]);
 
   const handleHeaderLogout = async () => {
+    await unregisterCurrentDevicePushToken();
     await supabase.auth.signOut();
     if (typeof window !== 'undefined') {
       localStorage.removeItem('userType');

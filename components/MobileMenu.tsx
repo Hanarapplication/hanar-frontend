@@ -13,6 +13,7 @@ import {
   FaChevronRight,
 } from 'react-icons/fa';
 import { useEffect, useState, useMemo } from 'react';
+import { unregisterCurrentDevicePushToken } from '@/components/FcmTokenHandler';
 import { usePathname, useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabaseClient';
 import { useLanguage } from '@/context/LanguageContext';
@@ -164,6 +165,7 @@ export default function MobileMenu({
   const close = () => setIsOpen(false);
 
   const handleLogout = async () => {
+    await unregisterCurrentDevicePushToken();
     await supabase.auth.signOut();
     if (typeof window !== 'undefined') {
       localStorage.removeItem('userType');

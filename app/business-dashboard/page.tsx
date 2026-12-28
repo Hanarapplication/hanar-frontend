@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import toast from 'react-hot-toast';
 import { supabase } from '@/lib/supabaseClient';
+import { unregisterCurrentDevicePushToken } from '@/components/FcmTokenHandler';
 import { Edit, Eye, Crown, BarChart3, Megaphone, ChevronDown, ChevronUp, X, Image, Bell, Trash2, Download, FileText, Palette, CircleHelp, Phone, Settings, LogOut } from 'lucide-react';
 import {
   DashboardInlineActions,
@@ -1181,6 +1182,7 @@ function BusinessDashboardContent() {
     if (loggingOut) return;
     setLoggingOut(true);
     try {
+      await unregisterCurrentDevicePushToken();
       await supabase.auth.signOut();
       if (typeof window !== 'undefined') {
         localStorage.removeItem('userType');

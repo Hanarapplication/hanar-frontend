@@ -32,11 +32,28 @@ export async function upsertPushToken(
   );
 
   if (error) return { ok: false, error: error.message };
+  if (typeof window !== 'undefined') {
+    try {
+      localStorage.setItem(
+        'hanar_current_device_fcm_v1',
+        JSON.stringify({ token: String(token || '').trim(), platform }),
+      );
+    } catch {
+      /* ignore */
+    }
+  }
   return { ok: true };
 }
 
 export async function removePushToken(token: string): Promise<{ ok: boolean; error?: string }> {
   const { error } = await supabase.from('push_tokens').delete().eq('token', token);
   if (error) return { ok: false, error: error.message };
+  if (typeof window !== 'undefined') {
+    try {
+      localStorage.removeItem('hanar_current_device_fcm_v1');
+    } catch {
+      /* ignore */
+    }
+  }
   return { ok: true };
 }
