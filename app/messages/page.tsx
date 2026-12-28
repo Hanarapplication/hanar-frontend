@@ -166,7 +166,7 @@ function MessagesPageContent() {
   const [loading, setLoading] = useState(true);
   const [messages, setMessages] = useState<MessageRow[]>([]);
   const [selectedPeerId, setSelectedPeerId] = useState<string | null>(null);
-  const [mobileView, setMobileView] = useState<'inbox' | 'chat'>('inbox');
+  const [activeView, setActiveView] = useState<'inbox' | 'chat'>('inbox');
   const [draft, setDraft] = useState('');
   const [selectedAttachment, setSelectedAttachment] = useState<File | null>(null);
   const [selectedAttachmentPreviewUrl, setSelectedAttachmentPreviewUrl] = useState<string | null>(null);
@@ -1085,6 +1085,15 @@ function MessagesPageContent() {
     [conversations]
   );
 
+  const otherUnreadCount = useMemo(
+    () =>
+      conversations.reduce(
+        (sum, c) => (c.peerId === selectedPeerId ? sum : sum + c.unreadCount),
+        0
+      ),
+    [conversations, selectedPeerId]
+  );
+
   const filteredConversations = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return conversations.filter((conv) => {
@@ -1111,30 +1120,32 @@ function MessagesPageContent() {
   );
 
   useEffect(() => {
-    if (!userId || conversations.length === 0) return;
-    const queryPeer =
-      searchParams.get('conversation_id')?.trim() ||
-      searchParams.get('targetId')?.trim() ||
-      '';
-    if (queryPeer && conversations.some((c) => c.peerId === queryPeer)) {
-      if (selectedPeerId !== queryPeer) setSelectedPeerId(queryPeer);
+    if (!userId) return;
+    const view = (searchParams.get('view') || '').toLowerCase();
+    if (view === 'inbox') {
+      setActiveView('inbox');
       return;
     }
-    if (selectedPeerId && conversations.some((c) => c.peerId === selectedPeerId)) return;
-    if (queryPeer) return;
-    setSelectedPeerId(conversations[0].peerId);
-  }, [conversations, selectedPeerId, userId, searchParams]);
 
-  useEffect(() => {
-    const view = (searchParams.get('view') || '').toLowerCase();
-    if (view === 'inbox') setMobileView('inbox');
-  }, [searchParams]);
+    const convId = searchParams.get('conversation_id')?.trim() || '';
+    if (convId && conversations.some((c) => c.peerId === convId)) {
+      if (selectedPeerId !== convId) setSelectedPeerId(convId);
+      setActiveView('chat');
+      return;
+    }
 
-  useEffect(() => {
-    const targetId = searchParams.get('targetId');
-    if (!targetId || !selectedPeerId || selectedPeerId !== targetId) return;
-    setMobileView('chat');
-  }, [searchParams, selectedPeerId]);
+    if (intent?.userId) {
+      if (selectedPeerId !== intent.userId) setSelectedPeerId(intent.userId);
+      setActiveView('chat');
+      return;
+    }
+
+    const targetId = searchParams.get('targetId')?.trim() || '';
+    if (targetId && conversations.some((c) => c.peerId === targetId)) {
+      if (selectedPeerId !== targetId) setSelectedPeerId(targetId);
+      setActiveView('chat');
+    }
+  }, [conversations, intent?.userId, selectedPeerId, userId, searchParams]);
 
   useEffect(() => {
     if (!userId || !selectedPeerId) return;
@@ -1536,7 +1547,7 @@ function MessagesPageContent() {
         );
         if (selectedPeerId === peerId) {
           setSelectedPeerId(null);
-          setMobileView('inbox');
+          setActiveView('inbox');
         }
         if (typeof window !== 'undefined') {
           window.dispatchEvent(new CustomEvent('messages:updated'));
@@ -1872,32 +1883,32 @@ function MessagesPageContent() {
 
   if (loading) {
     return (
-      <div className="mx-auto max-w-6xl px-3 py-4 sm:px-4 sm:py-6">
-        <div className="grid h-[78vh] min-h-[540px] grid-cols-1 overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-xl md:grid-cols-[22rem_1fr]">
-          <div className="border-r border-slate-200/70 p-4">
-            <div className="skeleton h-7 w-32 rounded-lg" />
-            <div className="skeleton mt-4 h-10 w-full rounded-full" />
-            <div className="mt-4 space-y-3">
-              {[0, 1, 2, 3, 4].map((i) => (
-                <div key={i} className="flex items-center gap-3 p-2">
-                  <div className="skeleton h-12 w-12 shrink-0 rounded-full" />
-                  <div className="flex-1 space-y-2">
-                    <div className="skeleton h-3.5 w-28 rounded" />
-                    <div className="skeleton h-3 w-40 rounded" />
-                  </div>
-                </div>
-              ))}
+      <div className="box-border h-[calc(100dvh-8.25rem-env(safe-area-inset-top,0px)-env(safe-area-inset-bottom,0px))] min-h-[22rem] w-full overflow-hidden px-0 py-0 sm:px-4 sm:py-3 md:px-6 md:py-4">
+        <div className="mx-auto flex h-full min-h-0 w-full max-w-2xl flex-col overflow-hidden bg-white sm:rounded-3xl sm:border sm:border-slate-200/80 sm:shadow-[0_20px_60px_-24px_rgba(15,23,42,0.18)] lg:max-w-3xl">
+          <div className="border-b border-slate-200/70 px-4 pb-4 pt-4 sm:px-6">
+            <div className="flex items-center justify-between">
+              <div className="skeleton h-7 w-32 rounded-lg" />
+              <div className="skeleton h-6 w-16 rounded-full" />
+            </div>
+            <div className="skeleton mt-3.5 h-10 w-full rounded-full" />
+            <div className="mt-3 flex gap-2">
+              <div className="skeleton h-7 w-16 rounded-full" />
+              <div className="skeleton h-7 w-20 rounded-full" />
             </div>
           </div>
-          <div className="hidden flex-col md:flex">
-            <div className="flex items-center gap-3 border-b border-slate-200/70 p-4">
-              <div className="skeleton h-10 w-10 rounded-full" />
-              <div className="space-y-1.5">
-                <div className="skeleton h-3.5 w-32 rounded" />
-                <div className="skeleton h-2.5 w-16 rounded" />
+          <div className="flex-1 space-y-2 overflow-hidden p-3 sm:p-4">
+            {[0, 1, 2, 3, 4].map((i) => (
+              <div key={i} className="flex items-center gap-3.5 rounded-2xl border border-slate-100 p-3">
+                <div className="skeleton h-12 w-12 shrink-0 rounded-full" />
+                <div className="flex-1 space-y-2">
+                  <div className="flex items-center justify-between gap-4">
+                    <div className="skeleton h-3.5 w-32 rounded" />
+                    <div className="skeleton h-3 w-12 rounded" />
+                  </div>
+                  <div className="skeleton h-3 w-3/4 rounded" />
+                </div>
               </div>
-            </div>
-            <div className="flex-1 bg-slate-50/70" />
+            ))}
           </div>
         </div>
       </div>
@@ -1905,23 +1916,22 @@ function MessagesPageContent() {
   }
 
   return (
-    <div className="box-border h-[calc(100dvh-4rem-env(safe-area-inset-top,0px))] overflow-hidden px-0 py-0 sm:h-auto sm:min-h-[calc(100vh-4.5rem)] sm:px-4 sm:py-5">
-      <div className="mx-auto flex h-full min-h-0 w-full max-w-6xl flex-col overflow-hidden bg-white sm:h-[calc(100dvh-7rem)] sm:min-h-[560px] sm:max-h-[820px] sm:rounded-3xl sm:border sm:border-slate-200/80 sm:shadow-[0_24px_64px_-24px_rgba(15,23,42,0.18)]">
-        <div className="grid min-h-0 flex-1 grid-cols-1 md:grid-cols-[22rem_1fr]">
-          {/* ── Inbox Sidebar ── */}
-          <aside
-            className={`${
-              mobileView === 'chat' ? 'hidden md:flex' : 'flex'
-            } min-h-0 flex-col border-slate-200/80 bg-white md:border-r`}
-          >
-            <div className="shrink-0 border-b border-slate-200/70 px-4 pb-3 pt-4">
-              <div className="flex items-center justify-between gap-2">
+    <div className="box-border h-[calc(100dvh-8.25rem-env(safe-area-inset-top,0px)-env(safe-area-inset-bottom,0px))] min-h-[22rem] w-full overflow-hidden px-0 py-0 sm:px-4 sm:py-3 md:px-6 md:py-4">
+      <div className="mx-auto flex h-full min-h-0 w-full max-w-2xl flex-col overflow-hidden bg-white sm:rounded-3xl sm:border sm:border-slate-200/80 sm:shadow-[0_20px_60px_-24px_rgba(15,23,42,0.18)] lg:max-w-3xl">
+        {activeView === 'inbox' ? (
+          /* ── Full-Width Inbox Hub (no side panel) ── */
+          <section className="flex min-h-0 flex-1 flex-col bg-white">
+            <header className="shrink-0 border-b border-slate-200/70 bg-white/95 px-4 pb-3.5 pt-4 backdrop-blur sm:px-6">
+              <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-2.5">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-rose-500 to-pink-600 text-white shadow-sm shadow-rose-500/20">
+                    <MessageSquare className="h-4 w-4" />
+                  </div>
                   <h1 className="text-xl font-bold tracking-tight text-slate-900">
                     {t(effectiveLang, 'Messages')}
                   </h1>
                   {totalUnreadCount > 0 && (
-                    <span className="inline-flex min-w-[1.35rem] items-center justify-center rounded-full bg-rose-600 px-1.5 py-0.5 text-[11px] font-bold text-white shadow-sm">
+                    <span className="inline-flex min-w-[1.4rem] items-center justify-center rounded-full bg-rose-600 px-1.5 py-0.5 text-[11px] font-bold text-white shadow-sm">
                       {totalUnreadCount > 99 ? '99+' : totalUnreadCount}
                     </span>
                   )}
@@ -1943,226 +1953,231 @@ function MessagesPageContent() {
                 </span>
               </div>
 
-              {/* Search */}
-              <div className="relative mt-3">
-                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search conversations..."
-                  className="h-9 w-full rounded-full border border-slate-200/90 bg-slate-50 pl-9 pr-8 text-sm text-slate-800 placeholder:text-slate-400 outline-none transition focus:border-rose-300 focus:bg-white focus:ring-2 focus:ring-rose-100"
-                />
-                {searchQuery && (
+              {/* Search + Filters */}
+              <div className="mt-3 flex flex-col gap-2.5 sm:flex-row sm:items-center">
+                <div className="relative flex-1">
+                  <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                  <input
+                    type="text"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Search conversations..."
+                    className="h-10 w-full rounded-full border border-slate-200/90 bg-slate-50 pl-10 pr-9 text-sm text-slate-800 placeholder:text-slate-400 outline-none transition focus:border-rose-300 focus:bg-white focus:ring-2 focus:ring-rose-100"
+                  />
+                  {searchQuery && (
+                    <button
+                      type="button"
+                      onClick={() => setSearchQuery('')}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full p-1 text-slate-400 hover:bg-slate-200 hover:text-slate-600"
+                      aria-label="Clear search"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                </div>
+                <div className="flex shrink-0 items-center gap-1.5">
                   <button
                     type="button"
-                    onClick={() => setSearchQuery('')}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full p-0.5 text-slate-400 hover:bg-slate-200 hover:text-slate-600"
-                    aria-label="Clear search"
+                    onClick={() => setInboxFilter('all')}
+                    className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+                      inboxFilter === 'all'
+                        ? 'bg-slate-900 text-white shadow-sm'
+                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200/80'
+                    }`}
                   >
-                    <X className="h-3.5 w-3.5" />
+                    All ({conversations.length})
                   </button>
-                )}
+                  <button
+                    type="button"
+                    onClick={() => setInboxFilter('unread')}
+                    className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+                      inboxFilter === 'unread'
+                        ? 'bg-rose-600 text-white shadow-sm'
+                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200/80'
+                    }`}
+                  >
+                    Unread ({totalUnreadCount})
+                  </button>
+                </div>
               </div>
-
-              {/* Filter Chips */}
-              <div className="mt-2.5 flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => setInboxFilter('all')}
-                  className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
-                    inboxFilter === 'all'
-                      ? 'bg-slate-900 text-white shadow-sm'
-                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200/80'
-                  }`}
-                >
-                  All ({conversations.length})
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setInboxFilter('unread')}
-                  className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
-                    inboxFilter === 'unread'
-                      ? 'bg-rose-600 text-white shadow-sm'
-                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200/80'
-                  }`}
-                >
-                  Unread ({totalUnreadCount})
-                </button>
-              </div>
-            </div>
+            </header>
 
             {/* Conversation List */}
-            <div className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain p-2">
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain bg-slate-50/40 p-2.5 sm:p-4">
               {filteredConversations.length === 0 ? (
-                <div className="flex flex-col items-center justify-center px-6 py-14 text-center">
-                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-400">
-                    <MessageSquare className="h-5 w-5" />
+                <div className="flex h-full flex-col items-center justify-center px-6 py-12 text-center">
+                  <div className="flex h-14 w-14 items-center justify-center rounded-3xl bg-white text-slate-400 shadow-sm ring-1 ring-slate-200/70">
+                    <MessageSquare className="h-6 w-6" />
                   </div>
-                  <p className="mt-3 text-sm font-semibold text-slate-700">
+                  <p className="mt-4 text-base font-bold text-slate-800">
                     {conversations.length === 0
                       ? 'No messages yet'
                       : inboxFilter === 'unread'
                         ? 'All caught up!'
                         : 'No matching chats'}
                   </p>
-                  <p className="mt-1 text-xs text-slate-500">
+                  <p className="mt-1 max-w-xs text-xs leading-relaxed text-slate-500">
                     {conversations.length === 0
-                      ? 'Start a conversation from any profile or listing.'
+                      ? 'Start a conversation from any profile or marketplace listing.'
                       : 'Try clearing your filter or search.'}
                   </p>
                 </div>
               ) : (
-                filteredConversations.map((conversation) => {
-                  const isActive = selectedPeerId === conversation.peerId;
-                  const isOnline = onlinePeerIds.has(conversation.peerId);
-                  const latest = conversation.latestMessage;
-                  const lastFromMe = latest.sender_user_id === userId;
-                  const preview =
-                    getMessagePreviewText(latest.body || '') ||
-                    latest.attachment_name ||
-                    (latest.attachment_url ? 'Sent an attachment' : 'Start a conversation');
-                  return (
-                    <div
-                      key={conversation.peerId}
-                      className={`group relative mb-1 flex w-full items-center gap-1 rounded-2xl px-1.5 py-1.5 transition ${
-                        isActive
-                          ? 'bg-gradient-to-r from-rose-50 to-indigo-50/70 ring-1 ring-rose-200/70'
-                          : 'hover:bg-slate-50'
-                      }`}
-                    >
-                      {isActive && (
-                        <span className="absolute left-0 top-1/2 h-8 w-1 -translate-y-1/2 rounded-r-full bg-rose-600" />
-                      )}
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setSelectedPeerId(conversation.peerId);
-                          setMobileView('chat');
-                          setOpenMenuPeerId(null);
-                        }}
-                        className="flex min-w-0 flex-1 items-center gap-3 rounded-xl px-2 py-1 text-left"
+                <div className="space-y-1.5">
+                  {filteredConversations.map((conversation) => {
+                    const isOnline = onlinePeerIds.has(conversation.peerId);
+                    const latest = conversation.latestMessage;
+                    const lastFromMe = latest.sender_user_id === userId;
+                    const preview =
+                      getMessagePreviewText(latest.body || '') ||
+                      latest.attachment_name ||
+                      (latest.attachment_url ? 'Sent an attachment' : 'Start a conversation');
+                    const hasUnread = conversation.unreadCount > 0;
+                    return (
+                      <div
+                        key={conversation.peerId}
+                        className={`group relative flex w-full items-center gap-1 rounded-2xl border px-2 py-2 transition sm:px-3 ${
+                          hasUnread
+                            ? 'border-rose-200/80 bg-white shadow-sm ring-1 ring-rose-100/70'
+                            : 'border-slate-200/70 bg-white hover:border-slate-300/90 hover:shadow-sm'
+                        }`}
                       >
-                        <div className="relative h-12 w-12 shrink-0">
-                          <div className="h-12 w-12 overflow-hidden rounded-full bg-gradient-to-br from-rose-100 to-indigo-100 ring-1 ring-black/5">
-                            {peerAvatarUrls[conversation.peerId] ? (
-                              <img
-                                src={peerAvatarUrls[conversation.peerId]}
-                                alt={conversation.label}
-                                className="h-full w-full object-cover"
-                              />
-                            ) : (
-                              <div className="flex h-full w-full items-center justify-center text-xs font-bold text-slate-700">
-                                {toInitials(conversation.label)}
-                              </div>
-                            )}
-                          </div>
-                          {isOnline && (
-                            <span
-                              className="absolute bottom-0 right-0 h-3 w-3 rounded-full border-2 border-white bg-emerald-500"
-                              title="Online now"
-                            />
-                          )}
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center justify-between gap-2">
-                            <p
-                              className={`truncate text-sm ${
-                                conversation.unreadCount > 0
-                                  ? 'font-bold text-slate-900'
-                                  : 'font-semibold text-slate-800'
-                              }`}
-                            >
-                              {conversation.label}
-                            </p>
-                            <p
-                              className={`shrink-0 text-[11px] ${
-                                conversation.unreadCount > 0
-                                  ? 'font-semibold text-rose-600'
-                                  : 'text-slate-400'
-                              }`}
-                            >
-                              {formatThreadTime(latest.created_at)}
-                            </p>
-                          </div>
-                          <div className="mt-0.5 flex items-center justify-between gap-2">
-                            <p
-                              className={`flex min-w-0 items-center gap-1 truncate text-xs ${
-                                conversation.unreadCount > 0
-                                  ? 'font-semibold text-slate-800'
-                                  : 'text-slate-500'
-                              }`}
-                            >
-                              {lastFromMe && latest.id !== `intent-${conversation.peerId}` && (
-                                latest._clientStatus === 'sending' ? (
-                                  <Clock className="h-3 w-3 shrink-0 text-slate-400" />
-                                ) : latest._clientStatus === 'failed' ? (
-                                  <AlertCircle className="h-3 w-3 shrink-0 text-red-500" />
-                                ) : latest.read_at ? (
-                                  <CheckCheck className="h-3.5 w-3.5 shrink-0 text-sky-500" />
-                                ) : (
-                                  <Check className="h-3 w-3 shrink-0 text-slate-400" />
-                                )
-                              )}
-                              <span className="truncate">{preview}</span>
-                            </p>
-                            {conversation.unreadCount > 0 && (
-                              <span className="inline-flex min-w-[1.25rem] shrink-0 items-center justify-center rounded-full bg-rose-600 px-1.5 py-0.5 text-[10px] font-bold text-white">
-                                {conversation.unreadCount > 99 ? '99+' : conversation.unreadCount}
-                              </span>
-                            )}
-                          </div>
-                        </div>
-                      </button>
-                      <div className="relative shrink-0 pr-0.5" data-conversation-menu>
                         <button
                           type="button"
-                          onClick={(event) => {
-                            event.stopPropagation();
-                            const rect = (event.currentTarget as HTMLButtonElement).getBoundingClientRect();
-                            const menuWidth = 184;
-                            const top = rect.bottom + 6;
-                            const left = Math.max(
-                              8,
-                              Math.min(rect.right - menuWidth, window.innerWidth - menuWidth - 8)
-                            );
-                            if (openMenuPeerId === conversation.peerId) {
-                              setOpenMenuPeerId(null);
-                              setMenuPosition(null);
-                            } else {
-                              setOpenMenuPeerId(conversation.peerId);
-                              setMenuPosition({ top, left });
-                            }
+                          onClick={() => {
+                            setSelectedPeerId(conversation.peerId);
+                            setActiveView('chat');
+                            setOpenMenuPeerId(null);
                           }}
-                          className="inline-flex h-8 w-8 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-200/70 hover:text-slate-700 md:opacity-0 md:group-hover:opacity-100 md:focus:opacity-100"
-                          aria-label="Conversation actions"
+                          className="flex min-w-0 flex-1 items-center gap-3.5 rounded-xl px-1 py-0.5 text-left"
                         >
-                          <MoreHorizontal className="h-4 w-4" />
+                          <div className="relative h-12 w-12 shrink-0 sm:h-13 sm:w-13">
+                            <div className="h-12 w-12 overflow-hidden rounded-full bg-gradient-to-br from-rose-100 to-indigo-100 ring-1 ring-black/5 sm:h-13 sm:w-13">
+                              {peerAvatarUrls[conversation.peerId] ? (
+                                <img
+                                  src={peerAvatarUrls[conversation.peerId]}
+                                  alt={conversation.label}
+                                  className="h-full w-full object-cover"
+                                />
+                              ) : (
+                                <div className="flex h-full w-full items-center justify-center text-xs font-bold text-slate-700 sm:text-sm">
+                                  {toInitials(conversation.label)}
+                                </div>
+                              )}
+                            </div>
+                            {isOnline && (
+                              <span
+                                className="absolute bottom-0 right-0 h-3 w-3 rounded-full border-2 border-white bg-emerald-500"
+                                title="Online now"
+                              />
+                            )}
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center justify-between gap-2">
+                              <p
+                                className={`truncate text-sm sm:text-[15px] ${
+                                  hasUnread
+                                    ? 'font-bold text-slate-900'
+                                    : 'font-semibold text-slate-800'
+                                }`}
+                              >
+                                {conversation.label}
+                              </p>
+                              <p
+                                className={`shrink-0 text-[11px] sm:text-xs ${
+                                  hasUnread
+                                    ? 'font-semibold text-rose-600'
+                                    : 'text-slate-400'
+                                }`}
+                              >
+                                {formatThreadTime(latest.created_at)}
+                              </p>
+                            </div>
+                            <div className="mt-0.5 flex items-center justify-between gap-2">
+                              <p
+                                className={`flex min-w-0 items-center gap-1 truncate text-xs sm:text-[13px] ${
+                                  hasUnread
+                                    ? 'font-semibold text-slate-800'
+                                    : 'text-slate-500'
+                                }`}
+                              >
+                                {lastFromMe && latest.id !== `intent-${conversation.peerId}` && (
+                                  latest._clientStatus === 'sending' ? (
+                                    <Clock className="h-3 w-3 shrink-0 text-slate-400" />
+                                  ) : latest._clientStatus === 'failed' ? (
+                                    <AlertCircle className="h-3 w-3 shrink-0 text-red-500" />
+                                  ) : latest.read_at ? (
+                                    <CheckCheck className="h-3.5 w-3.5 shrink-0 text-sky-500" />
+                                  ) : (
+                                    <Check className="h-3 w-3 shrink-0 text-slate-400" />
+                                  )
+                                )}
+                                <span className="truncate">{preview}</span>
+                              </p>
+                              {hasUnread && (
+                                <span className="inline-flex min-w-[1.3rem] shrink-0 items-center justify-center rounded-full bg-rose-600 px-1.5 py-0.5 text-[10px] font-bold text-white">
+                                  {conversation.unreadCount > 99 ? '99+' : conversation.unreadCount}
+                                </span>
+                              )}
+                            </div>
+                          </div>
                         </button>
+                        <div className="relative shrink-0" data-conversation-menu>
+                          <button
+                            type="button"
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              const rect = (event.currentTarget as HTMLButtonElement).getBoundingClientRect();
+                              const menuWidth = 184;
+                              const top = rect.bottom + 6;
+                              const left = Math.max(
+                                8,
+                                Math.min(rect.right - menuWidth, window.innerWidth - menuWidth - 8)
+                              );
+                              if (openMenuPeerId === conversation.peerId) {
+                                setOpenMenuPeerId(null);
+                                setMenuPosition(null);
+                              } else {
+                                setOpenMenuPeerId(conversation.peerId);
+                                setMenuPosition({ top, left });
+                              }
+                            }}
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+                            aria-label="Conversation actions"
+                          >
+                            <MoreHorizontal className="h-4 w-4" />
+                          </button>
+                        </div>
                       </div>
-                    </div>
-                  );
-                })
+                    );
+                  })}
+                </div>
               )}
             </div>
-          </aside>
-
-          {/* ── Active Chat Panel ── */}
-          <section
-            className={`${
-              mobileView === 'inbox' ? 'hidden md:flex' : 'flex'
-            } relative min-h-0 flex-1 flex-col bg-slate-50/70`}
-          >
+          </section>
+        ) : (
+          /* ── Focused Full-Width Chat View (no side panel) ── */
+          <section className="relative flex min-h-0 flex-1 flex-col bg-slate-50/70">
             {/* Chat Header */}
-            <header className="sticky top-0 z-10 flex shrink-0 items-center justify-between gap-3 border-b border-slate-200/80 bg-white/95 px-3 py-3 backdrop-blur sm:px-5">
-              <div className="flex min-w-0 items-center gap-3">
+            <header className="sticky top-0 z-10 flex shrink-0 items-center justify-between gap-2.5 border-b border-slate-200/80 bg-white/95 px-3 py-2.5 backdrop-blur sm:gap-3 sm:px-5 sm:py-3">
+              <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
                 <button
                   type="button"
-                  onClick={() => setMobileView('inbox')}
-                  className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-sm transition hover:bg-slate-50 active:scale-95 md:hidden"
-                  aria-label="Back to messages"
+                  onClick={() => {
+                    setActiveView('inbox');
+                    setOpenMenuPeerId(null);
+                    setMenuPosition(null);
+                  }}
+                  className="relative inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 active:scale-95 sm:px-3"
+                  aria-label="Back to inbox"
                 >
                   <ArrowLeft className="h-4 w-4" strokeWidth={2.4} />
+                  <span className="hidden sm:inline">Inbox</span>
+                  {otherUnreadCount > 0 && (
+                    <span className="inline-flex min-w-[1.15rem] items-center justify-center rounded-full bg-rose-600 px-1 py-0.5 text-[10px] font-bold leading-none text-white">
+                      {otherUnreadCount > 99 ? '99+' : otherUnreadCount}
+                    </span>
+                  )}
                 </button>
                 {selectedPeerId && (
                   <button
@@ -2170,12 +2185,12 @@ function MessagesPageContent() {
                     onClick={() => {
                       if (activePeerProfileHref) router.push(activePeerProfileHref);
                     }}
-                    className={`flex min-w-0 items-center gap-3 text-left ${
+                    className={`flex min-w-0 items-center gap-2.5 text-left sm:gap-3 ${
                       activePeerProfileHref ? 'cursor-pointer hover:opacity-85' : 'cursor-default'
                     }`}
                   >
-                    <div className="relative h-10 w-10 shrink-0">
-                      <div className="h-10 w-10 overflow-hidden rounded-full bg-gradient-to-br from-rose-100 to-indigo-100 ring-1 ring-black/5">
+                    <div className="relative h-9 w-9 shrink-0 sm:h-10 sm:w-10">
+                      <div className="h-9 w-9 overflow-hidden rounded-full bg-gradient-to-br from-rose-100 to-indigo-100 ring-1 ring-black/5 sm:h-10 sm:w-10">
                         {peerAvatarUrls[selectedPeerId] ? (
                           <img
                             src={peerAvatarUrls[selectedPeerId]}
@@ -2214,15 +2229,16 @@ function MessagesPageContent() {
                     </div>
                   </button>
                 )}
-                {!selectedPeerId && (
-                  <p className="truncate text-sm font-semibold text-slate-500">
-                    Select a conversation
-                  </p>
-                )}
               </div>
 
               {selectedPeerId && (
                 <div className="flex shrink-0 items-center gap-1" data-conversation-menu>
+                  <span
+                    className={`hidden h-2 w-2 rounded-full sm:inline-block ${
+                      liveStatus === 'live' ? 'bg-emerald-500' : 'bg-amber-500'
+                    }`}
+                    title={liveStatus === 'live' ? 'Live updates active' : 'Syncing'}
+                  />
                   {activePeerProfileHref && (
                     <button
                       type="button"
@@ -2297,9 +2313,13 @@ function MessagesPageContent() {
                     <MessageSquare className="h-7 w-7" />
                   </div>
                   <h2 className="mt-4 text-base font-bold text-slate-900">Your Hanar Inbox</h2>
-                  <p className="mt-1 max-w-xs text-xs leading-relaxed text-slate-500">
-                    Pick a conversation from the left to read and send live messages instantly.
-                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setActiveView('inbox')}
+                    className="mt-3 rounded-full bg-slate-900 px-4 py-2 text-xs font-semibold text-white transition hover:bg-slate-800"
+                  >
+                    Open conversations
+                  </button>
                 </div>
               ) : activeMessages.length === 0 ? (
                 <div className="flex h-full flex-col items-center justify-center px-6 text-center">
@@ -2376,7 +2396,9 @@ function MessagesPageContent() {
                         <div className={`flex flex-col ${mine ? 'items-end' : 'items-start'}`}>
                           <div
                             className={`${
-                              itemReference ? 'w-[min(17.5rem,82vw)] max-w-[85%]' : 'max-w-[82%] sm:max-w-[70%]'
+                              itemReference
+                                ? 'w-[min(18rem,78vw)] sm:w-[19rem] max-w-[85%]'
+                                : 'max-w-[85%] sm:max-w-[75%] md:max-w-[68%]'
                             } px-3 py-2.5 text-sm shadow-sm transition-opacity ${bubbleRadius} ${
                               mine
                                 ? isFailed
@@ -2553,7 +2575,7 @@ function MessagesPageContent() {
               <button
                 type="button"
                 onClick={() => scrollThreadToBottom(true)}
-                className="absolute bottom-24 right-5 z-20 inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 shadow-lg transition hover:bg-slate-50 active:scale-95"
+                className="absolute bottom-24 right-4 z-20 inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 shadow-lg transition hover:bg-slate-50 active:scale-95 sm:right-5"
                 aria-label="Scroll to latest messages"
               >
                 <ArrowDown className="h-3.5 w-3.5" />
@@ -2562,7 +2584,7 @@ function MessagesPageContent() {
             )}
 
             {/* Composer */}
-            <div className="shrink-0 border-t border-slate-200/80 bg-white px-3 py-2.5 pb-[calc(0.65rem+env(safe-area-inset-bottom,0px))] sm:px-4 sm:py-3">
+            <div className="shrink-0 border-t border-slate-200/80 bg-white px-3 py-2.5 sm:px-4 sm:py-3">
               {error && (
                 <div className="mb-2 flex items-center justify-between gap-2 rounded-xl bg-red-50 px-3 py-1.5 text-xs text-red-700">
                   <span className="truncate">{error}</span>
@@ -2584,7 +2606,7 @@ function MessagesPageContent() {
                     onClick={() => openItemPreviewActionModal(activeItemPreview)}
                     className="flex w-full items-center gap-3 overflow-hidden rounded-2xl border border-rose-200/70 bg-gradient-to-r from-rose-50/70 via-white to-slate-50/70 p-2 pr-10 text-left shadow-sm transition hover:border-rose-300"
                   >
-                    <div className="relative aspect-[4/3] w-20 shrink-0 overflow-hidden rounded-xl bg-slate-100 ring-1 ring-slate-200/80">
+                    <div className="relative aspect-[4/3] w-16 shrink-0 overflow-hidden rounded-xl bg-slate-100 ring-1 ring-slate-200/80 sm:w-20">
                       {activeItemPreview.imageUrl ? (
                         <img
                           src={activeItemPreview.imageUrl}
@@ -2708,7 +2730,7 @@ function MessagesPageContent() {
               </p>
             </div>
           </section>
-        </div>
+        )}
       </div>
 
       {/* Conversation Context Menu */}
