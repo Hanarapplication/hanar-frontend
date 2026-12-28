@@ -120,6 +120,38 @@ function writeBusinessesCache(businesses: Business[]) {
   } catch {}
 }
 
+function getBusinessFallbackAvatar(name: string, category?: string | null): string {
+  const words = String(name || 'B')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  const initials = (
+    words.length >= 2
+      ? `${words[0][0] || ''}${words[1][0] || ''}`
+      : (words[0] || 'B').slice(0, 2)
+  ).toUpperCase();
+  const cat = String(category || '').toLowerCase();
+  const [c1, c2] = cat.includes('food')
+    ? ['#f59e0b', '#be123c']
+    : cat.includes('retail')
+      ? ['#4f46e5', '#7c3aed']
+      : cat.includes('health')
+        ? ['#059669', '#0f766e']
+        : ['#1e293b', '#334155'];
+  const safeInitials = initials.replace(/[<>&"']/g, '');
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 240 240"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${c1}"/><stop offset="100%" stop-color="${c2}"/></linearGradient></defs><rect width="240" height="240" fill="url(#g)"/><text x="50%" y="53%" dominant-baseline="middle" text-anchor="middle" fill="#ffffff" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="84" font-weight="700" letter-spacing="2">${safeInitials}</text></svg>`;
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+}
+
+function getBusinessCardImage(biz: { business_name: string; category?: string | null; logo_url?: string | null; images?: unknown }): string {
+  if (biz.logo_url && String(biz.logo_url).trim()) return String(biz.logo_url).trim();
+  if (Array.isArray(biz.images) && biz.images.length > 0) {
+    const first = biz.images.find((u) => typeof u === 'string' && u.trim());
+    if (first) return String(first).trim();
+  }
+  return getBusinessFallbackAvatar(biz.business_name, biz.category);
+}
+
 interface Business {
   id: string;
   business_name: string;
@@ -128,6 +160,7 @@ interface Business {
   address: any;
   description?: string;
   logo_url: string;
+  images?: string[] | null;
   slug: string;
   lat?: number;
   lon?: number;
@@ -330,7 +363,7 @@ function BusinessesPageContent() {
     setBusinessesRefreshing(true);
     try {
       const selectFields =
-        'id, business_name, category, subcategory, address, description, logo_url, slug, lat, lon, spoken_languages, plan, phone, owner_id, moderation_status, admin_added_at, claim_status';
+        'id, business_name, category, subcategory, address, description, logo_url, images, slug, lat, lon, spoken_languages, plan, phone, owner_id, moderation_status, admin_added_at, claim_status';
 
       const baseQuery = () =>
         supabase
@@ -1428,7 +1461,7 @@ function BusinessesPageContent() {
         id: biz.id,
         business_name: biz.business_name,
         slug: biz.slug,
-        logo_url: biz.logo_url || '',
+        logo_url: getBusinessCardImage(biz),
         lat: coords.lat,
         lon: coords.lon,
         phone: biz.phone,
@@ -2081,18 +2114,14 @@ function BusinessesPageContent() {
           </BusinessProfileLink>
           <div className="relative h-32 overflow-hidden bg-slate-100 dark:bg-slate-800">
             <img
-              src={
-                biz.logo_url ||
-                'https://images.unsplash.com/photo-1557426272-fc91fdb8f385?w=800&auto=format&fit=crop'
-              }
+              src={getBusinessCardImage(biz)}
               alt=""
               loading="lazy"
               decoding="async"
               referrerPolicy="no-referrer"
               onError={(e) => {
                 e.currentTarget.onerror = null;
-                e.currentTarget.src =
-                  'https://images.unsplash.com/photo-1557426272-fc91fdb8f385?w=800&auto=format&fit=crop';
+                e.currentTarget.src = getBusinessFallbackAvatar(biz.business_name, biz.category);
               }}
               className="pointer-events-none h-full w-full object-cover transition-transform duration-300 ease-out group-hover:scale-105"
             />
@@ -2163,18 +2192,14 @@ function BusinessesPageContent() {
         <div className="pointer-events-none flex min-w-0 flex-1 items-center gap-3.5">
           <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-2xl border border-slate-200/80 bg-slate-100 shadow-sm dark:border-slate-700 dark:bg-slate-800">
             <img
-              src={
-                biz.logo_url ||
-                'https://images.unsplash.com/photo-1557426272-fc91fdb8f385?w=800&auto=format&fit=crop'
-              }
+              src={getBusinessCardImage(biz)}
               alt="Business logo"
               loading="lazy"
               decoding="async"
               referrerPolicy="no-referrer"
               onError={(e) => {
                 e.currentTarget.onerror = null;
-                e.currentTarget.src =
-                  'https://images.unsplash.com/photo-1557426272-fc91fdb8f385?w=800&auto=format&fit=crop';
+                e.currentTarget.src = getBusinessFallbackAvatar(biz.business_name, biz.category);
               }}
               className="h-full w-full object-cover transition-transform duration-300 ease-out group-hover:scale-105"
             />
