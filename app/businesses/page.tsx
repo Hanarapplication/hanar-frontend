@@ -57,6 +57,10 @@ import {
   type BusinessesMapLocationSnapshot,
 } from '@/lib/businessesMapLocationPersist';
 import { BUSINESS_CATEGORIES, getBusinessCategoryIcon } from '@/utils/businessCategories';
+import {
+  MAP_RANDOM_FREE_LIMIT,
+  selectRandomSpreadBusinesses,
+} from '@/lib/selectRandomMapBusinesses';
 
 const BusinessesMapPanel = dynamic(() => import('@/components/BusinessesMapPanel'), {
   ssr: false,
@@ -358,6 +362,26 @@ function BusinessesPageContent() {
   const categoryDropdownRef = useRef<HTMLDivElement>(null);
   const searchCacheRef = useRef<Map<string, Set<string>>>(new Map());
   const hasFetchedRef = useRef(false);
+  const randomMapBizScoresRef = useRef<Map<string, number>>(new Map());
+  const randomMapCellScoresRef = useRef<Map<string, number>>(new Map());
+
+  const getRandomMapBizScore = useCallback((id: string) => {
+    let score = randomMapBizScoresRef.current.get(id);
+    if (score === undefined) {
+      score = Math.random();
+      randomMapBizScoresRef.current.set(id, score);
+    }
+    return score;
+  }, []);
+
+  const getRandomMapCellScore = useCallback((key: string) => {
+    let score = randomMapCellScoresRef.current.get(key);
+    if (score === undefined) {
+      score = Math.random();
+      randomMapCellScoresRef.current.set(key, score);
+    }
+    return score;
+  }, []);
 
   const fetchBusinesses = useCallback(async () => {
     setBusinessesRefreshing(true);
@@ -1304,6 +1328,22 @@ function BusinessesPageContent() {
     Boolean(isRadiusLocationMode && userCoords);
   const showAllInLocation = areaFilterActive && !isSpecificBusinessSearch;
 
+  const trimmedQuery = normalizedQuery.trim();
+  const isExactBusinessNameMatch = useCallback(
+    (b: Business) =>
+      Boolean(trimmedQuery) && b.business_name.trim().toLowerCase() === trimmedQuery,
+    [trimmedQuery]
+  );
+
+  const exactNameMatchIds = useMemo(() => {
+    if (!trimmedQuery) return new Set<string>();
+    const ids = new Set<string>();
+    for (const b of businesses) {
+      if (isExactBusinessNameMatch(b)) ids.add(b.id);
+    }
+    return ids;
+  }, [businesses, trimmedQuery, isExactBusinessNameMatch]);
+
   const filtered = useMemo(() => {
     const distanceCache = new Map<string, number | null>();
     const getCachedDistance = (b: Business): number | null => {
@@ -1326,6 +1366,7 @@ function BusinessesPageContent() {
 
     return filteredByCategoryAndQuery
       .filter((b) => {
+        if (exactNameMatchIds.has(b.id)) return true;
         if (locationScope.mode === 'country') {
           return itemMatchesCountryFilter(businessLocationFields(b), locationScope.country);
         }
@@ -1364,6 +1405,16 @@ function BusinessesPageContent() {
         return true;
       })
       .sort((a, b) => {
+        const aExact = exactNameMatchIds.has(a.id);
+        const bExact = exactNameMatchIds.has(b.id);
+        if (aExact && !bExact) return -1;
+        if (!aExact && bExact) return 1;
+
+        const aPrem = isPremium(a);
+        const bPrem = isPremium(b);
+        if (aPrem && !bPrem) return -1;
+        if (!aPrem && bPrem) return 1;
+
         if (userCoords && isRadiusLocationMode) {
           const aDist = getCachedDistance(a);
           const bDist = getCachedDistance(b);
@@ -1375,16 +1426,11 @@ function BusinessesPageContent() {
         const bMatch = speaksUserLang(b);
         if (aMatch && !bMatch) return -1;
         if (!aMatch && bMatch) return 1;
-        if (aMatch && bMatch) {
-          const aPrem = isPremium(a);
-          const bPrem = isPremium(b);
-          if (aPrem && !bPrem) return -1;
-          if (!aPrem && bPrem) return 1;
-        }
         return a.business_name.localeCompare(b.business_name);
       });
   }, [
     filteredByCategoryAndQuery,
+    exactNameMatchIds,
     locationScope,
     scopedCity,
     locationLabel,
@@ -1485,11 +1531,40 @@ function BusinessesPageContent() {
     [filteredByCategoryAndQuery]
   );
 
-  /** Pins shown on map — filter from cached coords, do not rebuild geocode pool. */
+  const filteredLocationIds = useMemo(() => new Set(filtered.map((b) => b.id)), [filtered]);
+
+  /** Pins shown on map — exact name matches always show (free or premium); otherwise always show all matching premium businesses first, then up to 50 random free-tier businesses spread across the city/area. */
   const mapPanelBusinesses = useMemo((): MapPanelBusiness[] => {
-    if (!mapCategoryOrSearchActive) return allMapPanelBusinesses;
-    return allMapPanelBusinesses.filter((b) => categoryOrSearchMatchIds.has(b.id));
-  }, [allMapPanelBusinesses, mapCategoryOrSearchActive, categoryOrSearchMatchIds]);
+    const eligible = mapCategoryOrSearchActive
+      ? allMapPanelBusinesses.filter((b) => categoryOrSearchMatchIds.has(b.id))
+      : allMapPanelBusinesses;
+
+    const exactPins = eligible.filter((b) => exactNameMatchIds.has(b.id));
+    const premiumPins = eligible.filter((b) => !exactNameMatchIds.has(b.id) && b.isPremium);
+    const freeCandidates = eligible.filter((b) => {
+      if (exactNameMatchIds.has(b.id) || b.isPremium) return false;
+      if (areaFilterActive) return filteredLocationIds.has(b.id);
+      return true;
+    });
+
+    const randomFreePins = selectRandomSpreadBusinesses(
+      freeCandidates,
+      MAP_RANDOM_FREE_LIMIT,
+      getRandomMapBizScore,
+      getRandomMapCellScore
+    );
+
+    return [...exactPins, ...premiumPins, ...randomFreePins];
+  }, [
+    allMapPanelBusinesses,
+    mapCategoryOrSearchActive,
+    categoryOrSearchMatchIds,
+    exactNameMatchIds,
+    areaFilterActive,
+    filteredLocationIds,
+    getRandomMapBizScore,
+    getRandomMapCellScore,
+  ]);
 
   /** Businesses that still need geocoding for the active map filter. */
   const mapCandidateBusinesses = useMemo(() => {
