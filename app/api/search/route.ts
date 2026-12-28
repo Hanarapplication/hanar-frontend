@@ -41,6 +41,7 @@ export async function GET(req: Request) {
   try {
     const { searchParams } = new URL(req.url);
     const q = (searchParams.get('q') ?? '').trim().replace(/%/g, '');
+    const accountsOnly = searchParams.get('scope') === 'accounts';
     if (!q) {
       return NextResponse.json({ results: [], posts: [], hashtags: [] });
     }
@@ -49,14 +50,37 @@ export async function GET(req: Request) {
 
     const results: SearchResultItem[] = [];
 
-    // Organizations: name + handle @username
-    const { data: orgs } = await supabaseAdmin
-      .from('organizations')
-      .select('username, full_name, logo_url')
-      .or(`full_name.ilike.${term},username.ilike.${term}`)
-      .not('username', 'is', null)
-      .limit(10);
-    for (const o of orgs ?? []) {
+    // Run independent account queries in parallel to cut latency dramatically.
+    const [orgsRes, bizRes, profilesRes, raRes] = await Promise.all([
+      supabaseAdmin
+        .from('organizations')
+        .select('username, full_name, logo_url')
+        .or(`full_name.ilike.${term},username.ilike.${term}`)
+        .not('username', 'is', null)
+        .limit(10),
+      supabaseAdmin
+        .from('businesses')
+        .select('slug, business_name, logo_url')
+        .or(`business_name.ilike.${term},slug.ilike.${term}`)
+        .not('slug', 'is', null)
+        .limit(10),
+      supabaseAdmin
+        .from('profiles')
+        .select('id, username, profile_pic_url')
+        .ilike('username', term)
+        .not('username', 'is', null)
+        .limit(10),
+      supabaseAdmin
+        .from('registeredaccounts')
+        .select('user_id, username, full_name')
+        .eq('business', false)
+        .eq('organization', false)
+        .not('user_id', 'is', null)
+        .or(`username.ilike.${term},full_name.ilike.${term}`)
+        .limit(15),
+    ]);
+
+    for (const o of orgsRes.data ?? []) {
       const username = (o as { username?: string }).username;
       if (username) {
         results.push({
@@ -69,14 +93,7 @@ export async function GET(req: Request) {
       }
     }
 
-    // Businesses: name + handle @slug
-    const { data: bizList } = await supabaseAdmin
-      .from('businesses')
-      .select('slug, business_name, logo_url')
-      .or(`business_name.ilike.${term},slug.ilike.${term}`)
-      .not('slug', 'is', null)
-      .limit(10);
-    for (const b of bizList ?? []) {
+    for (const b of bizRes.data ?? []) {
       const slug = (b as { slug: string }).slug;
       if (slug) {
         results.push({
@@ -89,62 +106,61 @@ export async function GET(req: Request) {
       }
     }
 
-    // Users (profiles): username for URL, profile_pic_url
-    const { data: profiles } = await supabaseAdmin
-      .from('profiles')
-      .select('username, profile_pic_url')
-      .or(`username.ilike.${term}`)
-      .not('username', 'is', null)
-      .limit(10);
-    for (const p of profiles ?? []) {
-      const username = (p as { username: string }).username;
-      if (username) {
+    const profilesById = new Map<string, { id: string; username: string; profile_pic_url?: string }>();
+    for (const p of profilesRes.data ?? []) {
+      const row = p as { id?: string; username: string; profile_pic_url?: string };
+      if (row.id) profilesById.set(row.id, row as { id: string; username: string; profile_pic_url?: string });
+      if (row.username) {
         results.push({
           type: 'user',
-          label: username,
-          subtitle: `@${username}`,
-          imageUrl: ensureFullImageUrl((p as { profile_pic_url?: string }).profile_pic_url, base),
-          href: `/profile/${encodeURIComponent(username)}`,
+          label: row.username,
+          subtitle: `@${row.username}`,
+          imageUrl: ensureFullImageUrl(row.profile_pic_url, base),
+          href: `/profile/${encodeURIComponent(row.username)}`,
         });
       }
     }
 
-    // Also search registeredaccounts for individuals (username / full_name) and map to profile for pic
-    const { data: raList } = await supabaseAdmin
-      .from('registeredaccounts')
-      .select('user_id, username, full_name')
-      .eq('business', false)
-      .eq('organization', false)
-      .not('user_id', 'is', null)
-      .or(`username.ilike.${term},full_name.ilike.${term}`)
-      .limit(15);
-    const seenUserIds = new Set(results.filter((r) => r.type === 'user').map((r) => r.href));
-    const userIds = (raList ?? []).map((r) => (r as { user_id: string }).user_id).filter(Boolean);
-    if (userIds.length > 0) {
-      const { data: profData } = await supabaseAdmin
+    const raList = raRes.data ?? [];
+    const seenUserHrefs = new Set(results.filter((r) => r.type === 'user').map((r) => r.href));
+    const missingUserIds = raList
+      .map((r) => (r as { user_id: string }).user_id)
+      .filter((uid) => Boolean(uid) && !profilesById.has(uid));
+
+    if (missingUserIds.length > 0) {
+      const { data: extraProfiles } = await supabaseAdmin
         .from('profiles')
         .select('id, username, profile_pic_url')
-        .in('id', userIds);
-      const byId = new Map((profData ?? []).map((p) => [(p as { id: string }).id, p]));
-      for (const r of raList ?? []) {
-        const uid = (r as { user_id: string }).user_id;
-        const profile = byId.get(uid) as { username: string; profile_pic_url?: string } | undefined;
-        const username = profile?.username ?? (r as { username?: string }).username;
-        if (!username) continue;
-        const href = `/profile/${encodeURIComponent(username)}`;
-        if (seenUserIds.has(href)) continue;
-        seenUserIds.add(href);
-        const label = (r as { full_name?: string }).full_name?.trim() || username;
-        results.push({
-          type: 'user',
-          label,
-          subtitle: `@${username}`,
-          imageUrl: profile
-            ? ensureFullImageUrl(profile.profile_pic_url, base)
-            : null,
-          href,
-        });
+        .in('id', missingUserIds);
+      for (const p of extraProfiles ?? []) {
+        const row = p as { id: string; username: string; profile_pic_url?: string };
+        profilesById.set(row.id, row);
       }
+    }
+
+    for (const r of raList) {
+      const uid = (r as { user_id: string }).user_id;
+      const profile = profilesById.get(uid);
+      const username = profile?.username ?? (r as { username?: string }).username;
+      if (!username) continue;
+      const href = `/profile/${encodeURIComponent(username)}`;
+      if (seenUserHrefs.has(href)) continue;
+      seenUserHrefs.add(href);
+      const label = (r as { full_name?: string }).full_name?.trim() || username;
+      results.push({
+        type: 'user',
+        label,
+        subtitle: `@${username}`,
+        imageUrl: profile ? ensureFullImageUrl(profile.profile_pic_url, base) : null,
+        href,
+      });
+    }
+
+    if (accountsOnly) {
+      return NextResponse.json(
+        { results: results.slice(0, 20), posts: [], hashtags: [] },
+        { headers: { 'Cache-Control': 'private, max-age=30, stale-while-revalidate=60' } },
+      );
     }
 
     // Posts: match body/title text, or fall back to hashtag matches.

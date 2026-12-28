@@ -15,8 +15,6 @@ import {
   Store,
   ShoppingCart,
   MapPin,
-  Images,
-  Tag,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { supabase } from '@/lib/supabaseClient';
@@ -821,6 +819,20 @@ export default function Home() {
       window.removeEventListener(HOME_FEED_SEARCH_EVENT, onNavbarSearch);
       window.removeEventListener('popstate', onPopState);
     };
+  }, []);
+
+  const handleFeedSearchChange = useCallback((value: string) => {
+    setFeedSearchQuery(value);
+    if (typeof window !== 'undefined') {
+      const url = new URL(window.location.href);
+      const trimmed = value.trim();
+      if (trimmed) {
+        url.searchParams.set('q', trimmed);
+      } else {
+        url.searchParams.delete('q');
+      }
+      window.history.replaceState({}, '', url.toString());
+    }
   }, []);
 
   const clearFeedSearch = useCallback(() => {
@@ -1765,18 +1777,6 @@ const formatDateLabel = (value?: string | null) => {
     [requireLogin, showComposerSmooth]
   );
 
-  const pickComposerMedia = useCallback(() => {
-    // Open the picker synchronously when signed in so mobile browsers keep the tap gesture.
-    if (currentUser.id) {
-      const input = homeMediaInputRef.current;
-      if (!input) return;
-      input.value = '';
-      input.click();
-      return;
-    }
-    void requireLogin();
-  }, [currentUser.id, requireLogin]);
-
   const handleLikePost = async (postId: string) => {
     if (!(await requireLogin())) return;
 
@@ -2567,7 +2567,7 @@ const formatDateLabel = (value?: string | null) => {
       (item) =>
         item.type === 'post' &&
         matchesTerms(
-          `${item.post.title} ${item.post.body} ${item.post.author || ''} ${getPostHashtags(item.post).join(' ')}`
+          `${item.post.title} ${item.post.body} ${item.post.author || ''} ${item.post.username || ''} ${getPostHashtags(item.post).join(' ')}`
         )
     );
   }, [feedItems, feedSearchQuery, activeHashtag]);
@@ -2690,33 +2690,23 @@ const formatDateLabel = (value?: string | null) => {
 
         <div id="home-feed-tabs" className="relative scroll-mt-24 bg-white dark:bg-gray-800" data-no-pull-refresh="true">
           <div className="flex items-center gap-2 px-3 py-3 sm:gap-3 sm:px-4">
-            <div
-              role="tablist"
-              aria-label={t(effectiveLang, 'Feed')}
-              className="flex shrink-0 rounded-xl bg-slate-100 p-1 dark:bg-gray-700"
+            <button
+              type="button"
+              onClick={() => void openComposer()}
+              aria-label={t(effectiveLang, 'Ask the community...')}
+              title={t(effectiveLang, 'Ask the community...')}
+              aria-haspopup="dialog"
+              className="inline-flex h-10 shrink-0 items-center gap-2 rounded-full bg-pink-600 pl-2.5 pr-4 text-sm font-semibold text-white shadow-[0_4px_12px_rgba(219,39,119,0.35)] transition-all duration-150 hover:bg-pink-700 hover:shadow-[0_6px_16px_rgba(219,39,119,0.45)] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-300 focus-visible:ring-offset-2 dark:bg-pink-500 dark:hover:bg-pink-600 dark:ring-offset-gray-800"
             >
-              {(
-                [
-                  ['for_you', t(effectiveLang, 'For you')],
-                  ['popular', t(effectiveLang, 'Most Popular')],
-                ] as const
-              ).map(([tab, label]) => (
-                <button
-                  key={tab}
-                  type="button"
-                  role="tab"
-                  aria-selected={homeFeedTab === tab}
-                  onClick={() => setHomeFeedTab(tab)}
-                  className={`h-9 rounded-lg px-3 text-sm font-semibold transition first-letter:uppercase ${
-                    homeFeedTab === tab
-                      ? 'bg-white text-slate-900 shadow-sm dark:bg-gray-900 dark:text-white'
-                      : 'text-slate-500 hover:text-slate-800 dark:text-gray-400 dark:hover:text-gray-200'
-                  }`}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
+              <svg
+                viewBox="0 0 24 24"
+                className="h-5 w-5 shrink-0 fill-current"
+                aria-hidden
+              >
+                <path d="M23 3c-6.62-.1-10.38 2.421-13.05 6.03C7.29 12.61 6 17.331 6 22h2c0-1.007.07-2.012.19-3H12c4.1 0 7.48-3.082 7.94-7.054C22.79 10.147 23.17 6.359 23 3zm-7 8h-1.5v2H16c.63-.016 1.2-.08 1.72-.188C16.95 15.24 14.68 17 12 17H8.55c.57-2.512 1.57-4.851 3-6.78 2.16-2.912 5.29-4.911 9.45-5.187C20.95 8.079 19.9 11 16 11zM4 9V6H1V4h3V1h2v3h3v2H6v3H4z" />
+              </svg>
+              <span className="truncate">{t(effectiveLang, 'Ask the community...')}</span>
+            </button>
             <button
               ref={homeFeedFilterButtonRef}
               type="button"
@@ -2860,43 +2850,50 @@ const formatDateLabel = (value?: string | null) => {
           : null}
 
         <div className={HOME_FEED_BETWEEN_ROW} aria-hidden />
-        <div className="bg-white px-3 pt-3 pb-2 shadow-sm dark:bg-gray-800 sm:px-4">
-          <div className="flex items-center gap-2.5">
-            <Avatar
-              src={currentUser.avatarUrl}
-              alt={currentUser.displayName || currentUser.username || 'User'}
-              className="h-10 w-10 shrink-0 rounded-full object-cover ring-1 ring-slate-200/80 dark:ring-gray-600"
+        <div className="bg-white px-3 py-2.5 shadow-sm dark:bg-gray-800 sm:px-4">
+          <form
+            role="search"
+            aria-label={t(effectiveLang, 'Search community posts')}
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (document.activeElement instanceof HTMLElement) {
+                document.activeElement.blur();
+              }
+            }}
+            className="relative flex items-center"
+          >
+            <Search
+              className="pointer-events-none absolute left-3.5 h-4 w-4 shrink-0 text-slate-400 dark:text-gray-400"
+              strokeWidth={2.2}
+              aria-hidden
             />
-            <button
-              type="button"
-              onClick={() => void openComposer()}
-              className="min-w-0 flex-1 rounded-full bg-slate-100/90 px-4 py-2.5 text-left text-[15px] text-slate-500 transition-colors duration-150 hover:bg-slate-200/75 active:bg-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-200 dark:bg-gray-700/80 dark:text-gray-300 dark:hover:bg-gray-700"
-              aria-label={t(effectiveLang, 'Ask — write a post')}
-              aria-haspopup="dialog"
-            >
-              <span className="block truncate">{t(effectiveLang, 'Ask the community...')}</span>
-            </button>
-          </div>
-          <div className="mt-2.5 flex items-center gap-1 border-t border-slate-100 pt-2 dark:border-gray-700/70">
-            <button
-              type="button"
-              onClick={pickComposerMedia}
-              className="flex flex-1 items-center justify-center gap-2 rounded-lg py-1.5 text-sm font-semibold text-slate-600 transition-colors duration-150 hover:bg-slate-100 active:scale-[0.98] dark:text-gray-300 dark:hover:bg-gray-700/80"
-              aria-label={t(effectiveLang, 'Photo/video')}
-            >
-              <Images className="h-5 w-5 text-[#45bd62]" strokeWidth={2.15} aria-hidden />
-              <span className="truncate">{t(effectiveLang, 'Photo/video')}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => void openComposer('tags')}
-              className="flex flex-1 items-center justify-center gap-2 rounded-lg py-1.5 text-sm font-semibold text-slate-600 transition-colors duration-150 hover:bg-slate-100 active:scale-[0.98] dark:text-gray-300 dark:hover:bg-gray-700/80"
-              aria-label={t(effectiveLang, 'Tags')}
-            >
-              <Tag className="h-5 w-5 text-indigo-500" strokeWidth={2.15} aria-hidden />
-              <span className="truncate">{t(effectiveLang, 'Tags')}</span>
-            </button>
-          </div>
+            <input
+              type="search"
+              value={feedSearchQuery}
+              onChange={(e) => handleFeedSearchChange(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape' && feedSearchQuery) {
+                  e.preventDefault();
+                  clearFeedSearch();
+                }
+              }}
+              placeholder={t(effectiveLang, 'Search community posts, tags, keywords...')}
+              aria-label={t(effectiveLang, 'Search community posts, tags, keywords...')}
+              enterKeyHint="search"
+              autoComplete="off"
+              className="h-10 w-full rounded-full border border-slate-200 bg-slate-50 pl-10 pr-10 text-[15px] text-slate-900 placeholder:text-slate-400 transition-colors focus:border-sky-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-100 dark:border-gray-700 dark:bg-gray-900/70 dark:text-gray-100 dark:placeholder:text-gray-400 dark:focus:border-sky-500 dark:focus:bg-gray-900 dark:focus:ring-sky-900/40 [&::-webkit-search-cancel-button]:hidden"
+            />
+            {feedSearchQuery.length > 0 && (
+              <button
+                type="button"
+                onClick={clearFeedSearch}
+                className="absolute right-2 inline-flex h-7 w-7 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-200/80 hover:text-slate-700 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-gray-200"
+                aria-label={t(effectiveLang, 'Clear search')}
+              >
+                <X className="h-4 w-4" aria-hidden />
+              </button>
+            )}
+          </form>
           <input
             ref={homeMediaInputRef}
             type="file"

@@ -84,6 +84,8 @@ export default function Navbar({
   });
   const notificationsPanelRef = useRef<HTMLDivElement | null>(null);
   const notificationsBellRef = useRef<HTMLButtonElement | null>(null);
+  const ownedBusinessIdsCacheRef = useRef<{ userId: string; ids: Set<string> } | null>(null);
+  const notificationsLoadedOnceRef = useRef(false);
   const incomingToastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const hasInitializedIncomingRef = useRef(false);
   const lastIncomingMessageIdRef = useRef<string | null>(null);
@@ -297,36 +299,48 @@ export default function Navbar({
   }, [normalizeAvatarUrl]);
 
   const fetchOwnedBusinessIds = useCallback(async (userId: string) => {
+    const cached = ownedBusinessIdsCacheRef.current;
+    if (cached && cached.userId === userId) return cached.ids;
     const { data: businesses, error } = await supabase
       .from('businesses')
       .select('id')
       .eq('owner_id', userId);
     if (error) return new Set<string>();
-    return new Set((businesses || []).map((row) => String((row as any).id)));
+    const ids = new Set((businesses || []).map((row) => String((row as any).id)));
+    ownedBusinessIdsCacheRef.current = { userId, ids };
+    return ids;
   }, []);
 
   const loadNotificationItems = useCallback(async () => {
-    setNotificationsLoading(true);
+    // Only show loading spinner on the very first load; otherwise show cached items immediately.
+    if (!notificationsLoadedOnceRef.current) {
+      setNotificationsLoading(true);
+    }
     try {
       const {
-        data: { user },
-      } = await supabase.auth.getUser();
+        data: { session },
+      } = await supabase.auth.getSession();
+      const user = session?.user;
       if (!user) {
+        ownedBusinessIdsCacheRef.current = null;
+        notificationsLoadedOnceRef.current = true;
         setNotifications([]);
         return;
       }
-      const ownedIds = await fetchOwnedBusinessIds(user.id);
-      const { data, error } = await supabase
-        .from('notifications')
-        .select('id, type, title, body, url, created_at, read_at, data')
-        .eq('user_id', user.id)
-        .order('created_at', { ascending: false })
-        .limit(30);
-      if (error) {
-        setNotifications([]);
+      const [ownedIds, notifRes] = await Promise.all([
+        fetchOwnedBusinessIds(user.id),
+        supabase
+          .from('notifications')
+          .select('id, type, title, body, url, created_at, read_at, data')
+          .eq('user_id', user.id)
+          .order('created_at', { ascending: false })
+          .limit(20),
+      ]);
+      if (notifRes.error) {
+        if (!notificationsLoadedOnceRef.current) setNotifications([]);
         return;
       }
-      const rows = (data || []) as NavbarNotificationRow[];
+      const rows = (notifRes.data || []) as NavbarNotificationRow[];
       const businessFiltered = rows
         .filter((row) => row.type !== 'direct_message')
         .filter((row) => {
@@ -334,11 +348,23 @@ export default function Navbar({
           if (businessId && ownedIds.has(String(businessId))) return false;
           return true;
         });
-      const { visible, removedIds } = await removeNotificationsForInactivePosts(supabase, businessFiltered);
-      if (removedIds.length > 0 && typeof window !== 'undefined') {
-        window.dispatchEvent(new CustomEvent('notifications:updated'));
-      }
-      setNotifications(visible.slice(0, 8));
+
+      // Render immediately without waiting for inactive-post cleanup.
+      notificationsLoadedOnceRef.current = true;
+      setNotifications(businessFiltered.slice(0, 8));
+      setNotificationsLoading(false);
+
+      // Prune deleted-post notifications in the background.
+      void removeNotificationsForInactivePosts(supabase, businessFiltered).then(
+        ({ visible, removedIds }) => {
+          if (removedIds.length > 0) {
+            setNotifications(visible.slice(0, 8));
+            if (typeof window !== 'undefined') {
+              window.dispatchEvent(new CustomEvent('notifications:updated'));
+            }
+          }
+        },
+      );
     } finally {
       setNotificationsLoading(false);
     }
@@ -394,6 +420,8 @@ export default function Navbar({
     };
 
     loadUnreadCount();
+    // Prefetch notification items in the background so clicking the bell opens instantly.
+    void loadNotificationItems();
     const handler = () => loadUnreadCount();
     window.addEventListener('notifications:updated', handler);
     let activeChannel: ReturnType<typeof supabase.channel> | null = null;
@@ -992,7 +1020,7 @@ export default function Navbar({
           </button>
         </div>
         <div className="max-h-[18rem] overflow-y-auto p-1.5">
-          {notificationsLoading ? (
+          {notificationsLoading && notifications.length === 0 ? (
             <p className="px-2 py-4 text-center text-sm text-[#65676B] dark:text-[#b0b3b8]">Loading...</p>
           ) : notifications.length === 0 ? (
             <p className="px-2 py-4 text-center text-sm text-[#65676B] dark:text-[#b0b3b8]">No notifications yet.</p>

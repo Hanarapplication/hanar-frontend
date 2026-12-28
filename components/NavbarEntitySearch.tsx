@@ -18,16 +18,6 @@ type SearchResultItem = {
   href: string;
 };
 
-type PostSearchItem = {
-  id: string;
-  label: string;
-  author: string | null;
-  imageUrl: string | null;
-  tags: string[];
-  createdAt: string | null;
-  href: string;
-};
-
 /** Event the home feed listens for to filter posts from the navbar search. */
 export const HOME_FEED_SEARCH_EVENT = 'hanar-home-feed-search';
 
@@ -63,11 +53,11 @@ function NavbarEntitySearchContent({ effectiveLang }: { effectiveLang: string })
   const [resultsOpen, setResultsOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [results, setResults] = useState<SearchResultItem[]>([]);
-  const [postResults, setPostResults] = useState<PostSearchItem[]>([]);
-  const [hashtags, setHashtags] = useState<string[]>([]);
   const rootRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
+  const cacheRef = useRef<Map<string, SearchResultItem[]>>(new Map());
 
   useEffect(() => {
     if (!isBusinessesDirectory) return;
@@ -82,8 +72,6 @@ function NavbarEntitySearchContent({ effectiveLang }: { effectiveLang: string })
     setResultsOpen(false);
     setQuery('');
     setResults([]);
-    setPostResults([]);
-    setHashtags([]);
     setLoading(false);
   }, [isBusinessesDirectory, query, router]);
 
@@ -98,29 +86,46 @@ function NavbarEntitySearchContent({ effectiveLang }: { effectiveLang: string })
   const runSearch = useCallback(async (q: string) => {
     const trimmed = q.trim();
     if (trimmed.length < 2) {
+      abortRef.current?.abort();
       setResults([]);
-      setPostResults([]);
-      setHashtags([]);
       setLoading(false);
       return;
     }
+    const cacheKey = trimmed.toLowerCase();
+    const cached = cacheRef.current.get(cacheKey);
+    if (cached) {
+      abortRef.current?.abort();
+      setResults(cached);
+      setLoading(false);
+      return;
+    }
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
     setLoading(true);
     try {
-      const res = await fetch(`/api/search?q=${encodeURIComponent(trimmed)}`);
+      const res = await fetch(
+        `/api/search?q=${encodeURIComponent(trimmed)}&scope=accounts`,
+        { signal: controller.signal },
+      );
+      if (!res.ok) throw new Error('Search failed');
       const data = (await res.json()) as {
         results?: SearchResultItem[];
-        posts?: PostSearchItem[];
-        hashtags?: string[];
       };
-      setResults(Array.isArray(data.results) ? data.results : []);
-      setPostResults(Array.isArray(data.posts) ? data.posts : []);
-      setHashtags(Array.isArray(data.hashtags) ? data.hashtags : []);
-    } catch {
+      const items = Array.isArray(data.results) ? data.results : [];
+      cacheRef.current.set(cacheKey, items);
+      if (cacheRef.current.size > 50) {
+        const oldestKey = cacheRef.current.keys().next().value;
+        if (oldestKey !== undefined) cacheRef.current.delete(oldestKey);
+      }
+      setResults(items);
+    } catch (err) {
+      if ((err as { name?: string })?.name === 'AbortError') return;
       setResults([]);
-      setPostResults([]);
-      setHashtags([]);
     } finally {
-      setLoading(false);
+      if (abortRef.current === controller) {
+        setLoading(false);
+      }
     }
   }, []);
 
@@ -145,15 +150,21 @@ function NavbarEntitySearchContent({ effectiveLang }: { effectiveLang: string })
     }
     if (debounceRef.current) clearTimeout(debounceRef.current);
     if (query.trim().length < 2) {
+      abortRef.current?.abort();
       setResults([]);
-      setPostResults([]);
-      setHashtags([]);
+      setLoading(false);
+      return;
+    }
+    const cached = cacheRef.current.get(query.trim().toLowerCase());
+    if (cached) {
+      abortRef.current?.abort();
+      setResults(cached);
       setLoading(false);
       return;
     }
     debounceRef.current = setTimeout(() => {
       void runSearch(query);
-    }, 280);
+    }, 120);
     return () => {
       if (debounceRef.current) clearTimeout(debounceRef.current);
     };
@@ -183,29 +194,6 @@ function NavbarEntitySearchContent({ effectiveLang }: { effectiveLang: string })
     collapse();
     router.push(href);
   };
-
-  const isHomePage = pathname === '/';
-  const trimmedQuery = query.trim();
-  const directHashtag = trimmedQuery.startsWith('#')
-    ? trimmedQuery.replace(/^#+/, '').trim().toLowerCase()
-    : '';
-
-  /** Apply the unified search to the home feed (in place on `/`, via `?q=` elsewhere). */
-  const submitFeedSearch = useCallback(() => {
-    const value = query.trim();
-    if (!value || isBusinessesDirectory) return;
-    collapse();
-    if (isHomePage) {
-      dispatchHomeFeedSearch(value);
-      requestAnimationFrame(() => {
-        document
-          .getElementById('home-feed-tabs')
-          ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      });
-    } else {
-      router.push(`/?q=${encodeURIComponent(value)}`);
-    }
-  }, [collapse, isBusinessesDirectory, isHomePage, query, router]);
 
   const showResultsPanel =
     !isBusinessesDirectory && expanded && resultsOpen && (query.trim().length >= 2 || loading);
@@ -246,14 +234,16 @@ function NavbarEntitySearchContent({ effectiveLang }: { effectiveLang: string })
             placeholder={
               isBusinessesDirectory
                 ? t(effectiveLang, 'Find a restaurant, salon, gym...')
-                : t(effectiveLang, 'Search posts, people, businesses…')
+                : t(effectiveLang, 'Search profiles and accounts…')
             }
             autoComplete="off"
             spellCheck={false}
             onKeyDown={(e) => {
               if (e.key === 'Enter') {
                 e.preventDefault();
-                submitFeedSearch();
+                if (!isBusinessesDirectory && results.length > 0) {
+                  pick(results[0].href);
+                }
               }
             }}
             aria-autocomplete={isBusinessesDirectory ? 'none' : 'list'}
@@ -276,97 +266,22 @@ function NavbarEntitySearchContent({ effectiveLang }: { effectiveLang: string })
       {showResultsPanel ? (
         <div
           className={cn(
-            'absolute z-[130] max-h-[min(24rem,calc(100vh-8rem))] overflow-y-auto rounded-xl border border-[#e4e6eb] bg-white py-1 shadow-xl dark:border-[#3e4042] dark:bg-[#242526]',
-            expanded ? 'left-0 right-0 top-[calc(100%+4px)]' : 'hidden',
+            'z-[130] max-h-[min(28rem,calc(100vh-7rem))] overflow-y-auto rounded-2xl border border-[#e4e6eb] bg-white py-1.5 shadow-2xl dark:border-[#3e4042] dark:bg-[#242526]',
+            expanded
+              ? 'fixed left-3 right-3 top-[calc(4rem+env(safe-area-inset-top,0px)+6px)] sm:absolute sm:left-auto sm:right-0 sm:top-[calc(100%+8px)] sm:w-[min(36rem,calc(100vw-2rem))]'
+              : 'hidden',
           )}
         >
-          {loading && postResults.length === 0 && results.length === 0 && !directHashtag ? (
-            <p className="px-3 py-3 text-center text-xs text-[#65676B] dark:text-[#b0b3b8]">
+          {loading && results.length === 0 ? (
+            <p className="px-4 py-4 text-center text-sm text-[#65676B] dark:text-[#b0b3b8]">
               {t(effectiveLang, 'Searching…')}
             </p>
           ) : null}
 
-          {directHashtag ? (
-            <button
-              type="button"
-              onClick={() => pick(`/?tag=${encodeURIComponent(directHashtag)}`)}
-              className="flex w-full items-center gap-2.5 px-3 py-2 text-left transition hover:bg-[#f2f2f2] dark:hover:bg-white/5"
-            >
-              <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-tr from-sky-500 to-indigo-500 text-base font-bold text-white">
-                #
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="line-clamp-1 text-sm font-medium text-[#050505] dark:text-[#e4e6eb]">
-                  #{directHashtag}
-                </span>
-                <span className="mt-0.5 block text-[11px] text-[#65676B] dark:text-[#b0b3b8]">
-                  {t(effectiveLang, 'Hashtag')}
-                </span>
-              </span>
-            </button>
-          ) : null}
-
-          {hashtags.length > 0 && !directHashtag ? (
-            <div className="px-3 pb-1 pt-2">
-              <p className="text-[11px] font-semibold uppercase tracking-wide text-[#65676B] dark:text-[#b0b3b8]">
-                {t(effectiveLang, 'Hashtags')}
-              </p>
-              <div className="mt-1.5 flex flex-wrap gap-1.5">
-                {hashtags.slice(0, 8).map((tag) => (
-                  <button
-                    key={tag}
-                    type="button"
-                    onClick={() => pick(`/?tag=${encodeURIComponent(tag)}`)}
-                    className="rounded-full bg-sky-50 px-2.5 py-1 text-xs font-semibold text-sky-700 transition hover:bg-sky-100 dark:bg-sky-900/40 dark:text-sky-300 dark:hover:bg-sky-900/60"
-                  >
-                    #{tag}
-                  </button>
-                ))}
-              </div>
-            </div>
-          ) : null}
-
-          {postResults.length > 0 ? (
-            <div className="pt-1">
-              <p className="px-3 pb-0.5 pt-1.5 text-[11px] font-semibold uppercase tracking-wide text-[#65676B] dark:text-[#b0b3b8]">
-                {t(effectiveLang, 'Posts')}
-              </p>
-              <ul className="divide-y divide-[#e4e6eb] dark:divide-[#3e4042]">
-                {postResults.map((post) => (
-                  <li key={post.id}>
-                    <button
-                      type="button"
-                      onClick={() => pick(post.href)}
-                      className="flex w-full items-center gap-2.5 px-3 py-2 text-left transition hover:bg-[#f2f2f2] dark:hover:bg-white/5"
-                    >
-                      <span className="relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-[#e4e6eb] text-xs font-bold text-[#65676B] dark:bg-[#3a3b3c] dark:text-[#b0b3b8]">
-                        {post.imageUrl ? (
-                          <img src={post.imageUrl} alt="" className="h-full w-full object-cover" />
-                        ) : (
-                          '#'
-                        )}
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="line-clamp-2 text-sm font-medium text-[#050505] dark:text-[#e4e6eb]">
-                          {post.label}
-                        </span>
-                        <span className="mt-0.5 block truncate text-[11px] text-[#65676B] dark:text-[#b0b3b8]">
-                          {[post.author, post.createdAt ? new Date(post.createdAt).toLocaleDateString() : null]
-                            .filter(Boolean)
-                            .join(' · ')}
-                        </span>
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ) : null}
-
           {results.length > 0 ? (
-            <div className="pt-1">
-              <p className="px-3 pb-0.5 pt-1.5 text-[11px] font-semibold uppercase tracking-wide text-[#65676B] dark:text-[#b0b3b8]">
-                {t(effectiveLang, 'People & businesses')}
+            <div>
+              <p className="px-4 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wide text-[#65676B] dark:text-[#b0b3b8]">
+                {t(effectiveLang, 'Profiles & accounts')}
               </p>
               <ul className="divide-y divide-[#e4e6eb] dark:divide-[#3e4042]">
                 {results.map((r) => (
@@ -374,20 +289,20 @@ function NavbarEntitySearchContent({ effectiveLang }: { effectiveLang: string })
                     <button
                       type="button"
                       onClick={() => pick(r.href)}
-                      className="flex w-full items-center gap-2.5 px-3 py-2 text-left transition hover:bg-[#f2f2f2] dark:hover:bg-white/5"
+                      className="flex w-full items-center gap-3 px-4 py-3 text-left transition hover:bg-[#f2f2f2] dark:hover:bg-white/5"
                     >
-                      <span className="relative flex h-9 w-9 shrink-0 overflow-hidden rounded-full bg-[#e4e6eb] dark:bg-[#3e4042]">
+                      <span className="relative flex h-11 w-11 shrink-0 overflow-hidden rounded-full bg-[#e4e6eb] dark:bg-[#3e4042]">
                         {r.imageUrl ? <img src={r.imageUrl} alt="" className="h-full w-full object-cover" /> : null}
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span className="line-clamp-1 text-sm font-medium text-[#050505] dark:text-[#e4e6eb]">
+                        <span className="line-clamp-1 text-sm font-semibold text-[#050505] dark:text-[#e4e6eb]">
                           {r.label}
                         </span>
-                        <span className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] text-[#65676B] dark:text-[#b0b3b8]">
-                          <span className="rounded bg-[#f0f2f5] px-1.5 py-0.5 font-medium dark:bg-[#3a3b3c]">
+                        <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[#65676B] dark:text-[#b0b3b8]">
+                          <span className="rounded-md bg-[#f0f2f5] px-2 py-0.5 font-medium dark:bg-[#3a3b3c]">
                             {typeLabel(effectiveLang, r.type)}
                           </span>
-                          {r.subtitle ? <span className="line-clamp-1">{r.subtitle}</span> : null}
+                          {r.subtitle ? <span className="truncate">{r.subtitle}</span> : null}
                         </span>
                       </span>
                     </button>
@@ -397,21 +312,10 @@ function NavbarEntitySearchContent({ effectiveLang }: { effectiveLang: string })
             </div>
           ) : null}
 
-          {!loading && postResults.length === 0 && results.length === 0 && !directHashtag ? (
-            <p className="px-3 py-3 text-center text-xs text-[#65676B] dark:text-[#b0b3b8]">
+          {!loading && results.length === 0 ? (
+            <p className="px-4 py-4 text-center text-sm text-[#65676B] dark:text-[#b0b3b8]">
               {t(effectiveLang, 'No matches found')}
             </p>
-          ) : null}
-
-          {trimmedQuery.length >= 2 ? (
-            <button
-              type="button"
-              onClick={submitFeedSearch}
-              className="mt-1 flex w-full items-center justify-center gap-1.5 border-t border-[#e4e6eb] px-3 py-2.5 text-sm font-semibold text-[#1877F2] transition hover:bg-[#f2f2f2] dark:border-[#3e4042] dark:hover:bg-white/5"
-            >
-              <Search className="h-4 w-4" strokeWidth={2} aria-hidden />
-              {t(effectiveLang, 'See all posts for')} &ldquo;{trimmedQuery}&rdquo;
-            </button>
           ) : null}
         </div>
       ) : null}
