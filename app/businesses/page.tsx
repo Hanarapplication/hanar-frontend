@@ -278,6 +278,11 @@ function BusinessesPageContent() {
   const [selectedCategoryFilter, setSelectedCategoryFilter] = useState<string | null>(null);
   const [visibleCount, setVisibleCount] = useState(6);
   const [selectedMapBusinessId, setSelectedMapBusinessId] = useState<string | null>(null);
+  const hasManualMapSelectionRef = useRef(false);
+  const handleSelectMapBusiness = useCallback((id: string | null) => {
+    hasManualMapSelectionRef.current = id != null;
+    setSelectedMapBusinessId(id);
+  }, []);
   const [listLayout, setListLayout] = useState<'list' | 'cards'>('list');
   const [mapExpanded, setMapExpanded] = useState(true);
   const [geocodeCache, setGeocodeCache] = useState<GeocodeCache>({});
@@ -1692,15 +1697,40 @@ function BusinessesPageContent() {
     };
   }, [mapCandidateBusinesses, resolveCoordsForBusiness, queueGeocodeResult]);
 
+  const mapUserPin = useMemo(
+    () => myMapLocation ?? (isRadiusLocationMode ? userCoords : null),
+    [myMapLocation, isRadiusLocationMode, userCoords]
+  );
+
+  const defaultMapBusinessId = useMemo(() => {
+    if (mapPanelBusinesses.length === 0) return null;
+    if (!mapUserPin) return mapPanelBusinesses[0].id;
+    let closest = mapPanelBusinesses[0];
+    let minDist = getDistanceMiles(mapUserPin.lat, mapUserPin.lon, closest.lat, closest.lon);
+    for (let i = 1; i < mapPanelBusinesses.length; i++) {
+      const biz = mapPanelBusinesses[i];
+      const dist = getDistanceMiles(mapUserPin.lat, mapUserPin.lon, biz.lat, biz.lon);
+      if (dist < minDist) {
+        minDist = dist;
+        closest = biz;
+      }
+    }
+    return closest.id;
+  }, [mapPanelBusinesses, mapUserPin]);
+
   useEffect(() => {
     if (
+      hasManualMapSelectionRef.current &&
       selectedMapBusinessId &&
       mapPanelBusinesses.some((b) => String(b.id) === String(selectedMapBusinessId))
     ) {
       return;
     }
-    setSelectedMapBusinessId(mapPanelBusinesses[0]?.id ?? null);
-  }, [mapPanelBusinesses, selectedMapBusinessId]);
+    hasManualMapSelectionRef.current = false;
+    if (String(selectedMapBusinessId ?? '') !== String(defaultMapBusinessId ?? '')) {
+      setSelectedMapBusinessId(defaultMapBusinessId);
+    }
+  }, [mapPanelBusinesses, selectedMapBusinessId, defaultMapBusinessId]);
 
   const quickFilters = useMemo<Array<{ label: string; icon: string; key: string }>>(
     () => [
@@ -1971,14 +2001,14 @@ function BusinessesPageContent() {
         return;
       }
       setMapExpanded(true);
-      setSelectedMapBusinessId(biz.id);
+      handleSelectMapBusiness(biz.id);
       window.requestAnimationFrame(() => {
         document
           .getElementById('businesses-map-panel')
           ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       });
     },
-    [resolveCoordsForBusiness, mapPanelBusinesses, effectiveLang]
+    [resolveCoordsForBusiness, mapPanelBusinesses, effectiveLang, handleSelectMapBusiness]
   );
 
   const renderBusinessRow = (biz: Business) => {
@@ -2058,6 +2088,12 @@ function BusinessesPageContent() {
               alt=""
               loading="lazy"
               decoding="async"
+              referrerPolicy="no-referrer"
+              onError={(e) => {
+                e.currentTarget.onerror = null;
+                e.currentTarget.src =
+                  'https://images.unsplash.com/photo-1557426272-fc91fdb8f385?w=800&auto=format&fit=crop';
+              }}
               className="pointer-events-none h-full w-full object-cover transition-transform duration-300 ease-out group-hover:scale-105"
             />
             <div className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-black/25 to-transparent" />
@@ -2134,6 +2170,12 @@ function BusinessesPageContent() {
               alt="Business logo"
               loading="lazy"
               decoding="async"
+              referrerPolicy="no-referrer"
+              onError={(e) => {
+                e.currentTarget.onerror = null;
+                e.currentTarget.src =
+                  'https://images.unsplash.com/photo-1557426272-fc91fdb8f385?w=800&auto=format&fit=crop';
+              }}
               className="h-full w-full object-cover transition-transform duration-300 ease-out group-hover:scale-105"
             />
           </div>
@@ -2358,7 +2400,7 @@ function BusinessesPageContent() {
             (mapMatchingCount > 0 && mapPanelBusinesses.length === 0 && mapPendingGeocodeCount > 0)
           }
           userCoords={isRadiusLocationMode ? userCoords : null}
-          mapUserCoords={myMapLocation ?? (isRadiusLocationMode ? userCoords : null)}
+          mapUserCoords={mapUserPin}
           isLoggedIn={isLoggedIn}
           userAvatarUrl={userAvatarUrl}
           onShareMapLocation={handleShareMapLocation}
@@ -2379,7 +2421,7 @@ function BusinessesPageContent() {
           onRadiusChange={handleMapRadiusChange}
           selectedId={selectedMapBusinessId}
           selectedBusiness={selectedMapBusinessDetail}
-          onSelect={setSelectedMapBusinessId}
+          onSelect={handleSelectMapBusiness}
           getBusinessHref={(biz) => `/business/${encodeURIComponent(biz.slug || biz.id)}`}
           labels={{
             showOnMap: t(effectiveLang, 'Show on map'),
