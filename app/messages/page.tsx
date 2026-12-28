@@ -1905,8 +1905,8 @@ function MessagesPageContent() {
   }
 
   return (
-    <div className="box-border h-[calc(100dvh-4rem-env(safe-area-inset-top,0px)-1.25rem-env(safe-area-inset-bottom,0px))] overflow-hidden px-0 py-0 sm:h-auto sm:min-h-[calc(100vh-4.5rem)] sm:px-4 sm:py-6">
-      <div className="mx-auto flex h-full min-h-0 max-w-6xl flex-col overflow-hidden bg-white sm:h-[calc(100vh-7.5rem)] sm:min-h-[580px] sm:max-h-[820px] sm:rounded-3xl sm:border sm:border-slate-200/80 sm:shadow-[0_20px_60px_-20px_rgba(15,23,42,0.16)]">
+    <div className="box-border h-[calc(100dvh-4rem-env(safe-area-inset-top,0px))] overflow-hidden px-0 py-0 sm:h-auto sm:min-h-[calc(100vh-4.5rem)] sm:px-4 sm:py-5">
+      <div className="mx-auto flex h-full min-h-0 w-full max-w-6xl flex-col overflow-hidden bg-white sm:h-[calc(100dvh-7rem)] sm:min-h-[560px] sm:max-h-[820px] sm:rounded-3xl sm:border sm:border-slate-200/80 sm:shadow-[0_24px_64px_-24px_rgba(15,23,42,0.18)]">
         <div className="grid min-h-0 flex-1 grid-cols-1 md:grid-cols-[22rem_1fr]">
           {/* ── Inbox Sidebar ── */}
           <aside
@@ -2375,47 +2375,54 @@ function MessagesPageContent() {
                         )}
                         <div className={`flex flex-col ${mine ? 'items-end' : 'items-start'}`}>
                           <div
-                            className={`max-w-[82%] sm:max-w-[70%] px-3.5 py-2 text-sm shadow-sm transition-opacity ${bubbleRadius} ${
+                            className={`${
+                              itemReference ? 'w-[min(17.5rem,82vw)] max-w-[85%]' : 'max-w-[82%] sm:max-w-[70%]'
+                            } px-3 py-2.5 text-sm shadow-sm transition-opacity ${bubbleRadius} ${
                               mine
                                 ? isFailed
                                   ? 'bg-red-500 text-white'
-                                  : 'bg-gradient-to-br from-rose-600 to-indigo-600 text-white'
-                                : 'bg-white text-slate-800 ring-1 ring-slate-200/70'
+                                  : 'bg-gradient-to-br from-rose-500 to-pink-600 text-white shadow-rose-500/15'
+                                : 'bg-white text-slate-800 ring-1 ring-slate-200/80'
                             } ${isSending ? 'opacity-80' : 'opacity-100'}`}
                           >
                             {itemReference && (
                               <button
                                 type="button"
                                 onClick={() => openItemPreviewActionModal(itemReference.reference)}
-                                className={`mb-2 block w-full overflow-hidden rounded-xl border text-left transition ${
+                                className={`mb-2 block w-full overflow-hidden rounded-2xl border text-left transition active:scale-[0.99] ${
                                   mine
-                                    ? 'border-white/25 bg-black/15 hover:bg-black/25'
-                                    : 'border-slate-200 bg-slate-50 hover:bg-slate-100'
+                                    ? 'border-white/25 bg-white text-slate-900 shadow-sm hover:brightness-[0.98]'
+                                    : 'border-slate-200/90 bg-slate-50/90 text-slate-900 hover:bg-slate-100'
                                 }`}
                               >
-                                {itemReference.reference.imageUrl ? (
-                                  <img
-                                    src={itemReference.reference.imageUrl}
-                                    alt={itemReference.reference.title}
-                                    className="h-32 w-full bg-slate-100 object-contain"
-                                  />
-                                ) : null}
-                                <div className="px-3 py-2">
-                                  <p className="text-[10px] font-semibold uppercase tracking-wide opacity-75">
-                                    Item preview
-                                  </p>
-                                  <p className="truncate text-xs font-bold">
-                                    {itemReference.reference.title}
-                                  </p>
+                                <div className="relative aspect-[4/3] w-full overflow-hidden bg-slate-100">
+                                  {itemReference.reference.imageUrl ? (
+                                    <img
+                                      src={itemReference.reference.imageUrl}
+                                      alt={itemReference.reference.title}
+                                      className="h-full w-full object-cover transition-transform duration-300 hover:scale-[1.03]"
+                                    />
+                                  ) : (
+                                    <div className="flex h-full w-full items-center justify-center text-slate-400">
+                                      <ImageIcon className="h-6 w-6" />
+                                    </div>
+                                  )}
                                   {itemReference.reference.price ? (
-                                    <p
-                                      className={`mt-0.5 text-xs font-semibold ${
-                                        mine ? 'text-emerald-200' : 'text-emerald-700'
-                                      }`}
-                                    >
+                                    <span className="absolute bottom-2 left-2 rounded-full bg-slate-900/85 px-2.5 py-0.5 text-[11px] font-bold text-white backdrop-blur-sm">
                                       {formatItemPrice(itemReference.reference.price)}
-                                    </p>
+                                    </span>
                                   ) : null}
+                                </div>
+                                <div className="flex items-center justify-between gap-2 px-3 py-2">
+                                  <div className="min-w-0 flex-1">
+                                    <p className="text-[10px] font-semibold uppercase tracking-wider text-rose-500">
+                                      Marketplace listing
+                                    </p>
+                                    <p className="truncate text-xs font-bold text-slate-900">
+                                      {itemReference.reference.title}
+                                    </p>
+                                  </div>
+                                  <ExternalLink className="h-3.5 w-3.5 shrink-0 text-slate-400" />
                                 </div>
                               </button>
                             )}
@@ -2429,23 +2436,25 @@ function MessagesPageContent() {
                             {msg.attachment_url && (
                               <div className={messageBodyText ? 'mt-2' : ''}>
                                 {String(msg.attachment_mime || '').startsWith('image/') ? (
-                                  <img
-                                    src={msg.attachment_url}
-                                    alt={msg.attachment_name || 'Image attachment'}
-                                    className="block max-h-64 max-w-full cursor-pointer rounded-xl border border-black/10 object-contain touch-pan-y"
-                                    onClick={() => {
-                                      if (!msg.attachment_url) return;
-                                      openLightbox(
-                                        msg.attachment_url,
-                                        msg.attachment_name || 'Image attachment'
-                                      );
-                                    }}
-                                    onLoad={() => {
-                                      if (shouldStickToBottomRef.current) {
-                                        scheduleScrollThreadToBottom(false);
-                                      }
-                                    }}
-                                  />
+                                  <div className="overflow-hidden rounded-xl border border-black/10 bg-black/5">
+                                    <img
+                                      src={msg.attachment_url}
+                                      alt={msg.attachment_name || 'Image attachment'}
+                                      className="block max-h-72 w-full max-w-[18rem] cursor-pointer object-cover touch-pan-y"
+                                      onClick={() => {
+                                        if (!msg.attachment_url) return;
+                                        openLightbox(
+                                          msg.attachment_url,
+                                          msg.attachment_name || 'Image attachment'
+                                        );
+                                      }}
+                                      onLoad={() => {
+                                        if (shouldStickToBottomRef.current) {
+                                          scheduleScrollThreadToBottom(false);
+                                        }
+                                      }}
+                                    />
+                                  </div>
                                 ) : (
                                   <a
                                     href={msg.attachment_url}
@@ -2569,28 +2578,34 @@ function MessagesPageContent() {
               )}
 
               {activeItemPreview && (
-                <div className="relative mb-2">
+                <div className="relative mb-2.5">
                   <button
                     type="button"
                     onClick={() => openItemPreviewActionModal(activeItemPreview)}
-                    className="flex w-full items-center gap-3 overflow-hidden rounded-2xl border border-slate-200 bg-slate-50 p-2 pr-10 text-left transition hover:bg-slate-100"
+                    className="flex w-full items-center gap-3 overflow-hidden rounded-2xl border border-rose-200/70 bg-gradient-to-r from-rose-50/70 via-white to-slate-50/70 p-2 pr-10 text-left shadow-sm transition hover:border-rose-300"
                   >
-                    {activeItemPreview.imageUrl ? (
-                      <img
-                        src={activeItemPreview.imageUrl}
-                        alt={activeItemPreview.title}
-                        className="h-14 w-14 shrink-0 rounded-xl bg-white object-cover"
-                      />
-                    ) : null}
+                    <div className="relative aspect-[4/3] w-20 shrink-0 overflow-hidden rounded-xl bg-slate-100 ring-1 ring-slate-200/80">
+                      {activeItemPreview.imageUrl ? (
+                        <img
+                          src={activeItemPreview.imageUrl}
+                          alt={activeItemPreview.title}
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        <div className="flex h-full w-full items-center justify-center text-slate-400">
+                          <ImageIcon className="h-5 w-5" />
+                        </div>
+                      )}
+                    </div>
                     <div className="min-w-0 flex-1">
-                      <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
-                        Sending about this item
+                      <p className="text-[10px] font-semibold uppercase tracking-wider text-rose-500">
+                        Sending about this listing
                       </p>
-                      <p className="truncate text-sm font-semibold text-slate-800">
+                      <p className="truncate text-sm font-bold text-slate-900">
                         {activeItemPreview.title}
                       </p>
                       {activeItemPreview.price ? (
-                        <p className="text-xs font-semibold text-emerald-700">
+                        <p className="mt-0.5 text-xs font-bold text-emerald-700">
                           {formatItemPrice(activeItemPreview.price)}
                         </p>
                       ) : null}
@@ -2682,7 +2697,7 @@ function MessagesPageContent() {
                   type="button"
                   onClick={handleSend}
                   disabled={!canSend}
-                  className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-rose-600 to-indigo-600 text-white shadow-md transition hover:brightness-110 active:scale-95 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:bg-none disabled:text-slate-400 disabled:shadow-none"
+                  className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-rose-500 to-pink-600 text-white shadow-md shadow-rose-500/25 transition hover:brightness-105 active:scale-95 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:bg-none disabled:text-slate-400 disabled:shadow-none"
                   aria-label="Send message"
                 >
                   <Send className="h-4 w-4 translate-x-[1px]" strokeWidth={2.4} />
@@ -2842,40 +2857,50 @@ function MessagesPageContent() {
 
       {itemPreviewPopup && (
         <div
-          className={`fixed inset-0 z-[145] flex items-center justify-center overflow-hidden p-3 transition-all duration-200 ease-out sm:p-4 ${
-            itemPreviewPopupVisible ? 'bg-black/70 opacity-100' : 'bg-black/0 opacity-0'
+          className={`fixed inset-0 z-[145] flex items-center justify-center overflow-hidden p-4 transition-all duration-200 ease-out ${
+            itemPreviewPopupVisible ? 'bg-black/70 opacity-100 backdrop-blur-[2px]' : 'bg-black/0 opacity-0'
           }`}
           onClick={closeItemPreviewPopup}
         >
           <div
-            className={`w-full max-w-sm overflow-hidden rounded-2xl bg-white shadow-2xl transition-all duration-200 ease-out ${
+            className={`w-full max-w-sm overflow-hidden rounded-3xl bg-white shadow-2xl transition-all duration-200 ease-out ${
               itemPreviewPopupVisible
                 ? 'translate-y-0 scale-100 opacity-100'
                 : 'translate-y-2 scale-95 opacity-0'
             }`}
             onClick={(event) => event.stopPropagation()}
           >
-            {itemPreviewPopup.imageUrl ? (
-              <img
-                src={itemPreviewPopup.imageUrl}
-                alt={itemPreviewPopup.title}
-                className="h-60 w-full bg-slate-100 object-contain"
-              />
-            ) : (
-              <div className="flex h-36 items-center justify-center bg-slate-100 text-sm font-medium text-slate-500">
-                No image available
-              </div>
-            )}
+            <div className="relative aspect-[4/3] w-full max-h-[50dvh] overflow-hidden bg-slate-100">
+              {itemPreviewPopup.imageUrl ? (
+                <img
+                  src={itemPreviewPopup.imageUrl}
+                  alt={itemPreviewPopup.title}
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                <div className="flex h-full w-full items-center justify-center text-sm font-medium text-slate-400">
+                  No image available
+                </div>
+              )}
+              {itemPreviewPopup.price ? (
+                <span className="absolute bottom-3 left-3 rounded-full bg-slate-900/85 px-3 py-1 text-xs font-bold text-white backdrop-blur-sm">
+                  {formatItemPrice(itemPreviewPopup.price)}
+                </span>
+              ) : null}
+              <button
+                type="button"
+                onClick={closeItemPreviewPopup}
+                className="absolute right-3 top-3 inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/90 text-slate-700 shadow-md backdrop-blur-sm transition hover:bg-white"
+                aria-label="Close item preview"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
             <div className="p-4">
-              <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-                Item preview
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-rose-500">
+                Marketplace listing
               </p>
               <p className="mt-1 text-base font-bold text-slate-900">{itemPreviewPopup.title}</p>
-              {itemPreviewPopup.price ? (
-                <p className="mt-1 text-sm font-semibold text-emerald-700">
-                  {formatItemPrice(itemPreviewPopup.price)}
-                </p>
-              ) : null}
               {itemPreviewPopup.description ? (
                 <p className="mt-2 max-h-28 overflow-y-auto text-sm leading-relaxed text-slate-600">
                   {itemPreviewPopup.description}
@@ -2883,18 +2908,18 @@ function MessagesPageContent() {
               ) : (
                 <p className="mt-2 text-sm text-slate-500">No description available.</p>
               )}
-              <div className="mt-4 flex justify-end gap-2">
+              <div className="mt-4 flex gap-2">
                 <button
                   type="button"
                   onClick={() => openItemPage(itemPreviewPopup.url)}
-                  className="rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+                  className="flex-1 rounded-full bg-gradient-to-br from-rose-500 to-pink-600 px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:brightness-105 active:scale-[0.98]"
                 >
-                  Open page
+                  Open listing
                 </button>
                 <button
                   type="button"
                   onClick={closeItemPreviewPopup}
-                  className="rounded-xl bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-slate-800"
+                  className="rounded-full border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
                 >
                   Close
                 </button>
