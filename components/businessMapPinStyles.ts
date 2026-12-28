@@ -410,7 +410,7 @@ export const BUSINESS_MAP_PIN_CSS = `
 .hanar-user-map-pin {
   position: absolute;
   transform: translate(-50%, -100%);
-  z-index: 200;
+  z-index: 50;
   pointer-events: none;
 }
 
