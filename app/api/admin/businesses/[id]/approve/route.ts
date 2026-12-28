@@ -85,7 +85,8 @@ export async function POST(req: Request, context: RouteContext) {
       return NextResponse.json({ error: 'Business not found' }, { status: 404 });
     }
 
-    const skipEmails = skipEmailsRequested || isAdminAddedAccount(business);
+    const isUnclaimed = !business.owner_id;
+    const skipEmails = skipEmailsRequested || isUnclaimed || isAdminAddedAccount(business);
     const previousModeration = business.moderation_status;
 
     const { error: updateError } = await supabaseAdmin
@@ -100,7 +101,7 @@ export async function POST(req: Request, context: RouteContext) {
       return NextResponse.json({ error: updateError.message }, { status: 500 });
     }
 
-    if (String(previousModeration) !== 'active') {
+    if (String(previousModeration) !== 'active' && !isUnclaimed) {
       const trialResult = await startPremiumTrialOnApproval(supabaseAdmin, businessId);
       if (trialResult.error) {
         console.warn('[approve business] premium trial start failed:', trialResult.error);

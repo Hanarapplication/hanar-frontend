@@ -129,6 +129,7 @@ interface BusinessType {
     slug: string;
     tags?: string[];
     owner_id?: string | null;
+    google_place_id?: string | null;
     admin_added_at?: string | null;
     claim_status?: 'unclaimed' | 'pending' | 'claimed' | 'rejected' | null;
     slug_primary_color?: string | null;
@@ -604,6 +605,9 @@ const BusinessProfilePage = () => {
     const [retailItems, setRetailItems] = useState<RetailItem[]>([]);
     const [realEstateListings, setRealEstateListings] = useState<RealEstateListing[]>([]);
     const [selectedIndex, setSelectedIndex] = useState(0);
+    const [googlePhotoAttributions, setGooglePhotoAttributions] = useState<
+        Record<string, { attribution: string; authorUri: string | null }>
+    >({});
     const [loading, setLoading] = useState(true);
     const [isFavorited, setIsFavorited] = useState(false);
     const [deleteLoading, setDeleteLoading] = useState<string | null>(null);
@@ -1051,6 +1055,41 @@ const BusinessProfilePage = () => {
                     };
 
                     setBusiness(normalizedBusiness);
+
+                    // 2-photo hybrid fallback: for unclaimed listings with < 2 owner/website images,
+                    // fill remaining slots live from Google Places Photos (with required attribution).
+                    const existingImgCount = normalizedBusiness.images?.length || 0;
+                    if (
+                        !normalizedBusiness.owner_id &&
+                        normalizedBusiness.google_place_id &&
+                        existingImgCount < 2
+                    ) {
+                        const needed = 2 - existingImgCount;
+                        fetch(`/api/businesses/${encodeURIComponent(normalizedBusiness.id)}/google-photos?limit=${needed}`)
+                            .then((res) => (res.ok ? res.json() : null))
+                            .then((data: { photos?: Array<{ url: string; attribution: string; authorUri: string | null }> } | null) => {
+                                const extras = Array.isArray(data?.photos) ? data.photos : [];
+                                if (extras.length === 0) return;
+                                setGooglePhotoAttributions((prev) => {
+                                    const next = { ...prev };
+                                    for (const p of extras) {
+                                        next[p.url] = { attribution: p.attribution, authorUri: p.authorUri };
+                                    }
+                                    return next;
+                                });
+                                setBusiness((prev) => {
+                                    if (!prev || prev.id !== normalizedBusiness.id) return prev;
+                                    const cur = Array.isArray(prev.images) ? prev.images : [];
+                                    const merged = [...cur];
+                                    for (const p of extras) {
+                                        if (merged.length >= 2) break;
+                                        if (!merged.includes(p.url)) merged.push(p.url);
+                                    }
+                                    return { ...prev, images: merged };
+                                });
+                            })
+                            .catch(() => {});
+                    }
 
                     // Track view (internal count; not shown to public)
                     fetch('/api/track-view', {
@@ -1851,10 +1890,27 @@ const BusinessProfilePage = () => {
                             <img
                                 src={business.images[selectedIndex]}
                                 alt={`Slide ${selectedIndex + 1}`}
+                                referrerPolicy="no-referrer"
                                 className="absolute inset-0 h-full w-full object-cover transition-transform duration-500"
                                 onError={(e) => { e.currentTarget.src = 'https://placehold.co/600x400/cccccc/333333?text=Image+Not+Available'; e.currentTarget.onerror = null; }}
                             />
                             <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-black/10 to-black/40" />
+                            {googlePhotoAttributions[business.images[selectedIndex]] ? (
+                                <div className="absolute bottom-7 right-3 z-20 max-w-[70%] truncate rounded-full bg-black/55 px-2.5 py-0.5 text-[10px] text-white/90 backdrop-blur-sm">
+                                    {googlePhotoAttributions[business.images[selectedIndex]].authorUri ? (
+                                        <a
+                                            href={googlePhotoAttributions[business.images[selectedIndex]].authorUri!}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="hover:underline"
+                                        >
+                                            {googlePhotoAttributions[business.images[selectedIndex]].attribution}
+                                        </a>
+                                    ) : (
+                                        googlePhotoAttributions[business.images[selectedIndex]].attribution
+                                    )}
+                                </div>
+                            ) : null}
 
                             <div className="absolute inset-x-0 top-0 z-20 px-3 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] sm:px-4">
                                 <header className="flex items-center justify-between gap-3">
@@ -1872,6 +1928,7 @@ const BusinessProfilePage = () => {
                                                 <img
                                                     src={business.logo_url}
                                                     alt=""
+                                                    referrerPolicy="no-referrer"
                                                     className="h-8 w-8 shrink-0 rounded-full object-cover ring-2 ring-white/25"
                                                     onError={(e) => { e.currentTarget.style.display = 'none'; }}
                                                 />
