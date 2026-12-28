@@ -7,18 +7,40 @@ import Link from 'next/link';
 import toast from 'react-hot-toast';
 import { supabase } from '@/lib/supabaseClient';
 import { unregisterCurrentDevicePushToken } from '@/components/FcmTokenHandler';
-import { Edit, Eye, Crown, BarChart3, Megaphone, ChevronDown, ChevronUp, X, Image, Bell, Trash2, Download, FileText, Palette, CircleHelp, Phone, Settings, LogOut } from 'lucide-react';
 import {
-  DashboardInlineActions,
-  dashboardFbOuter,
-  dashboardFbHeader,
-  dashboardFbCanvas,
-  dashboardFbPanelShell,
-  dashboardFbPanelTrigger,
-  dashboardFbIconWrap,
-  dashboardFbPanelTitle,
-} from '@/components/DashboardInlineActions';
+  Edit,
+  Eye,
+  Crown,
+  BarChart3,
+  Megaphone,
+  ChevronDown,
+  ChevronRight,
+  X,
+  Image,
+  Bell,
+  Trash2,
+  Download,
+  FileText,
+  Palette,
+  CircleHelp,
+  Phone,
+  Settings,
+  LogOut,
+  LayoutGrid,
+  Heart,
+  Languages,
+  Send,
+  ArrowUpRight,
+  Loader2,
+  AlertCircle,
+  CheckCircle2,
+  Clock,
+  Sparkles,
+  QrCode,
+  ExternalLink,
+} from 'lucide-react';
 import DashboardFavoritesSection from '@/components/DashboardFavoritesSection';
+import { getNativeLanguageName, supportedLanguages } from '@/utils/languages';
 import { isAppIOS, withAppParam } from '@/utils/isAppIOS';
 import { useLanguage } from '@/context/LanguageContext';
 import { t } from '@/utils/translations';
@@ -199,12 +221,13 @@ function buildBrandBackground(primary: string, secondary: string, useGradient: b
 }
 
 function BusinessDashboardContent() {
-  const { effectiveLang } = useLanguage();
+  const { effectiveLang, lang, setLang } = useLanguage();
   const router = useRouter();
   const searchParams = useSearchParams();
   const appIOS = isAppIOS(searchParams?.toString() ?? null);
   const [loading, setLoading] = useState(true);
   const [currentUserId, setCurrentUserId] = useState('');
+  const [activeTab, setActiveTab] = useState<'overview' | 'notifications' | 'posts' | 'banners' | 'favorites'>('overview');
 
   const [business, setBusiness] = useState<{
     id: string;
@@ -934,6 +957,7 @@ function BusinessDashboardContent() {
     if (success !== '1') return;
     toast.success(t(effectiveLang, 'Payment successful. Your promotion is in review.'));
     setPromotionBannersExpanded(true);
+    setActiveTab('banners');
     router.replace('/business-dashboard', { scroll: false });
     // Webhook may not have run yet; refetch after a short delay so "In review" appears instead of "Payment pending"
     const timerId = setTimeout(() => loadPromotionRequests(), 2500);
@@ -1068,6 +1092,29 @@ function BusinessDashboardContent() {
     if (notificationToDelete) deleteNotification(notificationToDelete);
   };
 
+  // Preload insights silently for overview KPI cards
+  useEffect(() => {
+    if (!business?.id || insightsData) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const {
+          data: { session },
+        } = await supabase.auth.getSession();
+        const res = await fetch(`/api/business/insights?business_id=${encodeURIComponent(business.id)}`, {
+          headers: session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {},
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!cancelled && res.ok) setInsightsData(data);
+      } catch {
+        // Silent background preload for overview metrics
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [business?.id]);
+
   const handleOpenInsights = useCallback(async () => {
     if (!business?.id) return;
     setInsightsOpen(true);
@@ -1091,28 +1138,45 @@ function BusinessDashboardContent() {
 
   if (loading) {
     return (
-      <div className="min-h-screen w-full bg-gradient-to-b from-slate-50 via-white to-slate-50 dark:from-gray-900 dark:via-gray-900 dark:to-gray-900 pb-12">
-        <div className="w-full px-4 sm:px-5">
-          <div className="w-full bg-white dark:bg-gray-800 p-6 space-y-6">
-            <div className="flex items-start gap-4">
-              <div className="skeleton h-14 w-14 rounded-xl" />
+      <div className="min-h-screen w-full bg-slate-50 dark:bg-gray-950">
+        <div className="mx-auto flex max-w-[1400px] flex-col lg:flex-row">
+          <aside className="hidden lg:flex lg:w-[272px] lg:shrink-0 flex-col gap-5 border-r border-slate-200/80 bg-white p-5 dark:border-gray-800 dark:bg-gray-900 min-h-screen">
+            <div className="flex items-center gap-3">
+              <div className="skeleton h-12 w-12 rounded-2xl shrink-0" />
               <div className="flex-1 space-y-2">
-                <div className="skeleton h-3 w-32 rounded" />
-                <div className="skeleton h-6 w-56 rounded" />
-                <div className="flex gap-2 mt-2">
-                  <div className="skeleton h-6 w-20 rounded-full" />
-                  <div className="skeleton h-6 w-24 rounded-full" />
-                </div>
+                <div className="skeleton h-4 w-32 rounded" />
+                <div className="skeleton h-3 w-20 rounded-full" />
               </div>
             </div>
-            <div className="flex gap-3">
-              <div className="skeleton h-10 w-28 rounded-xl" />
-              <div className="skeleton h-10 w-36 rounded-xl" />
-              <div className="skeleton h-10 w-44 rounded-xl" />
+            <div className="space-y-2 pt-2">
+              {[...Array(5)].map((_, i) => (
+                <div key={i} className="skeleton h-10 w-full rounded-xl" />
+              ))}
             </div>
-            <div className="skeleton h-24 w-full rounded-2xl" />
-            <div className="skeleton h-24 w-full rounded-2xl" />
-          </div>
+            <div className="space-y-2 pt-4">
+              {[...Array(4)].map((_, i) => (
+                <div key={i} className="skeleton h-9 w-full rounded-xl" />
+              ))}
+            </div>
+          </aside>
+          <main className="flex-1 p-4 sm:p-6 lg:p-8 space-y-6">
+            <div className="flex items-center justify-between gap-4">
+              <div className="space-y-2">
+                <div className="skeleton h-7 w-48 rounded-lg" />
+                <div className="skeleton h-4 w-64 rounded" />
+              </div>
+              <div className="skeleton h-10 w-40 rounded-xl" />
+            </div>
+            <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
+              {[...Array(4)].map((_, i) => (
+                <div key={i} className="skeleton h-28 w-full rounded-2xl" />
+              ))}
+            </div>
+            <div className="grid gap-6 xl:grid-cols-3">
+              <div className="skeleton h-72 w-full rounded-2xl xl:col-span-2" />
+              <div className="skeleton h-72 w-full rounded-2xl" />
+            </div>
+          </main>
         </div>
       </div>
     );
@@ -1307,22 +1371,6 @@ function BusinessDashboardContent() {
     }
   };
 
-  const burgerItems = [
-    { label: 'Edit Business', href: `/businesses/edit/${business.slug}`, icon: <Edit className="h-5 w-5 shrink-0" /> },
-    { label: 'Insights', onClick: handleOpenInsights, icon: <BarChart3 className="h-5 w-5 shrink-0" /> },
-    {
-      label: 'Manage Plan',
-      href: appIOS ? withAppParam('/dashboard/account', true) : '/business/plan',
-      icon: <Crown className="h-5 w-5 shrink-0" />,
-    },
-    { label: 'Promote your business', href: '/promote', icon: <Megaphone className="h-5 w-5 shrink-0" /> },
-    { label: 'Download Business QR', onClick: handleDownloadBusinessQr, busy: downloadingQr, icon: <Download className="h-5 w-5 shrink-0" /> },
-    { label: 'Business page colors', onClick: () => setPageColorsOpen(true), icon: <Palette className="h-5 w-5 shrink-0" /> },
-    { label: 'FAQ', href: '/faq', icon: <CircleHelp className="h-5 w-5 shrink-0" /> },
-    { label: 'Contact', href: '/contact', icon: <Phone className="h-5 w-5 shrink-0" /> },
-    { label: 'Settings', href: '/settings', icon: <Settings className="h-5 w-5 shrink-0" /> },
-    { label: 'Logout', onClick: handleHeaderLogout, busy: loggingOut, icon: <LogOut className="h-5 w-5 shrink-0" /> },
-  ];
   const pagePreviewBackground = buildBrandBackground(
     sanitizeHexColor(slugPrimaryColorInput, DEFAULT_SLUG_PRIMARY),
     sanitizeHexColor(slugSecondaryColorInput, DEFAULT_SLUG_SECONDARY),
@@ -1339,14 +1387,398 @@ function BusinessDashboardContent() {
     ? sanitizeHexColor(contactActionColorInput, DEFAULT_SLUG_PRIMARY)
     : sanitizeHexColor(slugPrimaryColorInput, DEFAULT_SLUG_PRIMARY);
 
+  const planHref = appIOS ? withAppParam('/dashboard/account', true) : '/business/plan';
+  const activeBannersCount = promotionRequests.filter((r) => r.status === 'active' || r.status === 'approved').length;
+  const totalFavoritesCount = favoriteItems.length + favorites.filter((f) => f.id !== business.id).length;
+
+  const statusBadgeClass =
+    uiStatus === 'approved'
+      ? 'bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-600/20 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-500/30'
+      : uiStatus === 'pending' || uiStatus === 'hold'
+      ? 'bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-600/20 dark:bg-amber-500/10 dark:text-amber-300 dark:ring-amber-500/30'
+      : uiStatus === 'rejected'
+      ? 'bg-rose-50 text-rose-700 ring-1 ring-inset ring-rose-600/20 dark:bg-rose-500/10 dark:text-rose-300 dark:ring-rose-500/30'
+      : 'bg-slate-100 text-slate-600 ring-1 ring-inset ring-slate-500/20 dark:bg-slate-800 dark:text-slate-300';
+
+  const statusDotClass =
+    uiStatus === 'approved'
+      ? 'bg-emerald-500'
+      : uiStatus === 'pending' || uiStatus === 'hold'
+      ? 'bg-amber-500'
+      : uiStatus === 'rejected'
+      ? 'bg-rose-500'
+      : 'bg-slate-400';
+
+  const navTabs: {
+    id: 'overview' | 'notifications' | 'posts' | 'banners' | 'favorites';
+    label: string;
+    icon: React.ReactNode;
+    badge?: number;
+  }[] = [
+    { id: 'overview', label: t(effectiveLang, 'Overview'), icon: <LayoutGrid className="h-[18px] w-[18px] shrink-0" /> },
+    { id: 'notifications', label: t(effectiveLang, 'Notifications'), icon: <Bell className="h-[18px] w-[18px] shrink-0" />, badge: notificationHistory.length },
+    { id: 'posts', label: t(effectiveLang, 'My Posts'), icon: <FileText className="h-[18px] w-[18px] shrink-0" />, badge: businessPosts.length },
+    { id: 'banners', label: t(effectiveLang, 'My Banners'), icon: <Image className="h-[18px] w-[18px] shrink-0" />, badge: promotionRequests.length },
+    { id: 'favorites', label: t(effectiveLang, 'Favorites'), icon: <Heart className="h-[18px] w-[18px] shrink-0" />, badge: totalFavoritesCount },
+  ];
+
+  const tabMeta: Record<'overview' | 'notifications' | 'posts' | 'banners' | 'favorites', { title: string; subtitle: string }> = {
+    overview: {
+      title: t(effectiveLang, 'Business Dashboard'),
+      subtitle: t(effectiveLang, 'Track activity, manage content, and customize your storefront.'),
+    },
+    notifications: {
+      title: t(effectiveLang, 'Notifications'),
+      subtitle: t(effectiveLang, 'Send follower updates or area blasts and review delivery history.'),
+    },
+    posts: {
+      title: t(effectiveLang, 'My Posts'),
+      subtitle: t(effectiveLang, 'Manage community posts published under your business profile.'),
+    },
+    banners: {
+      title: t(effectiveLang, 'My Banners'),
+      subtitle: t(effectiveLang, 'Review promotion campaigns, status updates, and placements.'),
+    },
+    favorites: {
+      title: t(effectiveLang, 'Favorites'),
+      subtitle: t(effectiveLang, 'Saved items and businesses linked to your account.'),
+    },
+  };
+
+  const quickToolCards = [
+    {
+      label: t(effectiveLang, 'Insights'),
+      desc: t(effectiveLang, 'Views, banners, and engagement'),
+      href: '/business-dashboard/insights',
+      icon: <BarChart3 className="h-5 w-5" />,
+      tint: 'bg-violet-50 text-violet-600 dark:bg-violet-500/15 dark:text-violet-300',
+    },
+    {
+      label: t(effectiveLang, 'Promote your business'),
+      desc: t(effectiveLang, 'Launch feed or community ads'),
+      href: '/promote',
+      icon: <Megaphone className="h-5 w-5" />,
+      tint: 'bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-300',
+    },
+    {
+      label: t(effectiveLang, 'Download Business QR'),
+      desc: t(effectiveLang, 'Print or share your profile code'),
+      onClick: handleDownloadBusinessQr,
+      busy: downloadingQr,
+      icon: <QrCode className="h-5 w-5" />,
+      tint: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300',
+    },
+    {
+      label: t(effectiveLang, 'Manage Plan'),
+      desc: t(effectiveLang, 'Billing, trial, and upgrades'),
+      href: planHref,
+      icon: <Crown className="h-5 w-5" />,
+      tint: 'bg-sky-50 text-sky-600 dark:bg-sky-500/15 dark:text-sky-300',
+    },
+  ];
+
+  const renderPlanPill = () => (
+    <span
+      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+        isOnPremiumTrial
+          ? 'bg-amber-100 text-amber-800 ring-1 ring-inset ring-amber-400/50 dark:bg-amber-500/15 dark:text-amber-200 dark:ring-amber-500/30'
+          : planConfirmed && business.plan === 'premium'
+          ? 'bg-indigo-50 text-indigo-700 ring-1 ring-inset ring-indigo-500/20 dark:bg-indigo-500/15 dark:text-indigo-200'
+          : planConfirmed && business.plan === 'growth'
+          ? 'bg-orange-50 text-orange-700 ring-1 ring-inset ring-orange-500/20 dark:bg-orange-500/15 dark:text-orange-200'
+          : 'bg-slate-100 text-slate-600 ring-1 ring-inset ring-slate-500/20 dark:bg-slate-800 dark:text-slate-300'
+      }`}
+    >
+      {isOnPremiumTrial || business.plan === 'premium' ? <Crown className="h-3 w-3 shrink-0" /> : null}
+      {planConfirmed && business.plan
+        ? isOnPremiumTrial
+          ? `${t(effectiveLang, 'Premium free trial')} · ${trialDaysLeft}d`
+          : `${String(t(effectiveLang, String(business.plan).toUpperCase())).toUpperCase()} ${t(effectiveLang, 'Plan')}`
+        : t(effectiveLang, 'Plan not confirmed')}
+    </span>
+  );
+
+  const renderNotificationComposer = () => {
+    if (!planSettings) {
+      return (
+        <div className="rounded-2xl border border-slate-200/80 bg-white p-6 text-sm text-slate-500 shadow-sm dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400">
+          {t(effectiveLang, 'Loading plan settings...')}
+        </div>
+      );
+    }
+
+    return (
+      <div className="rounded-2xl border border-slate-200/80 bg-white p-5 sm:p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4 dark:border-slate-800">
+          <div className="flex items-center gap-3">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-300">
+              <Send className="h-5 w-5" />
+            </span>
+            <div>
+              <h3 className="text-base font-semibold text-slate-900 dark:text-white">
+                {t(effectiveLang, 'Send Notification')}
+              </h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                {t(effectiveLang, 'Reach followers or nearby customers.')}
+              </p>
+            </div>
+          </div>
+          <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+            {planSettings.plan?.toString().toUpperCase() || 'PLAN'}
+          </span>
+        </div>
+
+        <div className="mt-4 flex flex-wrap gap-2 text-xs">
+          <span className="inline-flex items-center gap-1.5 rounded-lg bg-slate-50 px-2.5 py-1.5 font-medium text-slate-600 ring-1 ring-inset ring-slate-200/80 dark:bg-slate-800/80 dark:text-slate-300 dark:ring-slate-700">
+            Per week: <strong className="text-slate-900 dark:text-white">{planSettings.max_follower_notifications_per_week}</strong>
+          </span>
+          <span className="inline-flex items-center gap-1.5 rounded-lg bg-slate-50 px-2.5 py-1.5 font-medium text-slate-600 ring-1 ring-inset ring-slate-200/80 dark:bg-slate-800/80 dark:text-slate-300 dark:ring-slate-700">
+            Per day: <strong className="text-slate-900 dark:text-white">{planSettings.max_follower_notifications_per_day}</strong>
+          </span>
+          <span className="inline-flex items-center gap-1.5 rounded-lg bg-slate-50 px-2.5 py-1.5 font-medium text-slate-600 ring-1 ring-inset ring-slate-200/80 dark:bg-slate-800/80 dark:text-slate-300 dark:ring-slate-700">
+            Cooldown: <strong className="text-slate-900 dark:text-white">{planSettings.min_minutes_between_notifications}m</strong>
+          </span>
+        </div>
+
+        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          <label
+            className={`flex cursor-pointer items-center gap-3 rounded-xl border p-3 text-sm font-medium transition ${
+              notificationMode === 'followers'
+                ? 'border-indigo-500 bg-indigo-50/70 text-indigo-900 ring-1 ring-indigo-500/20 dark:border-indigo-500 dark:bg-indigo-500/15 dark:text-indigo-200'
+                : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-200 dark:hover:bg-slate-800'
+            }`}
+          >
+            <input
+              type="radio"
+              name="notificationMode"
+              value="followers"
+              checked={notificationMode === 'followers'}
+              onChange={() => setNotificationMode('followers')}
+              className="accent-indigo-600"
+            />
+            <span>Notify followers</span>
+          </label>
+          <label
+            className={`flex items-center gap-3 rounded-xl border p-3 text-sm font-medium transition ${
+              !isAreaBlastAvailable
+                ? 'cursor-not-allowed border-slate-200 bg-slate-50 text-slate-400 opacity-60 dark:border-slate-800 dark:bg-slate-900'
+                : notificationMode === 'area_blast'
+                ? 'cursor-pointer border-rose-500 bg-rose-50/70 text-rose-900 ring-1 ring-rose-500/20 dark:border-rose-500 dark:bg-rose-500/15 dark:text-rose-200'
+                : 'cursor-pointer border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-200 dark:hover:bg-slate-800'
+            }`}
+          >
+            <input
+              type="radio"
+              name="notificationMode"
+              value="area_blast"
+              checked={notificationMode === 'area_blast'}
+              onChange={() => setNotificationMode('area_blast')}
+              disabled={!isAreaBlastAvailable}
+              className="accent-rose-600"
+            />
+            <span>Area blast ({areaBlastRadiusMiles} mi)</span>
+          </label>
+        </div>
+
+        {notificationMode === 'area_blast' && (
+          <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600 space-y-3 dark:border-slate-700 dark:bg-slate-800/70 dark:text-slate-300">
+            <p className="text-xs leading-relaxed">
+              Sends to users who have shared location near your business. Max radius: {planSettings.max_blast_radius_miles} miles.
+            </p>
+            <div className="flex items-center gap-3">
+              <input
+                type="range"
+                min={1}
+                max={Math.max(1, planSettings.max_blast_radius_miles || 1)}
+                value={areaBlastRadiusMiles}
+                onChange={(e) => setAreaBlastRadiusMiles(Number(e.target.value))}
+                className="w-full accent-indigo-600"
+                disabled={!isAreaBlastAvailable}
+              />
+              <span className="min-w-[3.25rem] rounded-lg bg-white px-2.5 py-1 text-center text-xs font-semibold text-slate-800 ring-1 ring-slate-200 dark:bg-slate-900 dark:text-white dark:ring-slate-700">
+                {areaBlastRadiusMiles} mi
+              </span>
+            </div>
+          </div>
+        )}
+
+        {notificationMode === 'followers' && !canSendNotifications && (
+          <div className="mt-4 flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs font-medium text-amber-800 dark:border-amber-800/60 dark:bg-amber-950/40 dark:text-amber-200">
+            <AlertCircle className="h-4 w-4 shrink-0" />
+            Upgrade your plan to enable follower notifications.
+          </div>
+        )}
+        {notificationMode === 'area_blast' && areaBlastRequiresApproval && (
+          <div className="mt-4 flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs font-medium text-amber-800 dark:border-amber-800/60 dark:bg-amber-950/40 dark:text-amber-200">
+            <Clock className="h-4 w-4 shrink-0" />
+            Area blasts require admin approval.
+          </div>
+        )}
+
+        <div className="mt-5 space-y-4">
+          <div>
+            <div className="flex items-center justify-between">
+              <label className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                Title
+              </label>
+              <span className="text-[11px] text-slate-400">{notificationTitle.length}/140</span>
+            </div>
+            <input
+              value={notificationTitle}
+              onChange={(e) => setNotificationTitle(e.target.value)}
+              maxLength={140}
+              disabled={
+                sendingNotification ||
+                (notificationMode === 'followers' && !canSendNotifications) ||
+                (notificationMode === 'area_blast' && !canRequestAreaBlast)
+              }
+              className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-xs transition focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 disabled:bg-slate-50 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:text-gray-100 dark:placeholder-gray-400"
+              placeholder={t(effectiveLang, 'e.g. New menu items just dropped!')}
+            />
+          </div>
+          <div>
+            <div className="flex items-center justify-between">
+              <label className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                Message
+              </label>
+              <span className="text-[11px] text-slate-400">{notificationBody.length}/1000</span>
+            </div>
+            <textarea
+              value={notificationBody}
+              onChange={(e) => setNotificationBody(e.target.value)}
+              maxLength={1000}
+              rows={4}
+              disabled={
+                sendingNotification ||
+                (notificationMode === 'followers' && !canSendNotifications) ||
+                (notificationMode === 'area_blast' && !canRequestAreaBlast)
+              }
+              className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-xs transition focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 disabled:bg-slate-50 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:text-gray-100 dark:placeholder-gray-400"
+              placeholder={t(effectiveLang, 'Tell followers about a new item, promotion, or update.')}
+            />
+          </div>
+          <button
+            type="button"
+            onClick={sendNotification}
+            disabled={
+              sendingNotification ||
+              (notificationMode === 'followers' && !canSendNotifications) ||
+              (notificationMode === 'area_blast' && !canRequestAreaBlast)
+            }
+            className={`inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition ${
+              sendingNotification ||
+              (notificationMode === 'followers' && !canSendNotifications) ||
+              (notificationMode === 'area_blast' && !canRequestAreaBlast)
+                ? 'cursor-not-allowed bg-slate-300 dark:bg-slate-700'
+                : 'bg-slate-900 hover:bg-indigo-600 dark:bg-indigo-600 dark:hover:bg-indigo-500'
+            }`}
+          >
+            {sendingNotification ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+            {sendingNotification
+              ? 'Sending…'
+              : notificationMode === 'area_blast' && areaBlastRequiresApproval
+              ? 'Request Approval'
+              : 'Send Notification'}
+          </button>
+        </div>
+      </div>
+    );
+  };
+
+  const renderNotificationHistory = () => (
+    <div className="rounded-2xl border border-slate-200/80 bg-white p-5 sm:p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+      <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-4 dark:border-slate-800">
+        <div className="flex items-center gap-2.5">
+          <h3 className="text-base font-semibold text-slate-900 dark:text-white">
+            {t(effectiveLang, 'Previous Notifications')}
+          </h3>
+          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+            {notificationHistory.length}
+          </span>
+        </div>
+      </div>
+
+      {notificationHistoryLoading ? (
+        <div className="space-y-3 pt-4">
+          {[...Array(3)].map((_, i) => (
+            <div key={i} className="skeleton h-20 w-full rounded-xl" />
+          ))}
+        </div>
+      ) : notificationHistory.length === 0 ? (
+        <div className="mt-4 rounded-xl border border-dashed border-slate-200 p-8 text-center dark:border-slate-700">
+          <Bell className="mx-auto h-8 w-8 text-slate-300 dark:text-slate-600" />
+          <p className="mt-2 text-sm font-medium text-slate-600 dark:text-slate-300">No notifications sent yet.</p>
+          <p className="mt-1 text-xs text-slate-400">Your sent updates and area blasts will appear here.</p>
+        </div>
+      ) : (
+        <div className="mt-4 space-y-3 max-h-[600px] overflow-y-auto pr-1">
+          {notificationHistory.map((item) => {
+            const status =
+              item.status === 'pending'
+                ? { label: 'Pending', color: 'bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-600/20 dark:bg-amber-500/15 dark:text-amber-300' }
+                : item.status === 'approved'
+                ? { label: t(effectiveLang, 'Approved'), color: 'bg-indigo-50 text-indigo-700 ring-1 ring-inset ring-indigo-600/20 dark:bg-indigo-500/15 dark:text-indigo-300' }
+                : item.status === 'rejected'
+                ? { label: 'Rejected', color: 'bg-rose-50 text-rose-700 ring-1 ring-inset ring-rose-600/20 dark:bg-rose-500/15 dark:text-rose-300' }
+                : { label: 'Sent', color: 'bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-600/20 dark:bg-emerald-500/15 dark:text-emerald-300' };
+            const kind = item.kind === 'area_blast' ? 'Area Blast' : 'Notification';
+            return (
+              <div
+                key={item.id}
+                className="rounded-xl border border-slate-200/80 bg-slate-50/50 p-4 transition hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-800/40 dark:hover:bg-slate-800/70"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-slate-900 dark:text-gray-100 truncate">{item.title}</p>
+                    <p className="mt-0.5 text-[11px] font-semibold uppercase tracking-wide text-indigo-600 dark:text-indigo-400">
+                      {kind}
+                    </p>
+                  </div>
+                  <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${status.color}`}>
+                    {status.label}
+                  </span>
+                </div>
+                <p className="mt-2 text-xs leading-relaxed text-slate-600 dark:text-gray-300">{item.body}</p>
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200/60 pt-2.5 text-[11px] text-slate-500 dark:border-slate-700/60 dark:text-gray-400">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span>{new Date(item.created_at).toLocaleString()}</span>
+                    {typeof item.data?.radius_miles === 'number' && (
+                      <span className="rounded-md bg-white px-1.5 py-0.5 font-medium ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-700">
+                        {item.data.radius_miles} mi
+                      </span>
+                    )}
+                    {typeof item.data?.sent_count === 'number' && (
+                      <span className="rounded-md bg-white px-1.5 py-0.5 font-medium ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-700">
+                        Sent: {item.data.sent_count}
+                      </span>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setNotificationToDelete(item)}
+                    className="inline-flex items-center gap-1 rounded-lg px-2 py-1 font-medium text-rose-600 transition hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/40"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                    Delete
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+
   return (
-    <div className="min-h-screen w-full bg-gradient-to-b from-slate-50 via-white to-slate-50 pb-12 dark:from-gray-900 dark:via-gray-900 dark:to-gray-900">
-      <div className="w-full space-y-6">
-        <div className="w-full bg-white shadow-none dark:bg-gray-800">
-          {/* Header */}
-          <div className="flex flex-col gap-6 px-4 py-6 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-            <div className="flex items-start gap-4">
-              <div className="h-14 w-14 overflow-hidden rounded-xl border border-slate-200 bg-slate-100 shadow-sm">
+    <div className="min-h-screen w-full bg-slate-50/90 dark:bg-gray-950">
+      <div className="mx-auto flex max-w-[1440px] flex-col lg:flex-row">
+        {/* Desktop Sidebar Navigation Rail */}
+        <aside className="hidden lg:flex lg:w-[272px] lg:shrink-0 lg:flex-col lg:sticky lg:top-0 lg:h-screen border-r border-slate-200/80 bg-white dark:border-slate-800 dark:bg-slate-900">
+          {/* Business Identity */}
+          <div className="border-b border-slate-100 p-5 dark:border-slate-800">
+            <div className="flex items-center gap-3">
+              <div className="h-12 w-12 shrink-0 overflow-hidden rounded-2xl border border-slate-200/80 bg-slate-100 shadow-xs dark:border-slate-700 dark:bg-slate-800">
                 {business.logo_url ? (
                   <img
                     src={`${business.logo_url}?t=${Date.now()}`}
@@ -1358,687 +1790,932 @@ function BusinessDashboardContent() {
                     }}
                   />
                 ) : (
-                  <div className="flex h-full w-full items-center justify-center text-xs font-semibold text-slate-500">
+                  <div className="flex h-full w-full items-center justify-center text-[11px] font-semibold text-slate-500">
                     Logo
                   </div>
                 )}
               </div>
-              <div>
-              <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">{t(effectiveLang, 'Business Dashboard')}</p>
-              <h1
-                className="mt-1 text-2xl font-bold text-slate-900 sm:text-3xl"
-                data-no-translate
-              >
-                {business.business_name}
-              </h1>
-              <div className="mt-3 flex flex-wrap items-center gap-3 text-sm">
-                <span className={`inline-flex items-center rounded-full border px-3 py-1 text-xs font-semibold ${statusColor}`}>
-                  {t(
-                    effectiveLang,
-                    uiStatus === 'approved'
-                      ? 'Approved'
-                      : uiStatus === 'pending' || uiStatus === 'hold'
-                      ? 'Under review'
-                      : uiStatus === 'rejected'
-                      ? 'Rejected'
-                      : 'Archived'
-                  )}
-                </span>
-                <span
-                  className={`inline-flex items-center rounded-full border px-3 py-1 text-xs font-semibold ${
-                    isOnPremiumTrial
-                      ? 'text-amber-900 bg-amber-200 border-amber-400'
-                      : planConfirmed && business.plan === 'growth'
-                      ? 'text-white bg-orange-500 border-orange-500'
-                      : 'border-slate-200 bg-slate-50 text-slate-700'
-                  }`}
-                >
-                  {planConfirmed && business.plan
-                    ? isOnPremiumTrial
-                      ? `${t(effectiveLang, 'Premium free trial')} — ${trialDaysLeft} ${t(effectiveLang, 'days left')}`
-                      : `${String(t(effectiveLang, String(business.plan).toUpperCase())).toUpperCase()} ${t(effectiveLang, 'Plan').toUpperCase()}`
-                    : t(effectiveLang, 'Plan not confirmed')}
-                </span>
-              </div>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-bold text-slate-900 dark:text-white" data-no-translate>
+                  {business.business_name}
+                </p>
+                <div className="mt-1 flex items-center gap-1.5">
+                  <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${statusBadgeClass}`}>
+                    <span className={`h-1.5 w-1.5 rounded-full ${statusDotClass}`} />
+                    {t(
+                      effectiveLang,
+                      uiStatus === 'approved'
+                        ? 'Approved'
+                        : uiStatus === 'pending' || uiStatus === 'hold'
+                        ? 'Under review'
+                        : uiStatus === 'rejected'
+                        ? 'Rejected'
+                        : 'Archived'
+                    )}
+                  </span>
+                </div>
               </div>
             </div>
+            <div className="mt-3">{renderPlanPill()}</div>
+          </div>
 
-            {canViewPublicProfile ? (
-              <div className="flex w-full shrink-0 flex-wrap items-stretch gap-2 sm:w-auto sm:items-center sm:justify-end">
+          {/* Scrollable Nav Groups */}
+          <div className="flex-1 overflow-y-auto px-3 py-4 space-y-6">
+            <div>
+              <p className="px-3 pb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                {t(effectiveLang, 'Workspace')}
+              </p>
+              <nav className="space-y-1">
+                {navTabs.map((tab) => {
+                  const isActive = activeTab === tab.id;
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => setActiveTab(tab.id)}
+                      className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition ${
+                        isActive
+                          ? 'bg-slate-900 text-white shadow-xs dark:bg-indigo-600 dark:text-white'
+                          : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white'
+                      }`}
+                    >
+                      <span className={isActive ? 'text-white' : 'text-slate-400 dark:text-slate-500'}>{tab.icon}</span>
+                      <span className="flex-1 truncate text-left">{tab.label}</span>
+                      {typeof tab.badge === 'number' && tab.badge > 0 ? (
+                        <span
+                          className={`inline-flex h-5 min-w-[1.25rem] items-center justify-center rounded-full px-1.5 text-[11px] font-semibold ${
+                            isActive
+                              ? 'bg-white/20 text-white'
+                              : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
+                          }`}
+                        >
+                          {tab.badge > 99 ? '99+' : tab.badge}
+                        </span>
+                      ) : null}
+                    </button>
+                  );
+                })}
+              </nav>
+            </div>
+          </div>
+
+          {/* Sidebar Footer */}
+          <div className="border-t border-slate-100 p-3 space-y-2 dark:border-slate-800">
+            <div className="px-2 pb-1">
+              <label className="mb-1 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                <Languages className="h-3.5 w-3.5" />
+                {t(effectiveLang, 'Language')}
+              </label>
+              <select
+                value={lang}
+                onChange={(e) => setLang(e.target.value)}
+                className="w-full cursor-pointer rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-700 focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+              >
+                {supportedLanguages.map(({ code, name, emoji }) => (
+                  <option key={code} value={code}>
+                    {emoji} {getNativeLanguageName(code, name)}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="flex items-center justify-between gap-1 px-1">
+              <Link
+                href="/faq"
+                className="inline-flex flex-1 items-center justify-center gap-1 rounded-lg py-1.5 text-xs font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+                title={t(effectiveLang, 'FAQ')}
+              >
+                <CircleHelp className="h-4 w-4" />
+              </Link>
+              <Link
+                href="/contact"
+                className="inline-flex flex-1 items-center justify-center gap-1 rounded-lg py-1.5 text-xs font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+                title={t(effectiveLang, 'Contact')}
+              >
+                <Phone className="h-4 w-4" />
+              </Link>
+              <Link
+                href="/settings"
+                className="inline-flex flex-1 items-center justify-center gap-1 rounded-lg py-1.5 text-xs font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+                title={t(effectiveLang, 'Settings')}
+              >
+                <Settings className="h-4 w-4" />
+              </Link>
+            </div>
+            <button
+              type="button"
+              onClick={handleHeaderLogout}
+              disabled={loggingOut}
+              className="flex w-full items-center justify-center gap-2 rounded-xl border border-rose-200/70 bg-rose-50/50 py-2 text-xs font-semibold text-rose-600 transition hover:bg-rose-50 disabled:opacity-60 dark:border-rose-900/50 dark:bg-rose-950/30 dark:text-rose-300 dark:hover:bg-rose-950/60"
+            >
+              {loggingOut ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <LogOut className="h-3.5 w-3.5" />}
+              {t(effectiveLang, 'Logout')}
+            </button>
+          </div>
+        </aside>
+
+        {/* Main Workspace Area */}
+        <main className="min-w-0 flex-1 px-4 py-5 sm:px-6 lg:px-8 lg:py-7 pb-16">
+          {/* Mobile Compact Header Card */}
+          <div className="mb-4 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm lg:hidden dark:border-slate-800 dark:bg-slate-900">
+            <div className="flex items-center gap-3">
+              <div className="h-12 w-12 shrink-0 overflow-hidden rounded-2xl border border-slate-200 bg-slate-100 dark:border-slate-700 dark:bg-slate-800">
+                {business.logo_url ? (
+                  <img
+                    src={`${business.logo_url}?t=${Date.now()}`}
+                    alt={`${business.business_name} logo`}
+                    className="h-full w-full object-cover"
+                    onError={(e) => {
+                      e.currentTarget.src = 'https://placehold.co/56x56/94a3b8/ffffff?text=Logo';
+                      e.currentTarget.onerror = null;
+                    }}
+                  />
+                ) : (
+                  <div className="flex h-full w-full items-center justify-center text-[11px] font-semibold text-slate-500">
+                    Logo
+                  </div>
+                )}
+              </div>
+              <div className="min-w-0 flex-1">
+                <h1 className="truncate text-lg font-bold text-slate-900 dark:text-white" data-no-translate>
+                  {business.business_name}
+                </h1>
+                <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                  <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${statusBadgeClass}`}>
+                    <span className={`h-1.5 w-1.5 rounded-full ${statusDotClass}`} />
+                    {t(
+                      effectiveLang,
+                      uiStatus === 'approved'
+                        ? 'Approved'
+                        : uiStatus === 'pending' || uiStatus === 'hold'
+                        ? 'Under review'
+                        : uiStatus === 'rejected'
+                        ? 'Rejected'
+                        : 'Archived'
+                    )}
+                  </span>
+                  {renderPlanPill()}
+                </div>
+              </div>
+            </div>
+            {canViewPublicProfile && (
+              <div className="mt-3 flex gap-2">
                 <Link
                   href={`/business/${business.slug}`}
                   prefetch={true}
-                  className="inline-flex touch-manipulation items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-500 via-violet-500 to-fuchsia-500 px-4 py-2.5 text-sm font-semibold text-white shadow-md shadow-indigo-500/30 transition hover:brightness-110 hover:shadow-lg hover:shadow-violet-500/35 active:scale-[0.98] dark:from-indigo-600 dark:via-violet-600 dark:to-fuchsia-600 dark:shadow-indigo-900/40"
+                  className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white dark:bg-indigo-600"
                 >
-                  <Eye className="h-4 w-4 shrink-0 text-white" aria-hidden />
+                  <Eye className="h-3.5 w-3.5" />
                   {t(effectiveLang, 'View public profile')}
                 </Link>
+                <Link
+                  href={`/businesses/edit/${business.slug}`}
+                  className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                >
+                  <Edit className="h-3.5 w-3.5" />
+                  {t(effectiveLang, 'Edit')}
+                </Link>
               </div>
-            ) : null}
-
+            )}
           </div>
 
-          {hasPaymentFailed && (
-            <div className="mx-4 mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3.5 sm:mx-6 dark:border-rose-800/50 dark:bg-rose-950/40">
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
-                <div className="min-w-0">
-                  <p className="text-sm font-medium text-rose-950 dark:text-rose-100">
-                    {t(effectiveLang, 'Payment failed')}
-                    {paymentFailCount > 0
-                      ? ` (${paymentFailCount}/3)`
-                      : ''}
-                  </p>
-                  <p className="mt-1 text-xs leading-relaxed text-rose-800/90 dark:text-rose-200/80">
-                    {paymentAttemptsLeft > 0
-                      ? t(
-                          effectiveLang,
-                          'We could not charge your yearly Premium plan. We will retry automatically. Update your card to avoid moving to Free.'
-                        )
-                      : t(
-                          effectiveLang,
-                          'We could not charge your card for Premium. Please update your payment method soon, or your plan may move to Free.'
-                        )}
-                  </p>
+          {/* Mobile Back to Overview button when viewing a sub-tab */}
+          {activeTab !== 'overview' && (
+            <button
+              type="button"
+              onClick={() => setActiveTab('overview')}
+              className="mb-4 inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-xs transition hover:bg-slate-50 lg:hidden dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+            >
+              <span>←</span>
+              <span>{t(effectiveLang, 'Overview')}</span>
+            </button>
+          )}
+
+          {/* Desktop Workspace Header */}
+          <div className="mb-6 hidden lg:flex lg:items-center lg:justify-between lg:gap-4">
+            <div>
+              <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+                {tabMeta[activeTab].title}
+              </h1>
+              <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                {tabMeta[activeTab].subtitle}
+              </p>
+            </div>
+            <div className="flex shrink-0 items-center gap-2.5">
+              <Link
+                href={`/businesses/edit/${business.slug}`}
+                className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-xs transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+              >
+                <Edit className="h-4 w-4 text-slate-400" />
+                {t(effectiveLang, 'Edit Business')}
+              </Link>
+              {canViewPublicProfile && (
+                <Link
+                  href={`/business/${business.slug}`}
+                  prefetch={true}
+                  className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-600 dark:bg-indigo-600 dark:hover:bg-indigo-500"
+                >
+                  <Eye className="h-4 w-4" />
+                  {t(effectiveLang, 'View public profile')}
+                  <ArrowUpRight className="h-4 w-4 opacity-75" />
+                </Link>
+              )}
+            </div>
+          </div>
+
+          {/* Status & Billing Banners */}
+          <div className="space-y-3 mb-6">
+            {hasPaymentFailed && (
+              <div className="flex flex-col gap-3 rounded-2xl border border-rose-200 bg-rose-50/90 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-5 dark:border-rose-800/60 dark:bg-rose-950/40">
+                <div className="flex items-start gap-3 min-w-0">
+                  <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-rose-600 dark:text-rose-400" />
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-rose-950 dark:text-rose-100">
+                      {t(effectiveLang, 'Payment failed')}
+                      {paymentFailCount > 0 ? ` (${paymentFailCount}/3)` : ''}
+                    </p>
+                    <p className="mt-0.5 text-xs leading-relaxed text-rose-800/90 dark:text-rose-200/80">
+                      {paymentAttemptsLeft > 0
+                        ? t(
+                            effectiveLang,
+                            'We could not charge your yearly Premium plan. We will retry automatically. Update your card to avoid moving to Free.'
+                          )
+                        : t(
+                            effectiveLang,
+                            'We could not charge your card for Premium. Please update your payment method soon, or your plan may move to Free.'
+                          )}
+                    </p>
+                  </div>
                 </div>
                 <Link
-                  href={appIOS ? withAppParam('/dashboard/account', true) : '/business/plan'}
-                  className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-rose-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-rose-700"
+                  href={planHref}
+                  className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-rose-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-rose-700"
                 >
-                  <Crown className="h-4 w-4 opacity-90" aria-hidden />
+                  <Crown className="h-3.5 w-3.5" />
                   {t(effectiveLang, 'Update payment')}
                 </Link>
               </div>
-            </div>
-          )}
+            )}
 
-          {planConfirmed && business.plan === 'free' && !isOnPremiumTrial && (
-            <div className="mx-4 mb-4 rounded-xl border border-slate-200/90 bg-gradient-to-r from-slate-50 to-indigo-50/60 px-4 py-3.5 sm:mx-6 dark:border-slate-700 dark:from-slate-800/80 dark:to-indigo-950/30">
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
-                <div className="min-w-0">
-                  <p className="text-sm font-medium text-slate-800 dark:text-slate-100">
-                    {t(effectiveLang, 'Get more from your business page')}
-                  </p>
-                  <p className="mt-1 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
-                    {t(
-                      effectiveLang,
-                      'Premium unlocks analytics, area blasts, and more listing space. New businesses get a 30-day Premium trial when approved.'
-                    )}
-                  </p>
+            {planConfirmed && business.plan === 'free' && !isOnPremiumTrial && (
+              <div className="flex flex-col gap-3 rounded-2xl border border-indigo-200/80 bg-gradient-to-r from-indigo-50 via-white to-violet-50/70 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-5 dark:border-indigo-900/50 dark:from-indigo-950/50 dark:via-slate-900 dark:to-violet-950/30">
+                <div className="flex items-start gap-3 min-w-0">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-xs">
+                    <Sparkles className="h-4 w-4" />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-slate-900 dark:text-white">
+                      {t(effectiveLang, 'Get more from your business page')}
+                    </p>
+                    <p className="mt-0.5 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+                      {t(
+                        effectiveLang,
+                        'Premium unlocks analytics, area blasts, and more listing space. New businesses get a 30-day Premium trial when approved.'
+                      )}
+                    </p>
+                  </div>
                 </div>
                 <Link
-                  href={appIOS ? withAppParam('/dashboard/account', true) : '/business/plan'}
-                  className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-700"
+                  href={planHref}
+                  className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-indigo-500"
                 >
-                  <Crown className="h-4 w-4 opacity-90" aria-hidden />
+                  <Crown className="h-3.5 w-3.5" />
                   {t(effectiveLang, 'Upgrade Plan')}
                 </Link>
               </div>
-            </div>
-          )}
+            )}
 
-          {isOnPremiumTrial && (
-            <div className="mx-4 mb-4 rounded-xl border border-amber-200/90 bg-gradient-to-r from-amber-50 to-orange-50/70 px-4 py-3.5 sm:mx-6 dark:border-amber-800/50 dark:from-amber-950/50 dark:to-orange-950/30">
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
-                <div className="min-w-0">
-                  <p className="text-sm font-medium text-amber-950 dark:text-amber-100">
-                    {t(effectiveLang, 'Premium free trial')} · {trialDaysLeft}{' '}
-                    {t(effectiveLang, 'days remaining')}
-                  </p>
-                  <p className="mt-1 text-xs leading-relaxed text-amber-800/90 dark:text-amber-200/80">
-                    {trialEndsOnLabel
-                      ? `${t(effectiveLang, 'Trial ends')} ${trialEndsOnLabel}. ${t(
-                          effectiveLang,
-                          'You will be charged automatically when the trial ends. Cancel anytime with no charge.'
-                        )}`
-                      : t(
-                          effectiveLang,
-                          'You will be charged automatically when the trial ends. Cancel anytime with no charge.'
-                        )}
-                  </p>
+            {isOnPremiumTrial && (
+              <div className="flex flex-col gap-3 rounded-2xl border border-amber-200/90 bg-gradient-to-r from-amber-50 to-orange-50/60 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-5 dark:border-amber-800/50 dark:from-amber-950/50 dark:to-orange-950/30">
+                <div className="flex items-start gap-3 min-w-0">
+                  <Crown className="mt-0.5 h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400" />
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-amber-950 dark:text-amber-100">
+                      {t(effectiveLang, 'Premium free trial')} · {trialDaysLeft} {t(effectiveLang, 'days remaining')}
+                    </p>
+                    <p className="mt-0.5 text-xs leading-relaxed text-amber-800/90 dark:text-amber-200/80">
+                      {trialEndsOnLabel
+                        ? `${t(effectiveLang, 'Trial ends')} ${trialEndsOnLabel}. ${t(
+                            effectiveLang,
+                            'You will be charged automatically when the trial ends. Cancel anytime with no charge.'
+                          )}`
+                        : t(
+                            effectiveLang,
+                            'You will be charged automatically when the trial ends. Cancel anytime with no charge.'
+                          )}
+                    </p>
+                  </div>
                 </div>
                 <button
                   type="button"
                   onClick={() => setCancelConfirm('trial')}
                   disabled={cancellingTrial}
-                  className="inline-flex shrink-0 items-center justify-center rounded-lg border border-amber-300 bg-white px-4 py-2 text-sm font-medium text-amber-900 transition hover:bg-amber-100 disabled:cursor-not-allowed disabled:opacity-60 dark:border-amber-700 dark:bg-amber-900/50 dark:text-amber-50 dark:hover:bg-amber-900/80"
+                  className="inline-flex shrink-0 items-center justify-center rounded-xl border border-amber-300 bg-white px-4 py-2 text-xs font-semibold text-amber-900 transition hover:bg-amber-100 disabled:opacity-60 dark:border-amber-700 dark:bg-amber-900/50 dark:text-amber-50"
                 >
-                  {cancellingTrial
-                    ? t(effectiveLang, 'Canceling...')
-                    : t(effectiveLang, 'Cancel trial')}
+                  {cancellingTrial ? t(effectiveLang, 'Canceling...') : t(effectiveLang, 'Cancel trial')}
                 </button>
               </div>
-            </div>
-          )}
+            )}
 
-          {isPaidPremium && !isPremiumCancelScheduled && (
-            <div className="mx-4 mb-4 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3.5 sm:mx-6 dark:border-gray-700 dark:bg-gray-800/60">
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
-                <div className="min-w-0">
-                  <p className="text-sm font-medium text-slate-800 dark:text-slate-100">
-                    {t(effectiveLang, 'Premium plan')}
-                    {planExpiresOnLabel
-                      ? ` · ${t(effectiveLang, 'Renews')} ${planExpiresOnLabel}`
-                      : ''}
-                  </p>
-                  <p className="mt-1 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
-                    {t(
-                      effectiveLang,
-                      'Cancel anytime. You keep Premium until the end of your paid year. No refund.'
-                    )}
-                  </p>
+            {isPaidPremium && !isPremiumCancelScheduled && (
+              <div className="flex flex-col gap-3 rounded-2xl border border-slate-200/80 bg-white px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+                <div className="flex items-start gap-3 min-w-0">
+                  <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-500" />
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-slate-900 dark:text-white">
+                      {t(effectiveLang, 'Premium plan')}
+                      {planExpiresOnLabel ? ` · ${t(effectiveLang, 'Renews')} ${planExpiresOnLabel}` : ''}
+                    </p>
+                    <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                      {t(effectiveLang, 'Cancel anytime. You keep Premium until the end of your paid year. No refund.')}
+                    </p>
+                  </div>
                 </div>
                 <button
                   type="button"
                   onClick={() => setCancelConfirm('plan')}
                   disabled={cancellingPlan}
-                  className="inline-flex shrink-0 items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-800 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-60 dark:border-gray-600 dark:bg-gray-900/50 dark:text-gray-100 dark:hover:bg-gray-900/80"
+                  className="inline-flex shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
                 >
-                  {cancellingPlan
-                    ? t(effectiveLang, 'Canceling...')
-                    : t(effectiveLang, 'Cancel plan')}
+                  {cancellingPlan ? t(effectiveLang, 'Canceling...') : t(effectiveLang, 'Cancel plan')}
                 </button>
               </div>
-            </div>
-          )}
+            )}
 
-          {isPremiumCancelScheduled && (
-            <div className="mx-4 mb-4 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3.5 sm:mx-6 dark:border-gray-700 dark:bg-gray-800/60">
-              <div className="min-w-0">
-                <p className="text-sm font-medium text-slate-800 dark:text-slate-100">
-                  {t(effectiveLang, 'Premium cancel scheduled')}
-                </p>
-                <p className="mt-1 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
-                  {planExpiresOnLabel
-                    ? `${t(effectiveLang, 'You keep Premium until')} ${planExpiresOnLabel}. ${t(
-                        effectiveLang,
-                        'No refund. You will not be charged again.'
-                      )}`
-                    : t(
-                        effectiveLang,
-                        'You keep Premium until the end of your paid period. No refund. You will not be charged again.'
-                      )}
-                </p>
+            {isPremiumCancelScheduled && (
+              <div className="flex items-start gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3.5 sm:px-5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+                <Clock className="mt-0.5 h-5 w-5 shrink-0 text-slate-400" />
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-slate-900 dark:text-white">
+                    {t(effectiveLang, 'Premium cancel scheduled')}
+                  </p>
+                  <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                    {planExpiresOnLabel
+                      ? `${t(effectiveLang, 'You keep Premium until')} ${planExpiresOnLabel}. ${t(
+                          effectiveLang,
+                          'No refund. You will not be charged again.'
+                        )}`
+                      : t(
+                          effectiveLang,
+                          'You keep Premium until the end of your paid period. No refund. You will not be charged again.'
+                        )}
+                  </p>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* TAB: OVERVIEW */}
+          {activeTab === 'overview' && (
+            <div className="space-y-6">
+              {/* 4-Card KPI Strip */}
+              <div className="grid grid-cols-2 gap-3.5 sm:gap-4 xl:grid-cols-4">
+                <button
+                  type="button"
+                  onClick={handleOpenInsights}
+                  className="group rounded-2xl border border-slate-200/80 bg-white p-4 sm:p-5 text-left shadow-sm transition hover:border-indigo-300 hover:shadow-md dark:border-slate-800 dark:bg-slate-900 dark:hover:border-indigo-500/50"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                      {t(effectiveLang, 'Profile views')}
+                    </span>
+                    <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-300">
+                      <Eye className="h-4 w-4" />
+                    </span>
+                  </div>
+                  <p className="mt-3 text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
+                    {business.plan === 'premium' && insightsData
+                      ? insightsData.businessViews.toLocaleString()
+                      : business.plan === 'premium'
+                      ? '—'
+                      : 'PRO'}
+                  </p>
+                  <p className="mt-1 flex items-center gap-1 text-[11px] font-medium text-indigo-600 dark:text-indigo-400">
+                    {business.plan === 'premium' ? t(effectiveLang, 'View full insights') : t(effectiveLang, 'Upgrade Plan')}
+                    <ArrowUpRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                  </p>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('posts')}
+                  className="group rounded-2xl border border-slate-200/80 bg-white p-4 sm:p-5 text-left shadow-sm transition hover:border-emerald-300 hover:shadow-md dark:border-slate-800 dark:bg-slate-900 dark:hover:border-emerald-500/50"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                      {t(effectiveLang, 'My Posts')}
+                    </span>
+                    <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300">
+                      <FileText className="h-4 w-4" />
+                    </span>
+                  </div>
+                  <p className="mt-3 text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
+                    {businessPosts.length}
+                  </p>
+                  <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+                    {businessPosts.length === 1 ? 'Published post' : 'Published posts'}
+                  </p>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('banners')}
+                  className="group rounded-2xl border border-slate-200/80 bg-white p-4 sm:p-5 text-left shadow-sm transition hover:border-amber-300 hover:shadow-md dark:border-slate-800 dark:bg-slate-900 dark:hover:border-amber-500/50"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                      {t(effectiveLang, 'My Banners')}
+                    </span>
+                    <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-300">
+                      <Image className="h-4 w-4" />
+                    </span>
+                  </div>
+                  <p className="mt-3 text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
+                    {promotionRequests.length}
+                  </p>
+                  <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+                    {activeBannersCount} active
+                  </p>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('notifications')}
+                  className="group rounded-2xl border border-slate-200/80 bg-white p-4 sm:p-5 text-left shadow-sm transition hover:border-violet-300 hover:shadow-md dark:border-slate-800 dark:bg-slate-900 dark:hover:border-violet-500/50"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                      {t(effectiveLang, 'Notifications')}
+                    </span>
+                    <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-violet-50 text-violet-600 dark:bg-violet-500/15 dark:text-violet-300">
+                      <Bell className="h-4 w-4" />
+                    </span>
+                  </div>
+                  <p className="mt-3 text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
+                    {notificationHistory.length}
+                  </p>
+                  <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+                    Sent &amp; scheduled history
+                  </p>
+                </button>
+              </div>
+
+              {/* Asymmetric Bento Grid */}
+              <div className="grid gap-6 xl:grid-cols-3">
+                {/* Left Column (2/3) */}
+                <div className="space-y-6 xl:col-span-2">
+                  {/* Quick Tools Grid */}
+                  <section className="rounded-2xl border border-slate-200/80 bg-white p-5 sm:p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+                    <div className="flex items-center justify-between mb-4">
+                      <div>
+                        <h2 className="text-base font-semibold text-slate-900 dark:text-white">
+                          {t(effectiveLang, 'Quick actions')}
+                        </h2>
+                        <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                          {t(effectiveLang, 'Edit, promote, QR, colors, help, and account.')}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      {quickToolCards.map((card) => {
+                        const inner = (
+                          <>
+                            <span className={`flex h-10 w-10 items-center justify-center rounded-xl transition group-hover:scale-105 ${card.tint}`}>
+                              {card.busy ? <Loader2 className="h-5 w-5 animate-spin" /> : card.icon}
+                            </span>
+                            <div className="mt-3 min-w-0">
+                              <p className="text-sm font-semibold text-slate-900 dark:text-white">{card.label}</p>
+                              <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400 line-clamp-2">{card.desc}</p>
+                            </div>
+                          </>
+                        );
+                        const cls =
+                          'group flex flex-col rounded-xl border border-slate-200/70 bg-slate-50/40 p-4 text-left transition hover:border-slate-300 hover:bg-white hover:shadow-xs dark:border-slate-800 dark:bg-slate-800/40 dark:hover:border-slate-700 dark:hover:bg-slate-800';
+                        return card.href ? (
+                          <Link key={card.label} href={card.href} className={cls}>
+                            {inner}
+                          </Link>
+                        ) : (
+                          <button key={card.label} type="button" onClick={card.onClick} disabled={card.busy} className={cls}>
+                            {inner}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </section>
+
+                  {/* Recent Notifications Preview */}
+                  <section className="rounded-2xl border border-slate-200/80 bg-white p-5 sm:p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+                    <div className="flex items-center justify-between mb-4">
+                      <div>
+                        <h2 className="text-base font-semibold text-slate-900 dark:text-white">
+                          {t(effectiveLang, 'Recent notifications')}
+                        </h2>
+                        <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                          Latest updates &amp; area blasts sent from your business.
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab('notifications')}
+                        className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-indigo-600 transition hover:bg-indigo-50 dark:text-indigo-400 dark:hover:bg-indigo-950/50"
+                      >
+                        {t(effectiveLang, 'View all')}
+                        <ChevronRight className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                    {notificationHistoryLoading ? (
+                      <div className="space-y-2.5">
+                        <div className="skeleton h-14 w-full rounded-xl" />
+                        <div className="skeleton h-14 w-full rounded-xl" />
+                      </div>
+                    ) : notificationHistory.length === 0 ? (
+                      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-xl border border-dashed border-slate-200 bg-slate-50/50 p-5 dark:border-slate-700 dark:bg-slate-800/30">
+                        <div>
+                          <p className="text-sm font-medium text-slate-700 dark:text-slate-200">No notifications sent yet</p>
+                          <p className="text-xs text-slate-500 dark:text-slate-400">Announce a promotion, event, or new arrival to customers.</p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setActiveTab('notifications')}
+                          className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-600 dark:bg-indigo-600"
+                        >
+                          <Send className="h-3.5 w-3.5" />
+                          Create update
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="divide-y divide-slate-100 dark:divide-slate-800">
+                        {notificationHistory.slice(0, 3).map((item) => (
+                          <div key={item.id} className="flex items-start justify-between gap-3 py-3 first:pt-0 last:pb-0">
+                            <div className="min-w-0">
+                              <p className="truncate text-sm font-medium text-slate-900 dark:text-white">{item.title}</p>
+                              <p className="mt-0.5 line-clamp-1 text-xs text-slate-500 dark:text-slate-400">{item.body}</p>
+                            </div>
+                            <span
+                              className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                                item.status === 'sent'
+                                  ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300'
+                                  : item.status === 'pending'
+                                  ? 'bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300'
+                                  : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
+                              }`}
+                            >
+                              {item.status}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </section>
+                </div>
+
+                {/* Right Column (1/3) */}
+                <div className="space-y-6">
+                  {/* Brand Appearance Mini Preview */}
+                  <section className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+                    <div className="h-20 w-full relative" style={{ background: pagePreviewBackground }}>
+                      <span className="absolute right-3 top-3 rounded-full bg-black/25 px-2.5 py-0.5 text-[10px] font-semibold text-white backdrop-blur-xs">
+                        {slugUseGradientInput ? 'Gradient' : 'Solid'}
+                      </span>
+                    </div>
+                    <div className="p-5">
+                      <div className="flex items-center justify-between gap-2">
+                        <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+                          {t(effectiveLang, 'Business Page Colors')}
+                        </h3>
+                        <div className="flex -space-x-1.5">
+                          <span
+                            className="h-5 w-5 rounded-full ring-2 ring-white dark:ring-slate-900"
+                            style={{ backgroundColor: sanitizeHexColor(slugPrimaryColorInput, DEFAULT_SLUG_PRIMARY) }}
+                          />
+                          <span
+                            className="h-5 w-5 rounded-full ring-2 ring-white dark:ring-slate-900"
+                            style={{ backgroundColor: sanitizeHexColor(slugSecondaryColorInput, DEFAULT_SLUG_SECONDARY) }}
+                          />
+                          <span
+                            className="h-5 w-5 rounded-full ring-2 ring-white dark:ring-slate-900"
+                            style={{ backgroundColor: retailSearchPreview }}
+                          />
+                        </div>
+                      </div>
+                      <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
+                        Match your public storefront buttons, headers, and search accents to your brand.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => setPageColorsOpen(true)}
+                        className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                      >
+                        <Palette className="h-3.5 w-3.5" />
+                        Customize colors
+                      </button>
+                    </div>
+                  </section>
+
+                  {/* Recent Posts Preview */}
+                  <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+                    <div className="flex items-center justify-between mb-3">
+                      <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+                        {t(effectiveLang, 'My Posts')}
+                      </h3>
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab('posts')}
+                        className="text-xs font-semibold text-indigo-600 hover:underline dark:text-indigo-400"
+                      >
+                        View all
+                      </button>
+                    </div>
+                    {businessPosts.length === 0 ? (
+                      <p className="text-xs text-slate-500 dark:text-slate-400 py-3">
+                        No posts published yet. Share updates in the community to reach local customers.
+                      </p>
+                    ) : (
+                      <div className="space-y-2.5">
+                        {businessPosts.slice(0, 2).map((post) => (
+                          <Link
+                            key={post.id}
+                            href={`/community/post/${post.id}`}
+                            className="flex items-center gap-3 rounded-xl border border-slate-100 bg-slate-50/50 p-2.5 transition hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-800/40 dark:hover:bg-slate-800"
+                          >
+                            {post.image ? (
+                              <img src={post.image} alt="" className="h-11 w-11 shrink-0 rounded-lg object-cover" />
+                            ) : (
+                              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-slate-200/70 text-slate-500 dark:bg-slate-700 dark:text-slate-300">
+                                <FileText className="h-4 w-4" />
+                              </span>
+                            )}
+                            <div className="min-w-0 flex-1">
+                              <p className="truncate text-xs font-semibold text-slate-900 dark:text-white">
+                                {post.title || 'Untitled post'}
+                              </p>
+                              <p className="mt-0.5 text-[11px] text-slate-400">
+                                {new Date(post.created_at).toLocaleDateString()} · {post.likes_post ?? 0} likes
+                              </p>
+                            </div>
+                          </Link>
+                        ))}
+                      </div>
+                    )}
+                  </section>
+
+                  {/* Mobile-only Support & Logout Card */}
+                  <section className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm lg:hidden dark:border-slate-800 dark:bg-slate-900 space-y-3">
+                    <div className="grid grid-cols-3 gap-2">
+                      <Link
+                        href="/faq"
+                        className="flex flex-col items-center gap-1 rounded-xl bg-slate-50 py-2.5 text-[11px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300"
+                      >
+                        <CircleHelp className="h-4 w-4" />
+                        {t(effectiveLang, 'FAQ')}
+                      </Link>
+                      <Link
+                        href="/contact"
+                        className="flex flex-col items-center gap-1 rounded-xl bg-slate-50 py-2.5 text-[11px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300"
+                      >
+                        <Phone className="h-4 w-4" />
+                        {t(effectiveLang, 'Contact')}
+                      </Link>
+                      <Link
+                        href="/settings"
+                        className="flex flex-col items-center gap-1 rounded-xl bg-slate-50 py-2.5 text-[11px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300"
+                      >
+                        <Settings className="h-4 w-4" />
+                        {t(effectiveLang, 'Settings')}
+                      </Link>
+                    </div>
+                    <select
+                      value={lang}
+                      onChange={(e) => setLang(e.target.value)}
+                      className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                    >
+                      {supportedLanguages.map(({ code, name, emoji }) => (
+                        <option key={code} value={code}>
+                          {emoji} {getNativeLanguageName(code, name)}
+                        </option>
+                      ))}
+                    </select>
+                    <button
+                      type="button"
+                      onClick={handleHeaderLogout}
+                      disabled={loggingOut}
+                      className="flex w-full items-center justify-center gap-2 rounded-xl border border-rose-200 bg-rose-50 py-2 text-xs font-semibold text-rose-600 dark:border-rose-900/50 dark:bg-rose-950/30 dark:text-rose-300"
+                    >
+                      <LogOut className="h-3.5 w-3.5" />
+                      {t(effectiveLang, 'Logout')}
+                    </button>
+                  </section>
+                </div>
               </div>
             </div>
           )}
 
-          <div className="px-4 py-6 sm:px-6">
-            <div className="space-y-6">
-                <section className={dashboardFbOuter}>
-                  <div className={dashboardFbHeader}>
-                    <h2 className="text-[17px] font-bold leading-tight text-[#050505] dark:text-gray-100">
-                      {t(effectiveLang, 'Notifications & content')}
-                    </h2>
-                    <p className="mt-1 text-[13px] leading-snug text-[#65676B] dark:text-gray-400">
-                      {t(effectiveLang, 'Alerts, posts, history, and banners.')}
-                    </p>
-                  </div>
-                  <div className={dashboardFbCanvas}>
-                <div className="grid grid-cols-2 gap-2">
-                {planSettings && (
-                  <div id="send-notification" className={`relative ${dashboardFbPanelShell} ${sendNotificationExpanded ? 'col-span-2' : ''}`}>
-                    <button
-                      type="button"
-                      onClick={() => setSendNotificationExpanded((prev) => !prev)}
-                      className={dashboardFbPanelTrigger}
+          {/* TAB: NOTIFICATIONS */}
+          {activeTab === 'notifications' && (
+            <div className="grid gap-6 xl:grid-cols-5">
+              <div className="xl:col-span-3">{renderNotificationComposer()}</div>
+              <div className="xl:col-span-2">{renderNotificationHistory()}</div>
+            </div>
+          )}
+
+          {/* TAB: MY POSTS */}
+          {activeTab === 'posts' && (
+            <section className="rounded-2xl border border-slate-200/80 bg-white p-5 sm:p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4 dark:border-slate-800">
+                <div>
+                  <h2 className="text-base font-semibold text-slate-900 dark:text-white">
+                    {t(effectiveLang, 'My Posts')} ({businessPosts.length})
+                  </h2>
+                  <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                    All community posts published by your business.
+                  </p>
+                </div>
+              </div>
+              {businessPostsLoading ? (
+                <div className="mt-5 grid gap-4 sm:grid-cols-2">
+                  {[...Array(4)].map((_, i) => (
+                    <div key={i} className="skeleton h-44 w-full rounded-xl" />
+                  ))}
+                </div>
+              ) : businessPosts.length === 0 ? (
+                <div className="mt-5 rounded-xl border border-dashed border-slate-200 p-10 text-center dark:border-slate-700">
+                  <FileText className="mx-auto h-9 w-9 text-slate-300 dark:text-slate-600" />
+                  <p className="mt-2 text-sm font-medium text-slate-600 dark:text-slate-300">No posts yet.</p>
+                </div>
+              ) : (
+                <div className="mt-5 grid gap-4 sm:grid-cols-2">
+                  {businessPosts.map((post) => (
+                    <div
+                      key={post.id}
+                      className="flex flex-col rounded-2xl border border-slate-200/80 bg-slate-50/40 overflow-hidden transition hover:border-slate-300 hover:shadow-xs dark:border-slate-800 dark:bg-slate-800/40"
                     >
-                      <span className={dashboardFbIconWrap}>
-                        <Bell className="h-5 w-5 shrink-0" aria-hidden />
-                      </span>
-                      <span className="min-w-0 flex-1 text-left">
-                        <span className={dashboardFbPanelTitle}>{t(effectiveLang, 'Send Notification')}</span>
-                      </span>
-                      <span className="flex shrink-0 items-center gap-1.5">
-                        <span className="hidden text-[10px] font-semibold uppercase tracking-wide text-emerald-600 dark:text-emerald-400 sm:inline">
-                          {planSettings.plan?.toString().toUpperCase() || 'PLAN'}
-                        </span>
-                        {sendNotificationExpanded ? (
-                          <ChevronUp className="h-4 w-4 text-slate-500" />
-                        ) : (
-                          <ChevronDown className="h-4 w-4 text-slate-500" />
-                        )}
-                      </span>
-                    </button>
-                    {sendNotificationExpanded && (
-                    <div className="px-5 pb-5 pt-0 space-y-4">
-                    <div className="flex flex-wrap gap-2 text-xs text-slate-600 dark:text-gray-200">
-                      <span className="rounded-full bg-slate-100 dark:bg-gray-700 px-2.5 py-1">
-                        Per week: {planSettings.max_follower_notifications_per_week}
-                      </span>
-                      <span className="rounded-full bg-slate-100 dark:bg-gray-700 px-2.5 py-1">
-                        Per day: {planSettings.max_follower_notifications_per_day}
-                      </span>
-                      <span className="rounded-full bg-slate-100 dark:bg-gray-700 px-2.5 py-1">
-                        Min minutes: {planSettings.min_minutes_between_notifications}
-                      </span>
-                    </div>
-                    <div className="mt-4 grid gap-2 sm:grid-cols-2">
-                      <label className="flex items-center gap-2 rounded-xl border border-emerald-200 dark:border-gray-600 bg-emerald-50 dark:bg-gray-700 px-3 py-2 text-sm text-emerald-700 dark:text-gray-200 shadow-sm">
-                        <input
-                          type="radio"
-                          name="notificationMode"
-                          value="followers"
-                          checked={notificationMode === 'followers'}
-                          onChange={() => setNotificationMode('followers')}
-                          className="accent-emerald-600"
+                      {post.video ? (
+                        <video
+                          src={post.video}
+                          controls
+                          preload="metadata"
+                          className="h-44 w-full bg-black object-cover"
                         />
-                        Notify followers
-                      </label>
-                      <label className={`flex items-center gap-2 rounded-xl border border-rose-200 dark:border-gray-600 bg-rose-50 dark:bg-gray-700 px-3 py-2 text-sm text-rose-700 dark:text-gray-100 shadow-sm ${!isAreaBlastAvailable ? 'opacity-50' : ''}`}>
-                        <input
-                          type="radio"
-                          name="notificationMode"
-                          value="area_blast"
-                          checked={notificationMode === 'area_blast'}
-                          onChange={() => setNotificationMode('area_blast')}
-                          disabled={!isAreaBlastAvailable}
-                          className="accent-rose-600"
+                      ) : post.image ? (
+                        <img
+                          src={post.image}
+                          alt={post.title || 'Post image'}
+                          className="h-44 w-full object-cover bg-slate-100 dark:bg-slate-800"
                         />
-                        Area blast ({areaBlastRadiusMiles} miles)
-                      </label>
-                    </div>
-                    {notificationMode === 'area_blast' && (
-                      <div className="mt-3 rounded-xl border border-slate-200 dark:border-gray-600 bg-slate-50 dark:bg-gray-700/80 px-4 py-3 text-sm text-slate-600 dark:text-gray-200 space-y-3">
-                        <div>
-                          Sends to users who have shared location near your business. Max radius: {planSettings.max_blast_radius_miles} miles.
-                        </div>
-                        <div className="flex items-center gap-3">
-                          <input
-                            type="range"
-                            min={1}
-                            max={Math.max(1, planSettings.max_blast_radius_miles || 1)}
-                            value={areaBlastRadiusMiles}
-                            onChange={(e) => setAreaBlastRadiusMiles(Number(e.target.value))}
-                            className="w-full accent-indigo-600"
-                            disabled={!isAreaBlastAvailable}
-                          />
-                          <span className="text-xs font-semibold text-slate-700 dark:text-gray-200">
-                            {areaBlastRadiusMiles} mi
-                          </span>
-                        </div>
-                      </div>
-                    )}
-                    {notificationMode === 'followers' && !canSendNotifications && (
-                      <div className="mt-3 rounded-xl border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-900/30 px-4 py-3 text-sm text-amber-800 dark:text-amber-200">
-                        Upgrade your plan to enable follower notifications.
-                      </div>
-                    )}
-                    {notificationMode === 'area_blast' && areaBlastRequiresApproval && (
-                      <div className="mt-3 rounded-xl border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-900/30 px-4 py-3 text-sm text-amber-800 dark:text-amber-200">
-                        Area blasts require admin approval.
-                      </div>
-                    )}
-                    <div className="mt-4 grid gap-3">
-                      <div>
-                        <label className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-gray-200">
-                          Title
-                        </label>
-                        <input
-                          value={notificationTitle}
-                          onChange={(e) => setNotificationTitle(e.target.value)}
-                          maxLength={140}
-                          disabled={
-                            sendingNotification ||
-                            (notificationMode === 'followers' && !canSendNotifications) ||
-                            (notificationMode === 'area_blast' && !canRequestAreaBlast)
-                          }
-                          className="mt-1 w-full rounded-xl border border-slate-200 dark:border-gray-600 bg-white dark:bg-gray-700 px-3 py-2 text-sm text-slate-900 dark:text-gray-100 shadow-sm focus:border-indigo-300 focus:outline-none focus:ring-2 focus:ring-indigo-200 dark:placeholder-gray-400"
-                          placeholder={t(effectiveLang, 'e.g. New menu items just dropped!')}
-                        />
-                      </div>
-                      <div>
-                        <label className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-gray-200">
-                          Message
-                        </label>
-                        <textarea
-                          value={notificationBody}
-                          onChange={(e) => setNotificationBody(e.target.value)}
-                          maxLength={1000}
-                          rows={4}
-                          disabled={
-                            sendingNotification ||
-                            (notificationMode === 'followers' && !canSendNotifications) ||
-                            (notificationMode === 'area_blast' && !canRequestAreaBlast)
-                          }
-                          className="mt-1 w-full rounded-xl border border-slate-200 dark:border-gray-600 bg-white dark:bg-gray-700 px-3 py-2 text-sm text-slate-900 dark:text-gray-100 shadow-sm focus:border-indigo-300 focus:outline-none focus:ring-2 focus:ring-indigo-200 dark:placeholder-gray-400"
-                          placeholder={t(effectiveLang, 'Tell followers about a new item, promotion, or update.')}
-                        />
-                      </div>
-                      <div className="flex items-center justify-between text-xs text-slate-500 dark:text-gray-200">
-                        <span>{notificationTitle.length}/140</span>
-                        <span>{notificationBody.length}/1000</span>
-                      </div>
-                      <div>
-                        <button
-                          onClick={sendNotification}
-                          disabled={
-                            sendingNotification ||
-                            (notificationMode === 'followers' && !canSendNotifications) ||
-                            (notificationMode === 'area_blast' && !canRequestAreaBlast)
-                          }
-                          className={`inline-flex items-center justify-center rounded-xl px-4 py-2 text-sm font-semibold text-white shadow-sm transition ${
-                            sendingNotification ||
-                            (notificationMode === 'followers' && !canSendNotifications) ||
-                            (notificationMode === 'area_blast' && !canRequestAreaBlast)
-                              ? 'bg-slate-400'
-                              : 'bg-indigo-600 hover:bg-indigo-500'
-                          }`}
-                        >
-                          {sendingNotification
-                            ? 'Sending…'
-                            : notificationMode === 'area_blast' && areaBlastRequiresApproval
-                            ? 'Request Approval'
-                            : 'Send Notification'}
-                        </button>
-                      </div>
-                    </div>
-                    </div>
-                    )}
-                  </div>
-                )}
-
-                <div className={`relative ${dashboardFbPanelShell} ${myPostsExpanded ? 'col-span-2' : ''}`}>
-                  <span className="absolute right-2 top-2 z-10 inline-flex h-5 min-w-[1.25rem] items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-semibold leading-none text-white">
-                    {businessPosts.length > 99 ? '99+' : businessPosts.length}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setMyPostsExpanded((prev) => !prev)}
-                    className={dashboardFbPanelTrigger}
-                  >
-                    <span className={dashboardFbIconWrap}>
-                      <FileText className="h-5 w-5 shrink-0" aria-hidden />
-                    </span>
-                    <span id="my-posts" className={`min-w-0 flex-1 text-left ${dashboardFbPanelTitle}`}>
-                      {t(effectiveLang, 'My Posts')}
-                    </span>
-                    <span className="flex shrink-0 items-center gap-1.5">
-                      {myPostsExpanded ? (
-                        <ChevronUp className="h-4 w-4 text-slate-500" />
-                      ) : (
-                        <ChevronDown className="h-4 w-4 text-slate-500" />
-                      )}
-                    </span>
-                  </button>
-                  {myPostsExpanded && (
-                    <div className="px-5 pb-5 pt-0">
-                      {businessPostsLoading ? (
-                        <div className="text-slate-500 dark:text-gray-400">{t(effectiveLang, 'Loading posts...')}</div>
-                      ) : businessPosts.length === 0 ? (
-                        <div className="rounded-2xl border border-dashed border-slate-300 dark:border-gray-600 p-6 text-center text-slate-500 dark:text-gray-400">
-                          No posts yet.
-                        </div>
-                      ) : (
-                        <div className="mt-3 space-y-3">
-                          {businessPosts.map((post) => (
-                            <div
-                              key={post.id}
-                              className="rounded-2xl border border-slate-200 dark:border-gray-600 bg-white dark:bg-gray-800 p-4 shadow-sm"
+                      ) : null}
+                      <div className="flex flex-1 flex-col p-4">
+                        <p className="text-sm font-semibold text-slate-900 dark:text-white line-clamp-2">
+                          {post.title || 'Untitled post'}
+                        </p>
+                        <p className="mt-1.5 text-xs leading-relaxed text-slate-600 dark:text-slate-300 line-clamp-3">
+                          {post.body || 'No post body'}
+                        </p>
+                        <div className="mt-auto pt-4 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span>{new Date(post.created_at).toLocaleDateString()}</span>
+                            <span>·</span>
+                            <span>Likes: {post.likes_post ?? 0}</span>
+                            <span>·</span>
+                            <span>Comments: {businessPostCommentCounts[post.id] ?? 0}</span>
+                          </div>
+                          <div className="flex items-center gap-1.5">
+                            <Link
+                              href={`/community/post/${post.id}`}
+                              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
                             >
-                              <div className="flex flex-wrap items-start justify-between gap-3">
-                                <div className="min-w-0 flex-1">
-                                  <p className="text-sm font-semibold text-slate-900 dark:text-gray-100 line-clamp-2">
-                                    {post.title || 'Untitled post'}
-                                  </p>
-                                  <p className="mt-1 text-sm text-slate-600 dark:text-gray-300 line-clamp-3">
-                                    {post.body || 'No post body'}
-                                  </p>
-                                  {post.video ? (
-                                    <div className="mt-3 overflow-hidden rounded-xl border border-slate-200 dark:border-gray-600 bg-black">
-                                      <video
-                                        src={post.video}
-                                        controls
-                                        preload="metadata"
-                                        className="h-auto max-h-64 w-full"
-                                      />
-                                    </div>
-                                  ) : post.image ? (
-                                    <div className="mt-3 overflow-hidden rounded-xl border border-slate-200 dark:border-gray-600 bg-slate-100 dark:bg-gray-700">
-                                      <img
-                                        src={post.image}
-                                        alt={post.title || 'Post image'}
-                                        className="h-auto max-h-64 w-full object-cover"
-                                      />
-                                    </div>
-                                  ) : null}
-                                  <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-gray-400">
-                                    <span>{new Date(post.created_at).toLocaleString()}</span>
-                                    <span>Likes: {post.likes_post ?? 0}</span>
-                                    <span>Comments: {businessPostCommentCounts[post.id] ?? 0}</span>
-                                  </div>
-                                </div>
-                                <div className="flex items-center gap-2">
-                                  <Link
-                                    href={`/community/post/${post.id}`}
-                                    className="rounded-full border border-slate-200 dark:border-gray-600 bg-slate-50 dark:bg-gray-700 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-gray-200 hover:bg-slate-100 dark:hover:bg-gray-600"
-                                  >
-                                    View
-                                  </Link>
-                                  <button
-                                    type="button"
-                                    onClick={() => deleteBusinessPost(post.id)}
-                                    disabled={deletingBusinessPostId === post.id}
-                                    className="rounded-full border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-600 hover:bg-rose-100 dark:border-rose-800 dark:bg-rose-900/30 dark:text-rose-200 dark:hover:bg-rose-900/50 disabled:opacity-50"
-                                  >
-                                    {deletingBusinessPostId === post.id ? 'Deleting...' : 'Delete'}
-                                  </button>
-                                </div>
-                              </div>
-                            </div>
-                          ))}
+                              <ExternalLink className="h-3 w-3" />
+                              View
+                            </Link>
+                            <button
+                              type="button"
+                              onClick={() => deleteBusinessPost(post.id)}
+                              disabled={deletingBusinessPostId === post.id}
+                              className="rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-600 hover:bg-rose-100 disabled:opacity-50 dark:border-rose-800/60 dark:bg-rose-950/40 dark:text-rose-300"
+                            >
+                              {deletingBusinessPostId === post.id ? 'Deleting...' : 'Delete'}
+                            </button>
+                          </div>
                         </div>
-                      )}
+                      </div>
                     </div>
-                  )}
+                  ))}
                 </div>
+              )}
+            </section>
+          )}
 
-                <div className={`relative ${dashboardFbPanelShell} ${previousNotificationsExpanded ? 'col-span-2' : ''}`}>
-                  <span className="absolute right-2 top-2 z-10 inline-flex h-5 min-w-[1.25rem] items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-semibold leading-none text-white">
-                    {notificationHistory.length > 99 ? '99+' : notificationHistory.length}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setPreviousNotificationsExpanded((prev) => !prev)}
-                    className={dashboardFbPanelTrigger}
+          {/* TAB: MY BANNERS */}
+          {activeTab === 'banners' && (
+            <section className="rounded-2xl border border-slate-200/80 bg-white p-5 sm:p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4 dark:border-slate-800">
+                <div>
+                  <h2 className="text-base font-semibold text-slate-900 dark:text-white">
+                    {t(effectiveLang, 'My Banners')} ({promotionRequests.length})
+                  </h2>
+                  <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                    Manage active, pending, and past promotion banners.
+                  </p>
+                </div>
+                <Link
+                  href="/promote"
+                  className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white transition hover:bg-indigo-600 dark:bg-indigo-600 dark:hover:bg-indigo-500"
+                >
+                  <Megaphone className="h-3.5 w-3.5" />
+                  {t(effectiveLang, 'Promote your business')}
+                </Link>
+              </div>
+              {promotionRequestsLoading ? (
+                <div className="mt-5 space-y-3">
+                  {[...Array(3)].map((_, i) => (
+                    <div key={i} className="skeleton h-24 w-full rounded-xl" />
+                  ))}
+                </div>
+              ) : promotionRequests.length === 0 ? (
+                <div className="mt-5 rounded-xl border border-dashed border-slate-200 p-10 text-center dark:border-slate-700">
+                  <Image className="mx-auto h-9 w-9 text-slate-300 dark:text-slate-600" />
+                  <p className="mt-2 text-sm font-medium text-slate-600 dark:text-slate-300">No promotion banners yet.</p>
+                  <Link
+                    href="/promote"
+                    className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-600 hover:underline dark:text-indigo-400"
                   >
-                    <span className={dashboardFbIconWrap}>
-                      <Bell className="h-5 w-5 shrink-0" aria-hidden />
-                    </span>
-                    <span className={`min-w-0 flex-1 text-left ${dashboardFbPanelTitle}`}>{t(effectiveLang, 'Previous Notifications')}</span>
-                    <span className="flex shrink-0 items-center gap-1.5">
-                      {previousNotificationsExpanded ? (
-                        <ChevronUp className="h-4 w-4 text-slate-500" />
-                      ) : (
-                        <ChevronDown className="h-4 w-4 text-slate-500" />
-                      )}
-                    </span>
-                  </button>
-                  {previousNotificationsExpanded && (
-                    <div className="px-5 pb-5 pt-0">
-                      {notificationHistoryLoading ? (
-                        <div className="text-slate-500 dark:text-gray-400">{t(effectiveLang, 'Loading history...')}</div>
-                      ) : notificationHistory.length === 0 ? (
-                        <div className="rounded-2xl border border-dashed border-slate-300 dark:border-gray-600 p-6 text-center text-slate-500 dark:text-gray-400">
-                          No notifications sent yet.
-                        </div>
-                      ) : (
-                        <div className="mt-3 space-y-3">
-                          {notificationHistory.map((item) => {
-                            const status =
-                              item.status === 'pending'
-                                ? { label: 'Pending', color: 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-200' }
-                                : item.status === 'approved'
-                                ? { label: t(effectiveLang, 'Approved'), color: 'bg-rose-100 text-rose-700 dark:bg-rose-900/30 dark:text-rose-200' }
-                                : item.status === 'rejected'
-                                ? { label: 'Rejected', color: 'bg-rose-100 text-rose-700 dark:bg-rose-900/30 dark:text-rose-200' }
-                                : { label: 'Sent', color: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-200' };
-                            const kind = item.kind === 'area_blast' ? 'Area Blast' : 'Notification';
-                            return (
-                              <div
-                                key={item.id}
-                                className="rounded-2xl border border-slate-200 dark:border-gray-600 bg-white dark:bg-gray-800 p-4 shadow-sm"
-                              >
-                                <div className="flex flex-wrap items-center justify-between gap-3">
-                                  <div>
-                                    <p className="text-sm font-semibold text-slate-900 dark:text-gray-100">{item.title}</p>
-                                    <p className="mt-1 text-xs font-semibold uppercase tracking-wide text-indigo-500">
-                                      {kind}
-                                    </p>
-                                  </div>
-                                  <div className="flex items-center gap-2 text-xs">
-                                    <span className={`rounded-full px-2.5 py-1 font-semibold ${status.color}`}>
-                                      {status.label}
-                                    </span>
-                                    <span className="text-slate-400 dark:text-gray-500">
-                                      {new Date(item.created_at).toLocaleString()}
-                                    </span>
-                                    <button
-                                      onClick={() => setNotificationToDelete(item)}
-                                      className="rounded-full border border-rose-200 bg-rose-50 dark:border-rose-800 dark:bg-rose-900/30 px-2.5 py-1 text-xs font-semibold text-rose-600 dark:text-rose-200 hover:bg-rose-100 dark:hover:bg-rose-900/50"
-                                    >
-                                      Delete
-                                    </button>
-                                  </div>
-                                </div>
-                                <p className="mt-2 text-sm text-slate-600 dark:text-gray-300">{item.body}</p>
-                                <div className="mt-3 flex flex-wrap gap-2 text-xs text-slate-500 dark:text-gray-400">
-                                  {typeof item.data?.radius_miles === 'number' && (
-                                    <span className="rounded-full bg-slate-100 dark:bg-gray-700 px-2.5 py-1">
-                                      Radius: {item.data.radius_miles} miles
-                                    </span>
-                                  )}
-                                  {typeof item.data?.sent_count === 'number' && (
-                                    <span className="rounded-full bg-slate-100 dark:bg-gray-700 px-2.5 py-1">
-                                      Sent: {item.data.sent_count}
-                                    </span>
-                                  )}
-                                </div>
-                              </div>
-                            );
-                          })}
-                        </div>
-                      )}
-                    </div>
-                  )}
+                    Promote your business
+                    <ArrowUpRight className="h-3.5 w-3.5" />
+                  </Link>
                 </div>
-
-                <div className={`relative ${dashboardFbPanelShell} ${promotionBannersExpanded ? 'col-span-2' : ''}`}>
-                  <span className="absolute right-2 top-2 z-10 inline-flex h-5 min-w-[1.25rem] items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-semibold leading-none text-white">
-                    {promotionRequests.length > 99 ? '99+' : promotionRequests.length}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setPromotionBannersExpanded((prev) => !prev)}
-                    className={dashboardFbPanelTrigger}
-                  >
-                    <span className={dashboardFbIconWrap}>
-                      <Image className="h-5 w-5 shrink-0" aria-hidden />
-                    </span>
-                    <span id="my-banners" className={`min-w-0 flex-1 text-left ${dashboardFbPanelTitle}`}>
-                      {t(effectiveLang, 'My Banners')}
-                    </span>
-                    <span className="flex shrink-0 items-center gap-1.5">
-                      {promotionBannersExpanded ? (
-                        <ChevronUp className="h-4 w-4 text-slate-500" />
-                      ) : (
-                        <ChevronDown className="h-4 w-4 text-slate-500" />
-                      )}
-                    </span>
-                  </button>
-                  {promotionBannersExpanded && (
-                    <div className="px-5 pb-5 pt-0">
-                      {promotionRequestsLoading ? (
-                        <div className="text-slate-500 dark:text-gray-400">{t(effectiveLang, 'Loading banners...')}</div>
-                      ) : promotionRequests.length === 0 ? (
-                        <div className="rounded-2xl border border-dashed border-slate-300 dark:border-gray-600 p-6 text-center text-slate-500 dark:text-gray-400">
-                          No promotion banners yet.{' '}
-                          <Link href="/promote" className="text-indigo-600 dark:text-indigo-400 font-medium hover:underline">
-                            Promote your business
-                          </Link>
+              ) : (
+                <div className="mt-5 grid gap-4 md:grid-cols-2">
+                  {promotionRequests.map((item) => {
+                    const statusConfig =
+                      item.status === 'pending_payment'
+                        ? { label: 'Payment pending', color: 'bg-sky-50 text-sky-700 ring-1 ring-inset ring-sky-600/20 dark:bg-sky-500/15 dark:text-sky-300' }
+                        : item.status === 'pending_review'
+                        ? { label: 'In review', color: 'bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-600/20 dark:bg-amber-500/15 dark:text-amber-300' }
+                        : item.status === 'active'
+                        ? { label: 'Active', color: 'bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-600/20 dark:bg-emerald-500/15 dark:text-emerald-300' }
+                        : item.status === 'approved'
+                        ? { label: t(effectiveLang, 'Approved'), color: 'bg-indigo-50 text-indigo-700 ring-1 ring-inset ring-indigo-600/20 dark:bg-indigo-500/15 dark:text-indigo-300' }
+                        : item.status === 'rejected'
+                        ? { label: 'Rejected', color: 'bg-rose-50 text-rose-700 ring-1 ring-inset ring-rose-600/20 dark:bg-rose-500/15 dark:text-rose-300' }
+                        : item.status === 'expired'
+                        ? { label: 'Expired', color: 'bg-slate-100 text-slate-600 ring-1 ring-inset ring-slate-500/20 dark:bg-slate-800 dark:text-slate-300' }
+                        : { label: 'In review', color: 'bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-600/20 dark:bg-amber-500/15 dark:text-amber-300' };
+                    const placementLabel = item.placement === 'home_feed' ? 'Home feed' : item.placement === 'community' ? 'Community' : 'Universal';
+                    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
+                    const imageUrl = item.image_path ? `${supabaseUrl}/storage/v1/object/public/feed-banners/${item.image_path}` : null;
+                    return (
+                      <div
+                        key={item.id}
+                        className="flex gap-4 rounded-2xl border border-slate-200/80 bg-slate-50/40 p-4 transition hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-800/40"
+                      >
+                        {imageUrl && (
+                          <div className="h-20 w-32 flex-shrink-0 overflow-hidden rounded-xl border border-slate-200 bg-slate-100 dark:border-slate-700 dark:bg-slate-800">
+                            <img src={imageUrl} alt="" className="h-full w-full object-cover" />
+                          </div>
+                        )}
+                        <div className="flex min-w-0 flex-1 flex-col">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                              {placementLabel} · {item.tier}
+                            </span>
+                            <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${statusConfig.color}`}>
+                              {statusConfig.label}
+                            </span>
+                          </div>
+                          <p className="mt-1.5 text-sm text-slate-700 dark:text-slate-200 line-clamp-2">
+                            {item.description || 'Promotion banner'}
+                          </p>
+                          <div className="mt-auto pt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+                            <span>{item.duration_days} days · {new Date(item.created_at).toLocaleDateString()}</span>
+                            <button
+                              type="button"
+                              onClick={() => setBannerToRemoveId(item.id)}
+                              className="rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-600 transition hover:bg-rose-100 dark:border-rose-800/60 dark:bg-rose-950/40 dark:text-rose-300"
+                            >
+                              Remove
+                            </button>
+                          </div>
                         </div>
-                      ) : (
-                        <div className="mt-3 space-y-3">
-                          {promotionRequests.map((item) => {
-                            const statusConfig =
-                              item.status === 'pending_payment'
-                                ? { label: 'Payment pending', color: 'bg-sky-100 text-sky-700 dark:bg-sky-900/30 dark:text-sky-200' }
-                                : item.status === 'pending_review'
-                                ? { label: 'In review', color: 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-200' }
-                                : item.status === 'active'
-                                ? { label: 'Active', color: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-200' }
-                                : item.status === 'approved'
-                                ? { label: t(effectiveLang, 'Approved'), color: 'bg-rose-100 text-rose-700 dark:bg-rose-900/30 dark:text-rose-200' }
-                                : item.status === 'rejected'
-                                ? { label: 'Rejected', color: 'bg-rose-100 text-rose-700 dark:bg-rose-900/30 dark:text-rose-200' }
-                                : item.status === 'expired'
-                                ? { label: 'Expired', color: 'bg-slate-100 text-slate-600 dark:bg-gray-700 dark:text-gray-300' }
-                                : { label: 'In review', color: 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-200' };
-                            const placementLabel = item.placement === 'home_feed' ? 'Home feed' : item.placement === 'community' ? 'Community' : 'Universal';
-                            const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
-                            const imageUrl = item.image_path ? `${supabaseUrl}/storage/v1/object/public/feed-banners/${item.image_path}` : null;
-                            return (
-                              <div
-                                key={item.id}
-                                className="rounded-2xl border border-slate-200 dark:border-gray-600 bg-white dark:bg-gray-800 p-4 shadow-sm"
-                              >
-                                <div className="flex gap-4">
-                                  {imageUrl && (
-                                    <div className="h-16 w-28 flex-shrink-0 overflow-hidden rounded-xl border border-slate-200 dark:border-gray-600 bg-slate-100 dark:bg-gray-700">
-                                      <img src={imageUrl} alt="" className="h-full w-full object-cover" />
-                                    </div>
-                                  )}
-                                  <div className="min-w-0 flex-1">
-                                    <div className="flex flex-wrap items-center justify-between gap-2">
-                                      <span className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-gray-400">
-                                        {placementLabel} · {item.tier}
-                                      </span>
-                                      <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${statusConfig.color}`}>
-                                        {statusConfig.label}
-                                      </span>
-                                    </div>
-                                    <p className="mt-1 text-sm text-slate-600 dark:text-gray-300 line-clamp-2">
-                                      {item.description || 'Promotion banner'}
-                                    </p>
-                                    <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-gray-400">
-                                      <span>{item.duration_days} days</span>
-                                      <span>{new Date(item.created_at).toLocaleDateString()}</span>
-                                      <button
-                                        type="button"
-                                        onClick={() => setBannerToRemoveId(item.id)}
-                                        className="ml-auto rounded-full border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-600 dark:border-rose-800 dark:bg-rose-900/30 dark:text-rose-200 hover:bg-rose-100 dark:hover:bg-rose-900/50"
-                                      >
-                                        Remove
-                                      </button>
-                                    </div>
-                                  </div>
-                                </div>
-                              </div>
-                            );
-                          })}
-                        </div>
-                      )}
-                    </div>
-                  )}
+                      </div>
+                    );
+                  })}
                 </div>
-                </div>
-                  </div>
-                </section>
+              )}
+            </section>
+          )}
 
-                <DashboardInlineActions
-                  title={t(effectiveLang, 'Quick actions')}
-                  subtitle={t(effectiveLang, 'Edit, promote, QR, colors, help, and account.')}
-                  items={burgerItems}
-                  showLanguage
-                />
-
-                <DashboardFavoritesSection
-                  loading={favoritesLoading}
-                  favoriteItems={favoriteItems}
-                  favoriteBusinesses={favorites}
-                  onRemoveItem={removeFavoriteItem}
-                  onRemoveBusiness={removeFavoriteBusiness}
-                  excludeBusinessId={business?.id}
-                />
+          {/* TAB: FAVORITES */}
+          {activeTab === 'favorites' && (
+            <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+              <DashboardFavoritesSection
+                loading={favoritesLoading}
+                favoriteItems={favoriteItems}
+                favoriteBusinesses={favorites}
+                onRemoveItem={removeFavoriteItem}
+                onRemoveBusiness={removeFavoriteBusiness}
+                excludeBusinessId={business?.id}
+              />
+            </div>
+          )}
 
                 <AppDialogView
                   open={Boolean(notificationToDelete)}
@@ -2504,14 +3181,15 @@ function BusinessDashboardContent() {
                 )}
 
                 {uiStatus !== 'approved' && (
-                  <div className="rounded-2xl border border-amber-200 bg-amber-50 px-5 py-4 text-sm text-amber-900">
-                    Your business is currently pending approval. You can still view and edit your business profile and online
-                    shop, but it will not be visible to other users until it has been approved.
+                  <div className="mt-6 flex items-start gap-3 rounded-2xl border border-amber-200/90 bg-amber-50/90 px-5 py-4 text-sm text-amber-900 dark:border-amber-800/60 dark:bg-amber-950/40 dark:text-amber-200">
+                    <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400" />
+                    <p>
+                      Your business is currently pending approval. You can still view and edit your business profile and online
+                      shop, but it will not be visible to other users until it has been approved.
+                    </p>
                   </div>
                 )}
-              </div>
-          </div>
-        </div>
+        </main>
       </div>
 
       <ConfirmModal

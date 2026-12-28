@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server';
+import { NextResponse, after } from 'next/server';
 import { cookies } from 'next/headers';
 import { createRouteHandlerClient } from '@supabase/auth-helpers-nextjs';
 import { createClient } from '@supabase/supabase-js';
@@ -125,14 +125,38 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Invalid recipient_entity_type' }, { status: 400 });
     }
 
-    const { data: blockRow } = await supabaseAdmin
-      .from('message_blocks')
-      .select('id')
-      .eq('blocker_id', recipient)
-      .eq('blocked_id', authedUser.id)
-      .maybeSingle();
+    // Run block check and sender label resolution in parallel to minimize send latency.
+    const [blockRes, bizRes, orgRes, raRes, profRes] = await Promise.all([
+      supabaseAdmin
+        .from('message_blocks')
+        .select('id')
+        .eq('blocker_id', recipient)
+        .eq('blocked_id', authedUser.id)
+        .maybeSingle(),
+      supabaseAdmin
+        .from('businesses')
+        .select('business_name')
+        .eq('owner_id', authedUser.id)
+        .order('created_at', { ascending: false })
+        .limit(1),
+      supabaseAdmin
+        .from('organizations')
+        .select('full_name, username')
+        .eq('user_id', authedUser.id)
+        .maybeSingle(),
+      supabaseAdmin
+        .from('registeredaccounts')
+        .select('full_name, first_name, last_name, username')
+        .eq('user_id', authedUser.id)
+        .maybeSingle(),
+      supabaseAdmin
+        .from('profiles')
+        .select('username')
+        .eq('id', authedUser.id)
+        .maybeSingle(),
+    ]);
 
-    if (blockRow) {
+    if (blockRes.data) {
       return NextResponse.json({ error: 'Recipient has blocked messages from you' }, { status: 403 });
     }
 
@@ -141,59 +165,33 @@ export async function POST(req: Request) {
 
     const bodyForDb = hasAttachment && !normalized ? '' : normalized;
 
-    const { data: bizNameRows } = await supabaseAdmin
-      .from('businesses')
-      .select('business_name')
-      .eq('owner_id', authedUser.id)
-      .order('created_at', { ascending: false })
-      .limit(1);
-    const bizName = String(bizNameRows?.[0]?.business_name || '').trim();
-
+    const bizName = String(bizRes.data?.[0]?.business_name || '').trim();
     let senderLabel: string | null = null;
     if (bizName) {
       senderLabel = bizName;
-    } else {
-      const { data: org } = await supabaseAdmin
-        .from('organizations')
-        .select('full_name, username')
-        .eq('user_id', authedUser.id)
-        .maybeSingle();
-      if (org) {
-        senderLabel =
-          String(org.full_name || '').trim() ||
-          String(org.username || '')
-            .trim()
-            .replace(/^@+/, '') ||
-          null;
-      }
+    } else if (orgRes.data) {
+      senderLabel =
+        String(orgRes.data.full_name || '').trim() ||
+        String(orgRes.data.username || '')
+          .trim()
+          .replace(/^@+/, '') ||
+        null;
     }
-    if (!senderLabel) {
-      const { data: ra } = await supabaseAdmin
-        .from('registeredaccounts')
-        .select('full_name, first_name, last_name, username')
-        .eq('user_id', authedUser.id)
-        .maybeSingle();
-      if (ra) {
-        const full = String(ra.full_name || '').trim();
-        const fn = String(ra.first_name || '').trim();
-        const ln = String(ra.last_name || '').trim();
-        const combined = `${fn} ${ln}`.trim();
-        senderLabel =
-          full ||
-          combined ||
-          String(ra.username || '')
-            .trim()
-            .replace(/^@+/, '') ||
-          null;
-      }
+    if (!senderLabel && raRes.data) {
+      const full = String(raRes.data.full_name || '').trim();
+      const fn = String(raRes.data.first_name || '').trim();
+      const ln = String(raRes.data.last_name || '').trim();
+      const combined = `${fn} ${ln}`.trim();
+      senderLabel =
+        full ||
+        combined ||
+        String(raRes.data.username || '')
+          .trim()
+          .replace(/^@+/, '') ||
+        null;
     }
-    if (!senderLabel) {
-      const { data: prof } = await supabaseAdmin
-        .from('profiles')
-        .select('username')
-        .eq('id', authedUser.id)
-        .maybeSingle();
-      const u = String(prof?.username || '')
+    if (!senderLabel && profRes.data) {
+      const u = String(profRes.data.username || '')
         .trim()
         .replace(/^@+/, '');
       senderLabel = u || null;
@@ -231,14 +229,24 @@ export async function POST(req: Request) {
           : null,
     };
 
-    let insertRes = await supabaseAdmin
+    const fullSelect =
+      'id, sender_user_id, recipient_user_id, body, attachment_url, attachment_name, attachment_mime, attachment_size, created_at, read_at, recipient_entity_type, recipient_entity_id, recipient_entity_label, sender_label, dm_push_sent_at';
+    const baseSelect =
+      'id, sender_user_id, recipient_user_id, body, attachment_url, attachment_name, attachment_mime, attachment_size, created_at, read_at, recipient_entity_type, recipient_entity_id, recipient_entity_label, dm_push_sent_at';
+
+    const firstInsert = await supabaseAdmin
       .from('direct_messages')
       .insert(insertPayload)
-      .select('id, sender_user_id, recipient_user_id, body, attachment_url, dm_push_sent_at')
+      .select(fullSelect)
       .single();
 
-    if (insertRes.error) {
-      const em = `${insertRes.error.message || ''}`.toLowerCase();
+    let inserted: Record<string, unknown> | null = firstInsert.data
+      ? (firstInsert.data as unknown as Record<string, unknown>)
+      : null;
+    let insertError = firstInsert.error;
+
+    if (insertError) {
+      const em = `${insertError.message || ''}`.toLowerCase();
       const looksLikeMissingSenderLabel =
         em.includes('sender_label') ||
         (em.includes('column') && em.includes('does not exist'));
@@ -247,15 +255,14 @@ export async function POST(req: Request) {
         const second = await supabaseAdmin
           .from('direct_messages')
           .insert(payloadWithoutSenderLabel)
-          .select('id, sender_user_id, recipient_user_id, body, attachment_url, dm_push_sent_at')
+          .select(baseSelect)
           .single();
-        if (!second.error) {
-          insertRes = second;
+        if (!second.error && second.data) {
+          inserted = second.data as unknown as Record<string, unknown>;
+          insertError = null;
         }
       }
     }
-
-    const { data: inserted, error: insertError } = insertRes;
 
     if (insertError || !inserted) {
       console.error('[send-direct] insert failed', insertError);
@@ -265,36 +272,37 @@ export async function POST(req: Request) {
       );
     }
 
+    const insertedRow = inserted;
     const dmRow: DmNotifyRow = {
-      id: inserted.id as string,
-      sender_user_id: inserted.sender_user_id as string,
-      recipient_user_id: inserted.recipient_user_id as string,
-      body: (inserted.body as string | null) ?? null,
-      attachment_url: (inserted.attachment_url as string | null) ?? null,
-      dm_push_sent_at: (inserted.dm_push_sent_at as string | null) ?? null,
+      id: insertedRow.id as string,
+      sender_user_id: insertedRow.sender_user_id as string,
+      recipient_user_id: insertedRow.recipient_user_id as string,
+      body: (insertedRow.body as string | null) ?? null,
+      attachment_url: (insertedRow.attachment_url as string | null) ?? null,
+      dm_push_sent_at: (insertedRow.dm_push_sent_at as string | null) ?? null,
     };
+    const senderIdForPush = authedUser.id;
 
-    const pushResult = await runDmIncomingPushForMessage(supabaseAdmin, {
-      row: dmRow,
-      authedSenderId: authedUser.id,
-      messagePreview,
+    // Return the saved message immediately and dispatch notifications + FCM in the background.
+    after(async () => {
+      try {
+        await runDmIncomingPushForMessage(supabaseAdmin, {
+          row: dmRow,
+          authedSenderId: senderIdForPush,
+          messagePreview,
+        });
+      } catch (bgErr) {
+        console.error('[send-direct] background push failed', bgErr);
+      }
     });
 
-    if (!pushResult.ok) {
-      return NextResponse.json(
-        { error: pushResult.error, messageId: dmRow.id, inserted: true },
-        { status: pushResult.status },
-      );
-    }
+    const { dm_push_sent_at: _pushSentAt, ...clientMessage } = insertedRow;
 
     return NextResponse.json({
       success: true,
       messageId: dmRow.id,
-      notificationInserted: pushResult.notificationInserted,
-      push: pushResult.push,
-      log: pushResult.log,
-      skipped: pushResult.skipped,
-      ...(pushResult.skipped ? { reason: pushResult.reason } : {}),
+      message: clientMessage,
+      pushQueued: true,
     });
   } catch (e) {
     const message = e instanceof Error ? e.message : 'Unexpected error';

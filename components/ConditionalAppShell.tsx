@@ -79,10 +79,10 @@ export default function ConditionalAppShell({
           isHomeFeedShell
             ? `pt-[calc(4rem+env(safe-area-inset-top,0px))] ${
                 homeBottomBarDocked
-                  ? 'pb-[calc(7.75rem+env(safe-area-inset-bottom,0px)+1rem)]'
+                  ? 'pb-[calc(4.25rem+env(safe-area-inset-bottom,0px))]'
                   : 'pb-[calc(env(safe-area-inset-bottom,0px)+1rem)]'
               }`
-            : 'pt-[calc(4rem+env(safe-area-inset-top,0px))] pb-6 sm:pb-8'
+            : 'pt-[calc(4rem+env(safe-area-inset-top,0px))] pb-[calc(4.25rem+env(safe-area-inset-bottom,0px))]'
         }`}
       >
         {children}

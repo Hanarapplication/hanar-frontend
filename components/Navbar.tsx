@@ -750,22 +750,27 @@ export default function Navbar({
   }, []);
 
   useEffect(() => {
-    if (!isHomeFeedRoute || hidden) {
+    if (hidden) {
       setHomeBottomBarScrollHidden(false);
       return;
     }
-    lastScrollYRef.current = typeof window !== 'undefined' ? window.scrollY : 0;
+    setHomeBottomBarScrollHidden(false);
+    lastScrollYRef.current = typeof window !== 'undefined' ? Math.max(0, window.scrollY) : 0;
 
     const onScrollFrame = () => {
       scrollTickingRef.current = false;
-      const y = window.scrollY;
+      const rawY = window.scrollY;
+      const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+      // Ignore iOS rubber-band overscroll at top/bottom
+      const y = Math.min(maxScroll, Math.max(0, rawY));
       const last = lastScrollYRef.current;
       const dy = y - last;
-      if (y < 72) {
+
+      if (y <= 24) {
         setHomeBottomBarScrollHidden(false);
-      } else if (dy > 8) {
+      } else if (dy > 3) {
         setHomeBottomBarScrollHidden(true);
-      } else if (dy < -8) {
+      } else if (dy < -3) {
         setHomeBottomBarScrollHidden(false);
       }
       lastScrollYRef.current = y;
@@ -780,11 +785,91 @@ export default function Navbar({
 
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
-  }, [isHomeFeedRoute, hidden]);
+  }, [pathname, hidden]);
 
   useEffect(() => {
-    onHomeBottomBarDocked?.(false);
-  }, [onHomeBottomBarDocked]);
+    onHomeBottomBarDocked?.(!hidden && !homeBottomBarScrollHidden);
+  }, [onHomeBottomBarDocked, hidden, homeBottomBarScrollHidden]);
+
+  const bottomDashboardHref = !dashboardIdentity.loggedIn
+    ? '/login?redirect=/'
+    : dashboardIdentity.accountKind === 'business'
+      ? '/business-dashboard'
+      : dashboardIdentity.accountKind === 'organization'
+        ? '/organization/dashboard'
+        : '/dashboard';
+
+  const bottomNavItems = [
+    {
+      key: 'businesses',
+      href: businessesItem.href,
+      label: businessesItem.label,
+      isActive: businessesItem.isActive(pathname),
+      icon: (active: boolean) => (
+        <Store
+          className={cn(
+            'h-5 w-5 transition-colors',
+            active ? 'text-slate-900 dark:text-white' : 'text-slate-500 dark:text-slate-400',
+          )}
+          strokeWidth={active ? 2.4 : 2}
+          aria-hidden
+        />
+      ),
+    },
+    {
+      key: 'marketplace',
+      href: marketplaceItem.href,
+      label: marketplaceItem.label,
+      isActive: marketplaceItem.isActive(pathname),
+      icon: (active: boolean) => (
+        <ShoppingCart
+          className={cn(
+            'h-5 w-5 transition-colors',
+            active ? 'text-slate-900 dark:text-white' : 'text-slate-500 dark:text-slate-400',
+          )}
+          strokeWidth={active ? 2.4 : 2}
+          aria-hidden
+        />
+      ),
+    },
+    {
+      key: 'dashboard',
+      href: bottomDashboardHref,
+      label: t(effectiveLang, 'Dashboard'),
+      isActive:
+        pathname.startsWith('/dashboard') ||
+        pathname.startsWith('/business-dashboard') ||
+        pathname.startsWith('/organization/dashboard') ||
+        (!dashboardIdentity.loggedIn && pathname.startsWith('/login')),
+      icon: (active: boolean) =>
+        dashboardIdentity.loggedIn ? (
+          <span
+            className={cn(
+              'inline-flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 bg-white p-px transition dark:bg-slate-800',
+              active
+                ? 'border-indigo-600 ring-2 ring-indigo-500/40 dark:border-indigo-400'
+                : 'border-slate-200 dark:border-slate-700',
+            )}
+          >
+            <Avatar
+              src={dashboardIdentity.avatarUrl}
+              alt="Dashboard profile"
+              className="m-0 block h-full w-full rounded-full"
+              unframed
+            />
+          </span>
+        ) : (
+          <CircleUserRound
+            className={cn(
+              'h-7 w-7 transition-colors',
+              active ? 'text-slate-900 dark:text-white' : 'text-slate-500 dark:text-slate-400',
+            )}
+            strokeWidth={active ? 2.2 : 1.9}
+            aria-hidden
+          />
+        ),
+    },
+  ];
 
   return (
     <>
@@ -881,15 +966,6 @@ export default function Navbar({
                 </button>
               </>
             ) : null}
-            <Link
-              href={profileNav.href}
-              aria-label={t(effectiveLang, 'Dashboard')}
-              title={t(effectiveLang, 'Dashboard')}
-              onClick={() => setNotificationsOpen(false)}
-              className={`${topNavIconBtn} shrink-0 p-0.5 ${profileNav.isActive(pathname) ? 'ring-2 ring-[#1877F2] ring-offset-1 ring-offset-white dark:ring-offset-[#242526]' : ''}`}
-            >
-              {profileNav.icon(profileNav.isActive(pathname))}
-            </Link>
           </div>
         </div>
       </nav>
@@ -968,6 +1044,47 @@ export default function Navbar({
           <p className="mt-1 text-xs text-[#65676B] dark:text-[#b0b3b8]">Tap to open conversation</p>
         </button>
       )}
+
+      {/* Persistent Bottom Navigation Bar */}
+      <nav
+        data-bottom-nav="true"
+        aria-label="Bottom navigation"
+        className={cn(
+          'fixed bottom-0 left-0 right-0 z-[115] border-t border-slate-200/80 bg-white/95 backdrop-blur-md shadow-[0_-4px_20px_rgba(15,23,42,0.06)] will-change-transform transition-transform duration-150 ease-out pb-safe-bottom dark:border-slate-800 dark:bg-slate-900/95 md:bottom-3 md:left-1/2 md:right-auto md:w-[min(28rem,calc(100vw-2rem))] md:-translate-x-1/2 md:rounded-2xl md:border md:pb-0 md:shadow-[0_8px_30px_rgba(15,23,42,0.12)]',
+          hidden || homeBottomBarScrollHidden
+            ? 'translate-y-[120%] md:translate-y-[140%] pointer-events-none'
+            : 'translate-y-0',
+        )}
+      >
+        <div className="mx-auto grid h-14 max-w-lg grid-cols-3 items-center px-1.5 sm:px-3">
+          {bottomNavItems.map((item) => (
+            <Link
+              key={item.key}
+              href={item.href}
+              prefetch={true}
+              onClick={() => {
+                setNotificationsOpen(false);
+                setHomeBottomBarScrollHidden(false);
+              }}
+              className={cn(
+                'relative flex h-full touch-manipulation flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-[10px] sm:text-[11px] transition-[transform,color] duration-100 active:scale-95 [-webkit-tap-highlight-color:transparent]',
+                item.isActive
+                  ? 'font-semibold text-slate-900 dark:text-white'
+                  : 'font-medium text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200',
+              )}
+            >
+              {item.isActive ? (
+                <span
+                  className="absolute top-0 h-[2.5px] w-9 rounded-b-full bg-slate-900 md:top-auto md:bottom-0 md:rounded-b-none md:rounded-t-full dark:bg-indigo-500"
+                  aria-hidden
+                />
+              ) : null}
+              <span className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center">{item.icon(item.isActive)}</span>
+              <span className="max-w-full truncate leading-none">{item.label}</span>
+            </Link>
+          ))}
+        </div>
+      </nav>
     </>
   );
 }

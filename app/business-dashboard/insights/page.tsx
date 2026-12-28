@@ -133,8 +133,16 @@ export default function BusinessInsightsPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-slate-50 dark:bg-gray-900 flex items-center justify-center">
-        <p className="text-slate-600 dark:text-gray-400">{t(effectiveLang, 'Loading insights...')}</p>
+      <div className="min-h-screen bg-slate-50/90 dark:bg-gray-950">
+        <div className="mx-auto max-w-6xl px-4 py-8 space-y-6">
+          <div className="skeleton h-10 w-48 rounded-xl" />
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {[...Array(4)].map((_, i) => (
+              <div key={i} className="skeleton h-28 w-full rounded-2xl" />
+            ))}
+          </div>
+          <div className="skeleton h-80 w-full rounded-2xl" />
+        </div>
       </div>
     );
   }
@@ -182,28 +190,35 @@ export default function BusinessInsightsPage() {
   const hasNotificationData = insights.sentByDay.length > 0;
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-gray-900">
-      <div className="mx-auto max-w-6xl px-4 py-8">
-        <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
+    <div className="min-h-screen bg-slate-50/90 dark:bg-gray-950">
+      <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+        <div className="mb-8 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200/80 bg-white px-5 py-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+          <div className="flex items-center gap-3.5">
             <Link
               href="/business-dashboard"
-              className="rounded-lg p-2 text-slate-600 hover:bg-slate-200 dark:text-gray-400 dark:hover:bg-gray-700"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-600 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-gray-300 dark:hover:bg-slate-700"
               aria-label={t(effectiveLang, 'Back to dashboard')}
             >
-              <ArrowLeft className="h-5 w-5" />
+              <ArrowLeft className="h-4 w-4" />
             </Link>
-            <div className="flex items-center gap-2">
-              <BarChart3 className="h-8 w-8 text-indigo-600 dark:text-indigo-400" />
-              <h1 className="text-2xl font-bold text-slate-900 dark:text-white">{t(effectiveLang, 'Insights')}</h1>
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-300">
+                  <BarChart3 className="h-4 w-4" />
+                </span>
+                <h1 className="text-xl font-bold tracking-tight text-slate-900 dark:text-white">{t(effectiveLang, 'Insights')}</h1>
+              </div>
+              <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400" data-no-translate>
+                {business.business_name}
+              </p>
             </div>
           </div>
           {!isPremium && (
             <Link
               href="/business/plan"
-              className="inline-flex items-center gap-2 rounded-xl bg-amber-500 px-4 py-2 text-sm font-semibold text-white hover:bg-amber-600"
+              className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-indigo-600 dark:bg-indigo-600 dark:hover:bg-indigo-500"
             >
-              <Crown className="h-4 w-4" />
+              <Crown className="h-4 w-4 text-amber-400" />
               {t(effectiveLang, 'Upgrade to Premium for full analytics')}
             </Link>
           )}

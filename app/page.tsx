@@ -2688,43 +2688,6 @@ const formatDateLabel = (value?: string | null) => {
           </div>
         )}
 
-        <nav
-          aria-label="Explore nearby"
-          className="grid grid-cols-2 gap-2 px-3 py-2.5 sm:gap-3 sm:px-0 sm:py-3"
-        >
-          <Link
-            href="/businesses"
-            aria-label={t(effectiveLang, 'Businesses near you')}
-            className="flex min-w-0 items-center gap-2 rounded-xl border border-teal-200/80 bg-gradient-to-br from-teal-50 via-white to-cyan-50/70 px-2.5 py-2 text-left shadow-sm ring-1 ring-teal-100/70 transition hover:border-teal-300 hover:shadow-md sm:gap-2.5 sm:px-3.5 sm:py-2.5"
-          >
-            <span className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-teal-600 text-white shadow-[0_4px_12px_rgba(13,148,136,0.28)] sm:h-9 sm:w-9 sm:rounded-xl">
-              <Store className="h-4 w-4" strokeWidth={2.25} aria-hidden />
-              <span className="absolute -bottom-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-white text-teal-700 shadow-sm ring-1 ring-teal-200">
-                <MapPin className="h-2.5 w-2.5" strokeWidth={2.5} aria-hidden />
-              </span>
-            </span>
-            <span className="min-w-0 flex-1 truncate text-xs font-semibold leading-snug tracking-tight text-slate-900 sm:text-sm">
-              {t(effectiveLang, 'Businesses near you')}
-            </span>
-          </Link>
-
-          <Link
-            href="/marketplace"
-            aria-label={t(effectiveLang, 'Marketplace nearby')}
-            className="flex min-w-0 items-center gap-2 rounded-xl border border-pink-200/80 bg-gradient-to-br from-pink-50 via-white to-rose-50 px-2.5 py-2 text-left shadow-sm ring-1 ring-pink-100/80 transition hover:border-pink-300 hover:shadow-md sm:gap-2.5 sm:px-3.5 sm:py-2.5"
-          >
-            <span className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-pink-500 text-white shadow-[0_4px_12px_rgba(236,72,153,0.3)] sm:h-9 sm:w-9 sm:rounded-xl">
-              <ShoppingCart className="h-4 w-4" strokeWidth={2.25} aria-hidden />
-              <span className="absolute -bottom-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-white text-pink-600 shadow-sm ring-1 ring-pink-200">
-                <MapPin className="h-2.5 w-2.5" strokeWidth={2.5} aria-hidden />
-              </span>
-            </span>
-            <span className="min-w-0 flex-1 truncate text-xs font-semibold leading-snug tracking-tight text-slate-900 sm:text-sm">
-              {t(effectiveLang, 'Marketplace nearby')}
-            </span>
-          </Link>
-        </nav>
-
         <div id="home-feed-tabs" className="relative scroll-mt-24 bg-white dark:bg-gray-800" data-no-pull-refresh="true">
           <div className="flex items-center gap-2 px-3 py-3 sm:gap-3 sm:px-4">
             <div
