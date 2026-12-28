@@ -91,15 +91,16 @@ export default function TrendingBusinessesSlideshow({
           data-keen-slider-clickable
           className={cn(
             'keen-slider__slide group block min-h-0 overflow-hidden rounded-2xl',
-            'border border-slate-200/80 bg-slate-100 shadow-[0_6px_20px_rgba(0,0,0,0.2)]',
-            'ring-1 ring-white/40 transition',
-            'active:scale-[0.98] md:hover:bg-slate-50 md:hover:shadow-[0_8px_24px_rgba(0,0,0,0.28)]'
+            'border border-slate-200/80 bg-white shadow-[0_2px_12px_rgba(15,23,42,0.06)]',
+            'transition-all duration-200 ease-out will-change-transform',
+            'active:scale-[0.98] md:hover:-translate-y-0.5 md:hover:border-slate-300 md:hover:shadow-[0_10px_24px_rgba(15,23,42,0.1)]',
+            'dark:border-slate-700/70 dark:bg-slate-800/90 dark:shadow-none dark:md:hover:border-slate-600'
           )}
           data-no-translate
         >
-          <div className="relative flex flex-col items-center px-2.5 pb-2.5 pt-3">
+          <div className="relative flex flex-col items-center px-3 pb-3 pt-4">
             <div className="relative">
-              <div className="h-14 w-14 overflow-hidden rounded-full border-2 border-white bg-slate-200 shadow-md ring-1 ring-slate-300/80">
+              <div className="h-14 w-14 overflow-hidden rounded-2xl border border-amber-300/70 bg-slate-100 shadow-sm ring-2 ring-amber-400/20 transition-transform duration-300 ease-out group-hover:scale-105 dark:border-amber-500/40 dark:bg-slate-700">
                 <img
                   src={biz.logo_url || FALLBACK_LOGO}
                   alt={biz.business_name || 'Business'}
@@ -109,14 +110,14 @@ export default function TrendingBusinessesSlideshow({
                   className="pointer-events-none h-full w-full object-cover"
                 />
               </div>
-              <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-slate-800 px-1.5 py-0.5 text-[8px] font-bold uppercase tracking-wide text-white shadow-sm">
+              <span className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-gradient-to-r from-amber-500 to-orange-500 px-2 py-0.5 text-[8px] font-bold uppercase tracking-wider text-white shadow-sm ring-2 ring-white dark:ring-slate-800">
                 {t(effectiveLang, 'Premium')}
               </span>
             </div>
-            <p className="mt-3 line-clamp-2 min-h-[2rem] w-full text-center text-[11px] font-bold leading-tight tracking-tight text-slate-900">
+            <p className="mt-3.5 line-clamp-2 min-h-[2rem] w-full text-center text-[12px] font-semibold leading-snug tracking-tight text-slate-900 dark:text-slate-100">
               {biz.business_name}
             </p>
-            <p className="mt-0.5 line-clamp-1 w-full text-center text-[10px] font-medium text-slate-500">
+            <p className="mt-0.5 line-clamp-1 w-full text-center text-[10px] font-medium text-slate-500 dark:text-slate-400">
               {formatCategoryLabel(biz)}
             </p>
           </div>

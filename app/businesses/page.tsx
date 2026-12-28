@@ -298,6 +298,7 @@ function BusinessesPageContent() {
   const [locatingMyLocation, setLocatingMyLocation] = useState(false);
   const [userAvatarUrl, setUserAvatarUrl] = useState<string | null>(null);
   const [businessesRefreshing, setBusinessesRefreshing] = useState(false);
+  const [businessesLoaded, setBusinessesLoaded] = useState(false);
   const triedAutoLocationRef = useRef(false);
   const triedAutoMapLocationRef = useRef(false);
   const lastGeocodedCityQueryRef = useRef<string | null>(
@@ -353,6 +354,7 @@ function BusinessesPageContent() {
       }
       const list = Array.from(merged.values());
       setBusinesses(list);
+      setBusinessesLoaded(true);
       writeBusinessesCache(list);
     } finally {
       setBusinessesRefreshing(false);
@@ -372,6 +374,7 @@ function BusinessesPageContent() {
     const cache = readBusinessesCache();
     if (cache) {
       setBusinesses(cache.businesses);
+      setBusinessesLoaded(true);
     }
     const storedGeocode = readGeocodeCache();
     if (Object.keys(storedGeocode).length > 0) {
@@ -640,7 +643,7 @@ function BusinessesPageContent() {
   const handleUseMyLocation = () => {
     if (locatingMyLocation) return;
 
-    const MY_LOCATION_RADIUS_MILES = 10;
+    const MY_LOCATION_RADIUS_MILES = 0.5;
 
     const applyMyLocation = (
       coords: { lat: number; lon: number },
@@ -681,11 +684,16 @@ function BusinessesPageContent() {
       setVisibleCount(6);
     };
 
-    const resolveAndApply = async (coords: { lat: number; lon: number }) => {
-      let city: string | undefined;
-      let state: string | undefined;
-      let country: string | undefined;
-      let label = t(effectiveLang, 'Your location');
+    const resolveAndApply = async (
+      coords: { lat: number; lon: number },
+      opts?: { city?: string; state?: string; country?: string; approximate?: boolean }
+    ) => {
+      let city: string | undefined = opts?.city;
+      let state: string | undefined = opts?.state;
+      let country: string | undefined = opts?.country;
+      let label =
+        [city, state, country].filter(Boolean).join(', ') ||
+        t(effectiveLang, 'Your location');
       try {
         const res = await fetch(
           `/api/geocode/reverse?lat=${encodeURIComponent(coords.lat)}&lon=${encodeURIComponent(coords.lon)}`,
@@ -693,24 +701,47 @@ function BusinessesPageContent() {
         );
         const data = await res.json().catch(() => ({}));
         const address = data?.address || {};
-        city =
+        const revCity =
           address.city ||
           address.town ||
           address.village ||
+          address.municipality ||
           address.hamlet ||
           '';
-        state = address.state || address.county || '';
-        country = address.country || '';
+        const revState = address.state || address.county || '';
+        const revCountry = address.country || '';
+        if (revCity || revState || revCountry) {
+          city = revCity || city;
+          state = revState || state;
+          country = revCountry || country;
+        }
         const composed = [city, state, country].filter(Boolean).join(', ');
         label = composed || data?.display_name || label;
       } catch {
-        // keep fallback label
+        // keep fallback label from IP hints or default
       }
 
       applyMyLocation(coords, label);
+      if (opts?.approximate) {
+        toast(
+          t(
+            effectiveLang,
+            'Showing approximate location based on your IP address. Enable device location for exact GPS.'
+          ),
+          { icon: 'ℹ️' }
+        );
+      }
       window.dispatchEvent(
         new CustomEvent('location:updated', {
-          detail: { ...coords, label, city, state, country, radiusMiles: MY_LOCATION_RADIUS_MILES },
+          detail: {
+            ...coords,
+            label,
+            city,
+            state,
+            country,
+            radiusMiles: MY_LOCATION_RADIUS_MILES,
+            mode: 'gps',
+          },
         })
       );
     };
@@ -718,7 +749,15 @@ function BusinessesPageContent() {
     const ipFallback = async () => {
       const approx = await fetchApproximateIpLocation();
       if (approx.ok) {
-        await resolveAndApply({ lat: approx.lat, lon: approx.lon });
+        await resolveAndApply(
+          { lat: approx.lat, lon: approx.lon },
+          {
+            city: approx.city,
+            state: approx.state,
+            country: approx.country,
+            approximate: true,
+          }
+        );
       } else {
         toast.error(t(effectiveLang, 'Could not get your location.'));
       }
@@ -729,9 +768,13 @@ function BusinessesPageContent() {
     if (typeof window !== 'undefined' && window.isSecureContext && navigator.geolocation) {
       navigator.geolocation.getCurrentPosition(
         (pos) => {
-          void resolveAndApply({
-            lat: pos.coords.latitude,
-            lon: pos.coords.longitude,
+          const coords = { lat: pos.coords.latitude, lon: pos.coords.longitude };
+          if (!Number.isFinite(coords.lat) || !Number.isFinite(coords.lon)) {
+            void ipFallback().finally(() => setLocatingMyLocation(false));
+            return;
+          }
+          void resolveAndApply(coords, {
+            approximate: Number.isFinite(pos.coords.accuracy) && pos.coords.accuracy > 5000,
           }).finally(() => setLocatingMyLocation(false));
         },
         (err) => {
@@ -743,18 +786,22 @@ function BusinessesPageContent() {
           // Desktop/indoor devices often fail high-accuracy GPS; try standard accuracy before IP fallback.
           navigator.geolocation.getCurrentPosition(
             (pos) => {
-              void resolveAndApply({
-                lat: pos.coords.latitude,
-                lon: pos.coords.longitude,
+              const coords = { lat: pos.coords.latitude, lon: pos.coords.longitude };
+              if (!Number.isFinite(coords.lat) || !Number.isFinite(coords.lon)) {
+                void ipFallback().finally(() => setLocatingMyLocation(false));
+                return;
+              }
+              void resolveAndApply(coords, {
+                approximate: Number.isFinite(pos.coords.accuracy) && pos.coords.accuracy > 5000,
               }).finally(() => setLocatingMyLocation(false));
             },
             () => {
               void ipFallback().finally(() => setLocatingMyLocation(false));
             },
-            { enableHighAccuracy: false, timeout: 8_000, maximumAge: 60_000 }
+            { enableHighAccuracy: false, timeout: 10_000, maximumAge: 0 }
           );
         },
-        { enableHighAccuracy: true, timeout: 8_000, maximumAge: 30_000 }
+        { enableHighAccuracy: true, timeout: 10_000, maximumAge: 0 }
       );
       return;
     }
@@ -772,6 +819,7 @@ function BusinessesPageContent() {
         state?: string;
         country?: string;
         radiusMiles?: number;
+        mode?: 'gps';
       } | undefined;
       if (!detail) return;
 
@@ -780,22 +828,30 @@ function BusinessesPageContent() {
         [detail.city, detail.state, detail.country].filter(Boolean).join(', ') ||
         null;
       const nextCoords =
-        detail.lat != null && detail.lon != null
+        detail.lat != null &&
+        detail.lon != null &&
+        Number.isFinite(detail.lat) &&
+        Number.isFinite(detail.lon)
           ? { lat: detail.lat, lon: detail.lon }
           : null;
-      const nextScope =
-        detail.city != null || detail.state != null || detail.country != null
-          ? scopeFromAddressResult({
-              city: detail.city,
-              state: detail.state,
-              country: detail.country,
-            })
-          : undefined;
+      const nextScope: MarketplaceLocationScope | undefined =
+        detail.mode === 'gps'
+          ? { mode: 'city_radius', country: '', state: '', city: '' }
+          : detail.city != null || detail.state != null || detail.country != null
+            ? scopeFromAddressResult({
+                city: detail.city,
+                state: detail.state,
+                country: detail.country,
+              })
+            : undefined;
 
       if (nextCoords) {
         setUserCoords(nextCoords);
-        setMyMapLocation((prev) => prev ?? nextCoords);
+        setMyMapLocation(nextCoords);
         setMapViewCenter(nextCoords);
+        setLocationAreaBounds(null);
+        setLocationAreaRings(null);
+        lastGeocodedCityQueryRef.current = null;
       }
       if (nextLabel) {
         setLocationLabel(nextLabel);
@@ -1130,16 +1186,20 @@ function BusinessesPageContent() {
   };
   const isPremium = (b: Business) => (b.plan || '').toLowerCase() === 'premium';
   const cityFromLabelRaw = (locationLabel || '').split(',')[0]?.trim() || '';
+  const isGpsRadiusScope = Boolean(
+    userCoords && locationScope.mode === 'city_radius' && !locationScope.city.trim()
+  );
   const hasExplicitCityScope =
     locationScope.mode === 'city_radius' && Boolean(locationScope.city.trim());
   const hasCityLabel =
-    Boolean(cityFromLabelRaw) && !isYourLocationLabel(locationLabel || '');
-  const isCityLocationMode = hasExplicitCityScope || hasCityLabel;
+    Boolean(cityFromLabelRaw) &&
+    !isYourLocationLabel(locationLabel || '') &&
+    !isGpsRadiusScope;
+  const isCityLocationMode = !isGpsRadiusScope && (hasExplicitCityScope || hasCityLabel);
   const isRadiusLocationMode = Boolean(
     userCoords &&
       !isCityLocationMode &&
-      (isYourLocationLabel(locationLabel || '') ||
-        (locationScope.mode === 'city_radius' && !locationScope.city.trim()))
+      (isGpsRadiusScope || isYourLocationLabel(locationLabel || ''))
   );
   const scopedCity = !isCityLocationMode
     ? ''
@@ -1194,115 +1254,162 @@ function BusinessesPageContent() {
     [businesses, selectedCategoryFilter, normalizedQuery, relatedBusinessIds]
   );
 
-  const filtered = filteredByCategoryAndQuery
-    .filter((b) => {
-      if (locationScope.mode === 'country') {
-        return itemMatchesCountryFilter(businessLocationFields(b), locationScope.country);
-      }
-      if (locationScope.mode === 'state') {
-        return itemMatchesStateFilter(businessLocationFields(b), locationScope.state, locationScope.country);
-      }
-      if (locationScope.mode === 'city_radius' && locationScope.city.trim()) {
-        return itemMatchesCityFilter(
-          businessLocationFields(b),
-          locationScope.city,
-          locationScope.state,
-          locationScope.country
-        );
-      }
-      if (scopedCity && !isYourLocationLabel(scopedCity)) {
-        const scopeState =
-          locationScope.mode === 'city_radius'
-            ? locationScope.state
-            : (locationLabel || '').split(',')[1]?.trim();
-        const scopeCountry = locationScope.mode === 'city_radius' ? locationScope.country : undefined;
-        return itemMatchesCityFilter(businessLocationFields(b), scopedCity, scopeState, scopeCountry);
-      }
-      if (userCoords && isRadiusLocationMode) {
-        const ll = businessLatLon(b);
-        if (ll) {
-          return getDistanceMiles(userCoords.lat, userCoords.lon, ll.lat, ll.lon) <= radius;
-        }
-        return false;
-      }
-      return true;
-    })
-    .sort((a, b) => {
-      if (userCoords && isRadiusLocationMode) {
-        const aLL = businessLatLon(a);
-        const bLL = businessLatLon(b);
-        if (aLL && bLL) {
-          const aDist = getDistanceMiles(userCoords.lat, userCoords.lon, aLL.lat, aLL.lon);
-          const bDist = getDistanceMiles(userCoords.lat, userCoords.lon, bLL.lat, bLL.lon);
-          if (aDist !== bDist) return aDist - bDist;
-        } else if (aLL && !bLL) return -1;
-        else if (!aLL && bLL) return 1;
-      }
-      const aMatch = speaksUserLang(a);
-      const bMatch = speaksUserLang(b);
-      if (aMatch && !bMatch) return -1;
-      if (!aMatch && bMatch) return 1;
-      if (aMatch && bMatch) {
-        const aPrem = isPremium(a);
-        const bPrem = isPremium(b);
-        if (aPrem && !bPrem) return -1;
-        if (!aPrem && bPrem) return 1;
-      }
-      return a.business_name.localeCompare(b.business_name);
-    });
+  const resolveCoordsForBusiness = useCallback(
+    (biz: Business) => resolveBusinessCoords(biz, geocodeCache),
+    [geocodeCache]
+  );
 
-    const areaFilterActive =
-      locationScope.mode === 'country' ||
-      locationScope.mode === 'state' ||
-      Boolean(scopedCity) ||
-      Boolean(isRadiusLocationMode && userCoords);
+  const areaFilterActive =
+    locationScope.mode === 'country' ||
+    locationScope.mode === 'state' ||
+    Boolean(scopedCity) ||
+    Boolean(isRadiusLocationMode && userCoords);
   const showAllInLocation = areaFilterActive && !isSpecificBusinessSearch;
-  const nearbyFallbackBusinesses = areaFilterActive && !showAllInLocation && filtered.length === 0
-    ? filteredByCategoryAndQuery
-        .map((b) => {
-          const ll = businessLatLon(b);
-          const distance =
-            userCoords && ll ? getDistanceMiles(userCoords.lat, userCoords.lon, ll.lat, ll.lon) : null;
-          return { business: b, distance };
-        })
-        .filter(({ business, distance }) => {
-          if (locationScope.mode === 'country') {
-            return !itemMatchesCountryFilter(businessLocationFields(business), locationScope.country);
-          }
-          if (locationScope.mode === 'state') {
-            return !itemMatchesStateFilter(businessLocationFields(business), locationScope.state, locationScope.country);
-          }
-          if (userCoords && distance != null && isRadiusLocationMode) return distance > radius;
-          if (scopedCity && !isYourLocationLabel(scopedCity)) {
-            return !itemMatchesCityFilter(
-              businessLocationFields(business),
-              scopedCity,
-              locationScope.mode === 'city_radius' ? locationScope.state : undefined,
-              locationScope.mode === 'city_radius' ? locationScope.country : undefined
+
+  const filtered = useMemo(() => {
+    const distanceCache = new Map<string, number | null>();
+    const getCachedDistance = (b: Business): number | null => {
+      if (!userCoords || !isRadiusLocationMode) return null;
+      if (distanceCache.has(b.id)) return distanceCache.get(b.id)!;
+      const ll = resolveCoordsForBusiness(b);
+      const dist = ll ? getDistanceMiles(userCoords.lat, userCoords.lon, ll.lat, ll.lon) : null;
+      distanceCache.set(b.id, dist);
+      return dist;
+    };
+
+    const labelParts = (locationLabel || '')
+      .split(',')
+      .map((part) => part.trim())
+      .filter(Boolean);
+    const fallbackCity =
+      !isYourLocationLabel(locationLabel || '') && labelParts[0] ? labelParts[0] : '';
+    const fallbackState = fallbackCity && labelParts[1] ? labelParts[1] : undefined;
+    const fallbackCountry = fallbackCity && labelParts[2] ? labelParts[2] : undefined;
+
+    return filteredByCategoryAndQuery
+      .filter((b) => {
+        if (locationScope.mode === 'country') {
+          return itemMatchesCountryFilter(businessLocationFields(b), locationScope.country);
+        }
+        if (locationScope.mode === 'state') {
+          return itemMatchesStateFilter(businessLocationFields(b), locationScope.state, locationScope.country);
+        }
+        if (locationScope.mode === 'city_radius' && locationScope.city.trim()) {
+          return itemMatchesCityFilter(
+            businessLocationFields(b),
+            locationScope.city,
+            locationScope.state,
+            locationScope.country
+          );
+        }
+        if (scopedCity && !isYourLocationLabel(scopedCity)) {
+          const scopeState =
+            locationScope.mode === 'city_radius'
+              ? locationScope.state
+              : (locationLabel || '').split(',')[1]?.trim();
+          const scopeCountry = locationScope.mode === 'city_radius' ? locationScope.country : undefined;
+          return itemMatchesCityFilter(businessLocationFields(b), scopedCity, scopeState, scopeCountry);
+        }
+        if (userCoords && isRadiusLocationMode) {
+          const dist = getCachedDistance(b);
+          if (dist != null) return dist <= radius;
+          if (fallbackCity) {
+            return itemMatchesCityFilter(
+              businessLocationFields(b),
+              fallbackCity,
+              fallbackState,
+              fallbackCountry
             );
           }
-          return true;
-        })
-        .sort((a, b) => {
-          if (a.distance != null && b.distance != null) return a.distance - b.distance;
-          if (a.distance != null && b.distance == null) return -1;
-          if (a.distance == null && b.distance != null) return 1;
-          return a.business.business_name.localeCompare(b.business.business_name);
-        })
-        .slice(0, 8)
-        .map(({ business }) => business)
-    : [];
+          return false;
+        }
+        return true;
+      })
+      .sort((a, b) => {
+        if (userCoords && isRadiusLocationMode) {
+          const aDist = getCachedDistance(a);
+          const bDist = getCachedDistance(b);
+          if (aDist != null && bDist != null && aDist !== bDist) return aDist - bDist;
+          if (aDist != null && bDist == null) return -1;
+          if (aDist == null && bDist != null) return 1;
+        }
+        const aMatch = speaksUserLang(a);
+        const bMatch = speaksUserLang(b);
+        if (aMatch && !bMatch) return -1;
+        if (!aMatch && bMatch) return 1;
+        if (aMatch && bMatch) {
+          const aPrem = isPremium(a);
+          const bPrem = isPremium(b);
+          if (aPrem && !bPrem) return -1;
+          if (!aPrem && bPrem) return 1;
+        }
+        return a.business_name.localeCompare(b.business_name);
+      });
+  }, [
+    filteredByCategoryAndQuery,
+    locationScope,
+    scopedCity,
+    locationLabel,
+    userCoords,
+    isRadiusLocationMode,
+    radius,
+    effectiveLang,
+    resolveCoordsForBusiness,
+  ]);
+
+  const nearbyFallbackBusinesses = useMemo(() => {
+    if (!areaFilterActive || showAllInLocation || filtered.length > 0) return [];
+    return filteredByCategoryAndQuery
+      .map((b) => {
+        const ll = resolveCoordsForBusiness(b);
+        const distance =
+          userCoords && ll ? getDistanceMiles(userCoords.lat, userCoords.lon, ll.lat, ll.lon) : null;
+        return { business: b, distance };
+      })
+      .filter(({ business, distance }) => {
+        if (locationScope.mode === 'country') {
+          return !itemMatchesCountryFilter(businessLocationFields(business), locationScope.country);
+        }
+        if (locationScope.mode === 'state') {
+          return !itemMatchesStateFilter(businessLocationFields(business), locationScope.state, locationScope.country);
+        }
+        if (userCoords && distance != null && isRadiusLocationMode) return distance > radius;
+        if (scopedCity && !isYourLocationLabel(scopedCity)) {
+          return !itemMatchesCityFilter(
+            businessLocationFields(business),
+            scopedCity,
+            locationScope.mode === 'city_radius' ? locationScope.state : undefined,
+            locationScope.mode === 'city_radius' ? locationScope.country : undefined
+          );
+        }
+        return true;
+      })
+      .sort((a, b) => {
+        if (a.distance != null && b.distance != null) return a.distance - b.distance;
+        if (a.distance != null && b.distance == null) return -1;
+        if (a.distance == null && b.distance != null) return 1;
+        return a.business.business_name.localeCompare(b.business.business_name);
+      })
+      .slice(0, 8)
+      .map(({ business }) => business);
+  }, [
+    areaFilterActive,
+    showAllInLocation,
+    filtered.length,
+    filteredByCategoryAndQuery,
+    userCoords,
+    locationScope,
+    isRadiusLocationMode,
+    radius,
+    scopedCity,
+    resolveCoordsForBusiness,
+  ]);
 
   const visible = showAllInLocation ? filtered : filtered.slice(0, visibleCount);
   const listBusinesses = filtered.length > 0 ? visible : nearbyFallbackBusinesses;
 
   const mapCategoryOrSearchActive =
     selectedCategoryFilter != null || normalizedQuery.trim().length > 0;
-
-  const resolveCoordsForBusiness = useCallback(
-    (biz: Business) => resolveBusinessCoords(biz, geocodeCache),
-    [geocodeCache]
-  );
 
   const businessToMapPanel = useCallback(
     (biz: Business): MapPanelBusiness | null => {
@@ -1595,15 +1702,18 @@ function BusinessesPageContent() {
     setSelectedMapBusinessId(mapPanelBusinesses[0]?.id ?? null);
   }, [mapPanelBusinesses, selectedMapBusinessId]);
 
-  const quickFilters: Array<{ label: string; icon: string; key: string }> = [
-    { label: 'Restaurants', icon: getBusinessCategoryIcon('restaurants'), key: 'restaurants' },
-    { label: 'Dealerships', icon: getBusinessCategoryIcon('dealerships'), key: 'dealerships' },
-    { label: 'Auto Services', icon: getBusinessCategoryIcon('auto_services'), key: 'auto_services' },
-    { label: 'Home Services', icon: getBusinessCategoryIcon('home_services'), key: 'home_services' },
-    { label: 'Transportation', icon: getBusinessCategoryIcon('transportation'), key: 'transportation' },
-    { label: 'Retail', icon: getBusinessCategoryIcon('retail'), key: 'retail' },
-    { label: 'Health & Beauty', icon: getBusinessCategoryIcon('beauty'), key: 'beauty' },
-  ];
+  const quickFilters = useMemo<Array<{ label: string; icon: string; key: string }>>(
+    () => [
+      { label: 'Restaurants', icon: getBusinessCategoryIcon('restaurants'), key: 'restaurants' },
+      { label: 'Dealerships', icon: getBusinessCategoryIcon('dealerships'), key: 'dealerships' },
+      { label: 'Auto Services', icon: getBusinessCategoryIcon('auto_services'), key: 'auto_services' },
+      { label: 'Home Services', icon: getBusinessCategoryIcon('home_services'), key: 'home_services' },
+      { label: 'Transportation', icon: getBusinessCategoryIcon('transportation'), key: 'transportation' },
+      { label: 'Retail', icon: getBusinessCategoryIcon('retail'), key: 'retail' },
+      { label: 'Health & Beauty', icon: getBusinessCategoryIcon('beauty'), key: 'beauty' },
+    ],
+    []
+  );
 
   const selectCategoryFilter = useCallback((key: string | null) => {
     setSelectedCategoryFilter(key);
@@ -1644,17 +1754,22 @@ function BusinessesPageContent() {
       ).sort((a, b) => a.localeCompare(b)),
     [businesses]
   );
-  const quickFilterReserved = new Set(
-    quickFilters.map((f) => normalizeCategoryToken(f.label))
+  const quickFilterReserved = useMemo(
+    () => new Set(quickFilters.map((f) => normalizeCategoryToken(f.label))),
+    [quickFilters]
   );
-  const moreCategories = allBusinessCategories.filter((name) => {
-    const token = normalizeCategoryToken(name);
-    if (!token) return false;
-    if (quickFilterReserved.has(token)) return false;
-    if (token.includes('restaurant') && token === 'restaurants') return false;
-    if (token === 'dealerships') return false;
-    return true;
-  });
+  const moreCategories = useMemo(
+    () =>
+      allBusinessCategories.filter((name) => {
+        const token = normalizeCategoryToken(name);
+        if (!token) return false;
+        if (quickFilterReserved.has(token)) return false;
+        if (token.includes('restaurant') && token === 'restaurants') return false;
+        if (token === 'dealerships') return false;
+        return true;
+      }),
+    [allBusinessCategories, quickFilterReserved]
+  );
   const selectedCategoryDisplay = useMemo(() => {
     if (!selectedCategoryFilter) {
       return { label: t(effectiveLang, 'All categories'), icon: '🌐' };
@@ -1882,18 +1997,18 @@ function BusinessesPageContent() {
         : null;
 
     const rowActions = (
-      <div className="flex shrink-0 flex-wrap gap-1.5">
+      <div className="flex shrink-0 flex-wrap items-center gap-1.5">
         {unclaimed ? (
           <BusinessProfileLink
             href={getBusinessHref(biz, { claim: true })}
-            className="relative z-[2] inline-flex min-h-8 items-center rounded-full border border-amber-300/80 bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-900 transition active:bg-amber-100"
+            className="relative z-[2] inline-flex min-h-8 items-center rounded-full border border-amber-300/80 bg-amber-50 px-3 py-1 text-[11px] font-semibold text-amber-900 transition-all duration-150 hover:bg-amber-100 active:scale-[0.97] dark:border-amber-600/50 dark:bg-amber-950/50 dark:text-amber-200"
           >
             {t(effectiveLang, 'Claim')}
           </BusinessProfileLink>
         ) : null}
         <BusinessProfileLink
           href={getBusinessHref(biz)}
-          className="relative z-[2] inline-flex min-h-8 items-center rounded-full bg-slate-800 px-2.5 py-1 text-[11px] font-semibold text-white transition active:bg-slate-700"
+          className="relative z-[2] inline-flex min-h-8 items-center rounded-full bg-slate-900 px-3 py-1 text-[11px] font-semibold text-white shadow-sm transition-all duration-150 hover:bg-slate-800 active:scale-[0.97] dark:bg-white dark:text-slate-900 dark:hover:bg-slate-100"
         >
           {t(effectiveLang, 'View')}
         </BusinessProfileLink>
@@ -1905,7 +2020,7 @@ function BusinessesPageContent() {
               e.stopPropagation();
               showBusinessOnMap(biz);
             }}
-            className="relative z-[2] min-h-8 rounded-full border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 transition active:bg-slate-100"
+            className="relative z-[2] min-h-8 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 transition-all duration-150 hover:border-slate-300 hover:bg-slate-50 active:scale-[0.97] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
           >
             {t(effectiveLang, 'On map')}
           </button>
@@ -1919,10 +2034,10 @@ function BusinessesPageContent() {
           key={biz.id}
           id={`business-${biz.id}`}
           className={cn(
-            'relative overflow-hidden rounded-2xl border bg-slate-100 shadow-[0_6px_20px_rgba(0,0,0,0.18)] ring-1 transition',
+            'group relative overflow-hidden rounded-2xl border bg-white shadow-[0_2px_10px_rgba(15,23,42,0.05)] transition-all duration-200 ease-out [content-visibility:auto] [contain-intrinsic-size:auto_240px] dark:bg-slate-900',
             isMapSelected
-              ? 'border-white/70 ring-white/50'
-              : 'border-slate-200/80 ring-white/30'
+              ? 'border-indigo-400 ring-2 ring-indigo-500/20 shadow-[0_8px_24px_rgba(79,70,229,0.12)]'
+              : 'border-slate-200/80 hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-[0_10px_28px_rgba(15,23,42,0.09)] dark:border-slate-800 dark:hover:border-slate-700'
           )}
           data-no-translate
         >
@@ -1934,7 +2049,7 @@ function BusinessesPageContent() {
           >
             <span className="sr-only">{t(effectiveLang, 'View profile')}</span>
           </BusinessProfileLink>
-          <div className="relative h-28 bg-slate-200">
+          <div className="relative h-32 overflow-hidden bg-slate-100 dark:bg-slate-800">
             <img
               src={
                 biz.logo_url ||
@@ -1943,44 +2058,47 @@ function BusinessesPageContent() {
               alt=""
               loading="lazy"
               decoding="async"
-              className="pointer-events-none h-full w-full object-cover"
+              className="pointer-events-none h-full w-full object-cover transition-transform duration-300 ease-out group-hover:scale-105"
             />
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-black/25 to-transparent" />
             <button
               type="button"
               onClick={(e) => toggleFavorite(e, biz.id)}
-              className="absolute right-2 top-2 z-[2] rounded-full bg-white/90 p-2 shadow touch-manipulation [-webkit-tap-highlight-color:transparent]"
+              className="absolute right-2.5 top-2.5 z-[2] flex h-8 w-8 items-center justify-center rounded-full bg-white/85 shadow-sm backdrop-blur-md transition-transform duration-150 hover:bg-white active:scale-90 touch-manipulation [-webkit-tap-highlight-color:transparent] dark:bg-slate-900/75"
               aria-label={t(effectiveLang, 'Toggle favorite')}
             >
               {favorites.includes(biz.id) ? (
                 <FaHeart className="h-3.5 w-3.5 text-rose-500" />
               ) : (
-                <FaRegHeart className="h-3.5 w-3.5 text-slate-500" />
+                <FaRegHeart className="h-3.5 w-3.5 text-slate-600 dark:text-slate-300" />
               )}
             </button>
             {unclaimed ? (
-              <span className="pointer-events-none absolute left-2 top-2 rounded-full bg-amber-500/95 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white shadow">
+              <span className="pointer-events-none absolute left-2.5 top-2.5 rounded-full bg-amber-500/95 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white shadow-sm backdrop-blur-sm">
                 {t(effectiveLang, 'Unclaimed')}
               </span>
             ) : null}
           </div>
-          <div className="relative z-0 space-y-2 p-2.5">
+          <div className="relative z-0 flex flex-col gap-2.5 p-3">
             <div className="pointer-events-none min-w-0">
               <div className="flex flex-wrap items-center gap-1.5">
-                <h3 className="line-clamp-1 text-sm font-bold text-slate-900">{biz.business_name}</h3>
+                <h3 className="line-clamp-1 text-sm font-semibold tracking-tight text-slate-900 dark:text-slate-100">
+                  {biz.business_name}
+                </h3>
               </div>
               {displayCategory ? (
                 <span
-                  className={`mt-1 inline-block rounded-full border px-2 py-0.5 text-[10px] font-bold ${categoryStyle}`}
+                  className={`mt-1.5 inline-block rounded-full border px-2 py-0.5 text-[10px] font-semibold ${categoryStyle}`}
                 >
                   {translateUi(displayCategory)}
                 </span>
               ) : null}
             </div>
-            <p className="pointer-events-none line-clamp-1 text-[11px] text-slate-500">
+            <p className="pointer-events-none line-clamp-1 text-[11px] font-medium text-slate-500 dark:text-slate-400">
               {locationLine}
               {distanceLine ? ` · ${distanceLine}` : ''}
             </p>
-            <div className="relative z-[2]">{rowActions}</div>
+            <div className="relative z-[2] pt-0.5">{rowActions}</div>
           </div>
         </article>
       );
@@ -1991,8 +2109,10 @@ function BusinessesPageContent() {
         key={biz.id}
         id={`business-${biz.id}`}
         className={cn(
-          'relative mx-3 mb-2 flex gap-3 rounded-2xl border border-slate-200/80 bg-slate-100 px-3 py-2.5 shadow-sm ring-1 ring-white/30 transition',
-          isMapSelected ? 'border-white/70 ring-2 ring-white/40' : 'active:bg-slate-50'
+          'group relative flex items-center gap-3.5 rounded-2xl border bg-white p-3.5 shadow-[0_1px_6px_rgba(15,23,42,0.04)] transition-all duration-200 ease-out [content-visibility:auto] [contain-intrinsic-size:auto_92px] dark:bg-slate-900',
+          isMapSelected
+            ? 'border-indigo-400 ring-2 ring-indigo-500/15 shadow-[0_6px_20px_rgba(79,70,229,0.1)]'
+            : 'border-slate-200/80 hover:border-slate-300 hover:shadow-[0_6px_18px_rgba(15,23,42,0.07)] active:scale-[0.995] dark:border-slate-800 dark:hover:border-slate-700'
         )}
         data-no-translate
       >
@@ -2000,11 +2120,12 @@ function BusinessesPageContent() {
           stretch
           href={getBusinessHref(biz)}
           aria-label={biz.business_name}
+          className="rounded-2xl"
         >
           <span className="sr-only">{t(effectiveLang, 'View profile')}</span>
         </BusinessProfileLink>
-        <div className="pointer-events-none flex min-w-0 flex-1 gap-3">
-          <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-full border-2 border-white bg-slate-200 shadow-md ring-1 ring-slate-300/70">
+        <div className="pointer-events-none flex min-w-0 flex-1 items-center gap-3.5">
+          <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-2xl border border-slate-200/80 bg-slate-100 shadow-sm dark:border-slate-700 dark:bg-slate-800">
             <img
               src={
                 biz.logo_url ||
@@ -2013,40 +2134,42 @@ function BusinessesPageContent() {
               alt="Business logo"
               loading="lazy"
               decoding="async"
-              className="h-full w-full object-cover"
+              className="h-full w-full object-cover transition-transform duration-300 ease-out group-hover:scale-105"
             />
           </div>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-1.5">
-              <h3 className="line-clamp-1 text-sm font-semibold text-slate-900" data-no-translate>
+              <h3 className="line-clamp-1 text-[15px] font-semibold tracking-tight text-slate-900 dark:text-slate-100" data-no-translate>
                 {biz.business_name}
               </h3>
               {unclaimed ? (
-                <span className="shrink-0 rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800">
+                <span className="shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
                   {t(effectiveLang, 'Unclaimed')}
                 </span>
               ) : null}
             </div>
-            <div className="mt-0.5 flex flex-wrap items-center gap-1">
+            <div className="mt-1 flex flex-wrap items-center gap-1.5">
               {displayCategory ? (
                 <span
-                  className={`rounded-full border px-1.5 py-0.5 text-[10px] font-bold ${categoryStyle}`}
+                  className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${categoryStyle}`}
                 >
                   {translateUi(displayCategory)}
                 </span>
               ) : null}
-              <span className="text-[11px] text-slate-500">{locationLine}</span>
+              <span className="truncate text-xs text-slate-500 dark:text-slate-400">{locationLine}</span>
+              {distanceLine ? (
+                <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
+                  · {distanceLine}
+                </span>
+              ) : null}
             </div>
-            {distanceLine ? (
-              <p className="mt-0.5 text-[11px] font-medium text-slate-600">{distanceLine}</p>
-            ) : null}
           </div>
         </div>
-        <div className="relative z-[2] flex flex-col items-end justify-between gap-1">
+        <div className="relative z-[2] flex shrink-0 flex-col items-end justify-between gap-2">
           <button
             type="button"
             onClick={(e) => toggleFavorite(e, biz.id)}
-            className="min-h-9 min-w-9 rounded-full p-2 text-slate-400 transition active:bg-white active:text-rose-500 touch-manipulation [-webkit-tap-highlight-color:transparent]"
+            className="flex h-8 w-8 items-center justify-center rounded-full text-slate-400 transition-all duration-150 hover:bg-rose-50 hover:text-rose-500 active:scale-90 touch-manipulation [-webkit-tap-highlight-color:transparent] dark:hover:bg-rose-950/40"
             aria-label={t(effectiveLang, 'Toggle favorite')}
           >
             {favorites.includes(biz.id) ? (
@@ -2073,24 +2196,24 @@ function BusinessesPageContent() {
 
   return (
     <PullToRefresh onRefresh={handlePullRefresh}>
-    <div className="min-h-screen bg-gradient-to-b from-white via-white to-gray-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900 pb-10 sm:pb-12">
+    <div className="min-h-screen overflow-x-clip bg-[#F6F7F9] pb-14 dark:bg-gray-950 sm:pb-16">
         <BusinessesMapPanel
           mapOverlay={
             <div
               data-address-search-bar
-              className="flex items-stretch overflow-visible rounded-2xl border border-white/90 bg-white/95 shadow-[0_8px_28px_rgba(15,23,42,0.12)] ring-1 ring-slate-200/70 backdrop-blur-md dark:border-slate-600/80 dark:bg-gray-900/95 dark:ring-slate-700/80"
-            >              <div ref={categoryDropdownRef} className="relative min-w-0 shrink-0 border-r border-slate-200/80 dark:border-slate-700">
+              className="flex items-stretch overflow-visible rounded-2xl border border-white/90 bg-white/92 shadow-[0_10px_32px_rgba(15,23,42,0.14)] ring-1 ring-slate-900/5 backdrop-blur-xl dark:border-slate-700/80 dark:bg-gray-900/92 dark:ring-white/10"
+            >              <div ref={categoryDropdownRef} className="relative min-w-0 shrink-0 border-r border-slate-200/80 dark:border-slate-700/80">
                 <button
                   type="button"
                   onClick={() => setCategoryDropdownOpen((open) => !open)}
                   aria-expanded={categoryDropdownOpen}
                   aria-haspopup="listbox"
-                  className="flex h-11 max-w-[9.5rem] items-center gap-1.5 px-2.5 text-left sm:max-w-[11rem]"
+                  className="flex h-11 max-w-[9.5rem] items-center gap-1.5 rounded-l-2xl px-3 text-left transition-colors hover:bg-slate-50/80 dark:hover:bg-slate-800/60 sm:max-w-[12rem]"
                 >
-                  <span aria-hidden className="text-[13px] leading-none">
+                  <span aria-hidden className="text-[14px] leading-none">
                     {selectedCategoryDisplay.icon}
                   </span>
-                  <span className="min-w-0 flex-1 truncate text-[11px] font-semibold text-slate-800 dark:text-slate-100">
+                  <span className="min-w-0 flex-1 truncate text-xs font-semibold text-slate-800 dark:text-slate-100">
                     {selectedCategoryDisplay.label}
                   </span>
                   <ChevronDown
@@ -2251,7 +2374,7 @@ function BusinessesPageContent() {
           expanded={mapExpanded}
           onExpandedChange={setMapExpanded}
           radiusMiles={radius}
-          minRadiusMiles={5}
+          minRadiusMiles={0.5}
           maxRadiusMiles={100}
           onRadiusChange={handleMapRadiusChange}
           selectedId={selectedMapBusinessId}
@@ -2281,118 +2404,201 @@ function BusinessesPageContent() {
           }}
         />
 
-      <div className="mx-auto max-w-[66rem] px-3 sm:px-4">
-        {trendingPremiumBusinesses.length > 0 && (
-          <section className="relative left-1/2 mb-5 w-screen -translate-x-1/2 px-3">
-            <div className="overflow-hidden rounded-2xl border border-slate-700/60 bg-slate-900 shadow-[0_8px_28px_rgba(15,23,42,0.2)] ring-1 ring-white/10">
-              <div className="flex items-center justify-between gap-2 px-3.5 pb-1 pt-3">
-                <h2 className="inline-flex items-center gap-2 text-sm font-bold tracking-tight text-white">
-                  <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-white/15 text-white shadow-sm ring-1 ring-white/20">
-                    <TrendingUp className="h-3.5 w-3.5" strokeWidth={2.25} aria-hidden />
-                  </span>
-                  <span>{t(effectiveLang, 'Trending businesses')}</span>
-                </h2>
-                {!isLoggedIn && (
-                  <Link
-                    href="/register"
-                    className="shrink-0 rounded-full border border-white/20 bg-white/10 px-2.5 py-1 text-[10px] font-semibold text-white/90 shadow-sm transition hover:bg-white/20"
-                  >
-                    {t(effectiveLang, 'Register your business for free')}
-                  </Link>
+      <div className="mx-auto max-w-5xl px-3 pt-4 sm:px-6 sm:pt-6">
+        {/* Scrollable Quick Category Pills */}
+        <div
+          className="mb-5 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          role="tablist"
+          aria-label={t(effectiveLang, 'Categories')}
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={selectedCategoryFilter === null}
+            onClick={() => selectCategoryFilter(null)}
+            className={cn(
+              'inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-semibold transition-all duration-150 active:scale-[0.97]',
+              selectedCategoryFilter === null
+                ? 'border-slate-900 bg-slate-900 text-white shadow-sm dark:border-white dark:bg-white dark:text-slate-900'
+                : 'border-slate-200/90 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-slate-600'
+            )}
+          >
+            <span aria-hidden className="text-sm leading-none">🌐</span>
+            <span>{t(effectiveLang, 'All categories')}</span>
+          </button>
+          {quickFilters.map((item) => {
+            const active = selectedCategoryFilter === item.key;
+            return (
+              <button
+                key={item.key}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => selectCategoryFilter(active ? null : item.key)}
+                className={cn(
+                  'inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-semibold transition-all duration-150 active:scale-[0.97]',
+                  active
+                    ? 'border-slate-900 bg-slate-900 text-white shadow-sm dark:border-white dark:bg-white dark:text-slate-900'
+                    : 'border-slate-200/90 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-slate-600'
                 )}
-              </div>
-              <div className="px-3 pb-3 pt-2">
-                <TrendingBusinessesSlideshow
-                  businesses={trendingPremiumBusinesses}
-                  getBusinessHref={(biz) => getBusinessHref(biz as Business)}
-                  formatCategoryLabel={(biz) =>
-                    translateUi(formatBusinessCategory(biz.subcategory || biz.category) || 'Business')
-                  }
-                />
-              </div>
+              >
+                <span aria-hidden className="text-sm leading-none">{item.icon}</span>
+                <span className="whitespace-nowrap">{translateUi(item.label)}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        {trendingPremiumBusinesses.length > 0 && (
+          <section className="mb-7">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 px-0.5">
+              <h2 className="inline-flex items-center gap-2 text-base font-bold tracking-tight text-slate-900 dark:text-white">
+                <span className="inline-flex h-7 w-7 items-center justify-center rounded-xl bg-amber-100 text-amber-600 dark:bg-amber-950/60 dark:text-amber-400">
+                  <TrendingUp className="h-3.5 w-3.5" strokeWidth={2.5} aria-hidden />
+                </span>
+                <span>{t(effectiveLang, 'Trending businesses')}</span>
+              </h2>
+              {!isLoggedIn && (
+                <Link
+                  href="/register"
+                  className="shrink-0 rounded-full border border-slate-200 bg-white px-3 py-1 text-[11px] font-semibold text-slate-700 shadow-sm transition hover:border-slate-300 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+                >
+                  {t(effectiveLang, 'Register your business for free')}
+                </Link>
+              )}
+            </div>
+            <div className="overflow-hidden rounded-3xl border border-slate-200/70 bg-white/60 p-3 shadow-[0_2px_16px_rgba(15,23,42,0.03)] backdrop-blur-sm dark:border-slate-800/80 dark:bg-slate-900/40 sm:p-4">
+              <TrendingBusinessesSlideshow
+                businesses={trendingPremiumBusinesses}
+                getBusinessHref={(biz) => getBusinessHref(biz as Business)}
+                formatCategoryLabel={(biz) =>
+                  translateUi(formatBusinessCategory(biz.subcategory || biz.category) || 'Business')
+                }
+              />
             </div>
           </section>
         )}
 
         {/* Businesses nearby */}
-        <section
-          className="relative left-1/2 mb-5 w-screen -translate-x-1/2 px-3"
-          data-no-pull-refresh="true"
-        >
-          <div className="overflow-hidden rounded-2xl border border-slate-700/60 bg-slate-900 shadow-[0_8px_28px_rgba(15,23,42,0.2)] ring-1 ring-white/10">
-            <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 pb-2 pt-3">
-              <h2 className="inline-flex items-center gap-2 text-sm font-bold tracking-tight text-white">
-                <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-white/15 text-white shadow-sm ring-1 ring-white/20">
-                  <Sparkles className="h-3.5 w-3.5" strokeWidth={2.25} aria-hidden />
+        <section className="mb-6" data-no-pull-refresh="true">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 px-0.5">
+            <div className="inline-flex items-center gap-2">
+              <h2 className="inline-flex items-center gap-2 text-base font-bold tracking-tight text-slate-900 dark:text-white">
+                <span className="inline-flex h-7 w-7 items-center justify-center rounded-xl bg-indigo-100 text-indigo-600 dark:bg-indigo-950/60 dark:text-indigo-400">
+                  <Sparkles className="h-3.5 w-3.5" strokeWidth={2.5} aria-hidden />
                 </span>
                 <span>{t(effectiveLang, 'Businesses nearby')}</span>
               </h2>
-              <div className="inline-flex rounded-full border border-white/15 bg-white/10 p-0.5">
-                <button
-                  type="button"
-                  onClick={() => setListLayout('list')}
-                  className={cn(
-                    'inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold transition',
-                    listLayout === 'list'
-                      ? 'bg-slate-100 text-slate-900 shadow-sm'
-                      : 'text-white/70 hover:text-white'
-                  )}
-                  aria-pressed={listLayout === 'list'}
-                >
-                  <List className="h-3.5 w-3.5" aria-hidden />
-                  {t(effectiveLang, 'List')}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setListLayout('cards')}
-                  className={cn(
-                    'inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold transition',
-                    listLayout === 'cards'
-                      ? 'bg-slate-100 text-slate-900 shadow-sm'
-                      : 'text-white/70 hover:text-white'
-                  )}
-                  aria-pressed={listLayout === 'cards'}
-                >
-                  <LayoutGrid className="h-3.5 w-3.5" aria-hidden />
-                  {t(effectiveLang, 'Cards')}
-                </button>
-              </div>
+              {businessesLoaded && (
+                <span className="rounded-full bg-slate-200/80 px-2 py-0.5 text-[11px] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                  {filtered.length}
+                </span>
+              )}
             </div>
-            {areaFilterActive && filtered.length === 0 && !isSpecificBusinessSearch && (
-              <div className="mx-3 mb-3 rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-sm text-slate-300">
-                {t(effectiveLang, 'No businesses found in your selected area.')}
-              </div>
-            )}
-            {areaFilterActive && filtered.length === 0 && isSpecificBusinessSearch && (
-              <div className="mx-3 mb-3 rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-sm text-slate-300">
-                {t(effectiveLang, 'No matches found')}
-              </div>
-            )}
+            <div className="inline-flex rounded-full border border-slate-200/90 bg-white p-0.5 shadow-sm dark:border-slate-700 dark:bg-slate-900">
+              <button
+                type="button"
+                onClick={() => setListLayout('list')}
+                className={cn(
+                  'inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-semibold transition-all duration-150',
+                  listLayout === 'list'
+                    ? 'bg-slate-900 text-white shadow-sm dark:bg-white dark:text-slate-900'
+                    : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
+                )}
+                aria-pressed={listLayout === 'list'}
+              >
+                <List className="h-3.5 w-3.5" aria-hidden />
+                {t(effectiveLang, 'List')}
+              </button>
+              <button
+                type="button"
+                onClick={() => setListLayout('cards')}
+                className={cn(
+                  'inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-semibold transition-all duration-150',
+                  listLayout === 'cards'
+                    ? 'bg-slate-900 text-white shadow-sm dark:bg-white dark:text-slate-900'
+                    : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
+                )}
+                aria-pressed={listLayout === 'cards'}
+              >
+                <LayoutGrid className="h-3.5 w-3.5" aria-hidden />
+                {t(effectiveLang, 'Cards')}
+              </button>
+            </div>
+          </div>
+
+          {areaFilterActive && filtered.length === 0 && !isSpecificBusinessSearch && businessesLoaded && (
+            <div className="mb-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-600 shadow-sm dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300">
+              {t(effectiveLang, 'No businesses found in your selected area.')}
+            </div>
+          )}
+          {areaFilterActive && filtered.length === 0 && isSpecificBusinessSearch && businessesLoaded && (
+            <div className="mb-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-600 shadow-sm dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300">
+              {t(effectiveLang, 'No matches found')}
+            </div>
+          )}
+
+          {!businessesLoaded && businesses.length === 0 ? (
             <div
               className={
                 listLayout === 'cards'
-                  ? 'grid grid-cols-2 gap-2.5 px-3 pb-3 sm:grid-cols-3'
-                  : 'space-y-0 pb-3'
+                  ? 'grid grid-cols-2 gap-3 sm:grid-cols-3'
+                  : 'space-y-2.5'
+              }
+              aria-hidden
+            >
+              {Array.from({ length: 6 }).map((_, i) => (
+                <div
+                  key={i}
+                  className={cn(
+                    'animate-pulse rounded-2xl border border-slate-200/80 bg-white p-3.5 dark:border-slate-800 dark:bg-slate-900',
+                    listLayout === 'cards' ? 'h-56' : 'flex items-center gap-3.5'
+                  )}
+                >
+                  {listLayout === 'cards' ? (
+                    <>
+                      <div className="h-28 w-full rounded-xl bg-slate-200/80 dark:bg-slate-800" />
+                      <div className="mt-3 h-4 w-2/3 rounded bg-slate-200/80 dark:bg-slate-800" />
+                      <div className="mt-2 h-3 w-1/2 rounded bg-slate-200/60 dark:bg-slate-800/70" />
+                    </>
+                  ) : (
+                    <>
+                      <div className="h-14 w-14 shrink-0 rounded-2xl bg-slate-200/80 dark:bg-slate-800" />
+                      <div className="flex-1 space-y-2">
+                        <div className="h-4 w-1/3 rounded bg-slate-200/80 dark:bg-slate-800" />
+                        <div className="h-3 w-1/2 rounded bg-slate-200/60 dark:bg-slate-800/70" />
+                      </div>
+                    </>
+                  )}
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div
+              className={
+                listLayout === 'cards'
+                  ? 'grid grid-cols-2 gap-3 sm:grid-cols-3'
+                  : 'space-y-2.5'
               }
             >
               {listBusinesses.map((biz) => renderBusinessRow(biz))}
             </div>
-          </div>
+          )}
         </section>
 
-        <div ref={bottomRef} className="mt-6 text-center text-xs text-slate-500 sm:mt-8 sm:text-sm">
+        <div ref={bottomRef} className="mt-6 text-center text-xs font-medium text-slate-400 dark:text-slate-500 sm:mt-8 sm:text-sm">
           {!showAllInLocation && filtered.length > 0 && visible.length < filtered.length ? (
-            <span className="inline-flex items-center gap-2">
-              <div className="h-3.5 w-3.5 sm:h-4 sm:w-4 animate-spin rounded-full border-2 border-gray-300 dark:border-gray-600 border-t-rose-500 dark:border-t-rose-400"></div>
+            <span className="inline-flex items-center gap-2 rounded-full border border-slate-200/80 bg-white px-4 py-1.5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+              <div className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-slate-300 border-t-slate-900 dark:border-slate-600 dark:border-t-white"></div>
               {t(effectiveLang, 'Loading more...')}
             </span>
-          ) : (
+          ) : businessesLoaded ? (
             filtered.length === 0
               ? (nearbyFallbackBusinesses.length > 0 ? t(effectiveLang, 'Showing nearby results') : t(effectiveLang, 'No matches found'))
               : showAllInLocation
                 ? t(effectiveLang, 'Showing all businesses in this area')
                 : t(effectiveLang, 'End of list')
-          )}
+          ) : null}
         </div>
       </div>
     </div>

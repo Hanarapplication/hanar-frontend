@@ -6,7 +6,15 @@ export type BrowserLocationErrorCode =
   | 'insecure';
 
 export type BrowserLocationResult =
-  | { ok: true; lat: number; lon: number; approximate?: boolean }
+  | {
+      ok: true;
+      lat: number;
+      lon: number;
+      approximate?: boolean;
+      city?: string;
+      state?: string;
+      country?: string;
+    }
   | { ok: false; code: BrowserLocationErrorCode };
 
 function geolocationErrorCode(error: GeolocationPositionError | null): BrowserLocationErrorCode {
@@ -83,21 +91,58 @@ export function requestBrowserLocation(): Promise<BrowserLocationResult> {
   });
 }
 
-/** Server-side IP geolocation fallback (HTTP / non-GPS). */
+function parseGeoJson(data: any): BrowserLocationResult | null {
+  if (!data || typeof data !== 'object') return null;
+  if (data.success === false || data.error) return null;
+  const rawLat = data.lat ?? data.latitude;
+  const rawLon = data.lon ?? data.lng ?? data.longitude;
+  const lat = typeof rawLat === 'number' ? rawLat : typeof rawLat === 'string' ? Number(rawLat) : NaN;
+  const lon = typeof rawLon === 'number' ? rawLon : typeof rawLon === 'string' ? Number(rawLon) : NaN;
+  if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;
+  return {
+    ok: true,
+    lat,
+    lon,
+    approximate: true,
+    city: typeof data.city === 'string' ? data.city : undefined,
+    state:
+      typeof data.state === 'string'
+        ? data.state
+        : typeof data.region === 'string'
+          ? data.region
+          : undefined,
+    country:
+      typeof data.country === 'string'
+        ? data.country
+        : typeof data.country_name === 'string'
+          ? data.country_name
+          : undefined,
+  };
+}
+
+/** Server-side IP geolocation fallback (HTTP / non-GPS), with client-side HTTPS fallback. */
 export async function fetchApproximateIpLocation(): Promise<BrowserLocationResult> {
   try {
     const res = await fetch('/api/geocode/ip', { cache: 'no-store' });
-    const data = (await res.json().catch(() => ({}))) as {
-      lat?: number;
-      lon?: number;
-      error?: string;
-    };
-    if (res.ok && data.lat != null && data.lon != null) {
-      return { ok: true, lat: data.lat, lon: data.lon, approximate: true };
+    if (res.ok) {
+      const parsed = parseGeoJson(await res.json().catch(() => null));
+      if (parsed) return parsed;
     }
-  } catch {
-    /* ignore */
+  } catch (err) {
+    console.warn('Server IP geocode failed, trying direct fallback:', err);
   }
+
+  for (const url of ['https://ipwho.is/', 'https://ipapi.co/json/']) {
+    try {
+      const res = await fetch(url, { cache: 'no-store' });
+      if (!res.ok) continue;
+      const parsed = parseGeoJson(await res.json().catch(() => null));
+      if (parsed) return parsed;
+    } catch {
+      /* try next */
+    }
+  }
+
   return { ok: false, code: 'unavailable' };
 }
 
