@@ -519,6 +519,7 @@ export default function MarketplacePage() {
             state?: string;
             country?: string;
             radiusMiles?: number;
+            mode?: string;
           }
         | undefined;
       if (detail?.lat != null && detail?.lon != null) {
@@ -530,7 +531,15 @@ export default function MarketplacePage() {
         setRadius(detail.radiusMiles);
         setTempRadius(detail.radiusMiles);
       }
-      if (detail && (detail.city != null || detail.state != null || detail.country != null)) {
+      if (detail?.mode === 'gps') {
+        const next: MarketplaceLocationScope = { mode: 'city_radius', country: '', state: '', city: '' };
+        setLocationScope(next);
+        try {
+          localStorage.setItem(USER_LOCATION_SCOPE_KEY, JSON.stringify(next));
+        } catch {
+          /* ignore */
+        }
+      } else if (detail && (detail.city != null || detail.state != null || detail.country != null)) {
         const next = scopeFromAddressResult({
           city: detail.city,
           state: detail.state,

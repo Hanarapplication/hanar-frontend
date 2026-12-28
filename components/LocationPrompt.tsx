@@ -6,6 +6,12 @@ import { usePathname } from 'next/navigation';
 import { supabase } from '@/lib/supabaseClient';
 import AddressAutocomplete, { type AddressResult } from '@/components/AddressAutocomplete';
 import { readSavedSearchRadiusMiles } from '@/lib/geoDistance';
+import { requestExactLocation } from '@/lib/getBrowserLocation';
+import { writeBusinessesMapLocation } from '@/lib/businessesMapLocationPersist';
+import {
+  scopeFromAddressResult,
+  type MarketplaceLocationScope,
+} from '@/lib/marketplaceLocationFilter';
 import { useLanguage } from '@/context/LanguageContext';
 import { supportedLanguages } from '@/utils/languages';
 import { t } from '@/utils/translations';
@@ -13,6 +19,7 @@ import { alertDialog } from '@/components/AppDialog';
 
 const ONBOARDING_DONE_KEY = 'hanarOnboardingDone';
 const LEGACY_LOCATION_SEEN_KEY = 'hasSeenLocationPrompt';
+const MAP_MY_LOCATION_KEY = 'hanar_map_my_location';
 
 type OnboardingStep = 'language' | 'locationPrompt' | 'manualLocation';
 
@@ -23,6 +30,7 @@ export default function LocationPromptModal() {
   const [initialized, setInitialized] = useState(false);
   const [step, setStep] = useState<OnboardingStep>('language');
   const [selectedLang, setSelectedLang] = useState('en');
+  const [locating, setLocating] = useState(false);
 
   useEffect(() => {
     const bootstrapPrompt = async () => {
@@ -62,10 +70,12 @@ export default function LocationPromptModal() {
         isDone = true;
       }
 
-      // Never show onboarding location/language prompt to logged-in users.
+      // For logged-in users, skip language onboarding and only prompt for location on first open without saved coords.
       const { data: { session } } = await supabase.auth.getSession();
       if (session?.user) {
-        setShowModal(false);
+        const shouldAskLocation = !hasLocation && !isDone;
+        setShowModal(shouldAskLocation);
+        if (shouldAskLocation) setStep('locationPrompt');
         setInitialized(true);
         return;
       }
@@ -86,48 +96,90 @@ export default function LocationPromptModal() {
   };
 
   const handleAllow = () => {
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        void (async () => {
-          const coords = {
-            lat: pos.coords.latitude,
-            lon: pos.coords.longitude,
-          };
-          localStorage.setItem('userCoords', JSON.stringify(coords));
+    if (locating) return;
+    setLocating(true);
+    void requestExactLocation()
+      .then(async (result) => {
+        if (!result.ok) {
+          setStep('manualLocation');
+          return;
+        }
 
-          const radiusMiles = readSavedSearchRadiusMiles(40);
-          let label: string | undefined;
-          try {
-            const res = await fetch(
-              `/api/geocode/reverse?lat=${encodeURIComponent(coords.lat)}&lon=${encodeURIComponent(coords.lon)}`
-            );
-            const data = await res.json();
-            const city =
-              data.address?.city ||
-              data.address?.town ||
-              data.address?.village ||
-              data.address?.state ||
-              data.display_name;
-            if (city) {
-              label = String(city);
-              localStorage.setItem('userLocationLabel', label);
-            }
-          } catch {
-            /* optional label */
-          }
-
-          window.dispatchEvent(
-            new CustomEvent('location:updated', {
-              detail: { ...coords, label, radiusMiles, source: 'gps' },
-            })
+        const coords = {
+          lat: result.lat,
+          lon: result.lon,
+        };
+        const radiusMiles = readSavedSearchRadiusMiles(40);
+        let city = '';
+        let state = '';
+        let country = '';
+        let zip = '';
+        let label = t(effectiveLang, 'Your location');
+        try {
+          const res = await fetch(
+            `/api/geocode/reverse?lat=${encodeURIComponent(coords.lat)}&lon=${encodeURIComponent(coords.lon)}`
           );
-          completeOnboarding();
-        })();
-      },
-      () => {
-        setStep('manualLocation');
-      }
-    );
+          const data = await res.json().catch(() => ({}));
+          const address = data?.address || {};
+          city =
+            address.city ||
+            address.town ||
+            address.village ||
+            address.hamlet ||
+            '';
+          state = address.state || address.county || '';
+          country = address.country || '';
+          zip = address.postcode || '';
+          const composed = [city, state, country].filter(Boolean).join(', ');
+          label = composed || data?.display_name || label;
+        } catch {
+          /* keep fallback label */
+        }
+
+        const gpsScope: MarketplaceLocationScope = {
+          mode: 'city_radius',
+          country: '',
+          state: '',
+          city: '',
+        };
+
+        // Persists to businesses map snapshot plus shared keys (userCoords, userLocationLabel, userLocationScope, hanar_map_view_center).
+        writeBusinessesMapLocation({
+          searchText: label,
+          label,
+          scope: gpsScope,
+          center: coords,
+          bounds: null,
+          rings: null,
+          userCoords: coords,
+          radiusMiles,
+        });
+        try {
+          localStorage.setItem(MAP_MY_LOCATION_KEY, JSON.stringify(coords));
+        } catch {
+          /* ignore */
+        }
+
+        window.dispatchEvent(
+          new CustomEvent('location:updated', {
+            detail: {
+              ...coords,
+              label,
+              city: city || null,
+              state: state || null,
+              country: country || null,
+              zip: zip || null,
+              radiusMiles,
+              source: 'gps',
+              mode: 'gps',
+            },
+          })
+        );
+        completeOnboarding();
+      })
+      .finally(() => {
+        setLocating(false);
+      });
   };
 
   const handleAddressSelect = (result: AddressResult) => {
@@ -140,23 +192,40 @@ export default function LocationPromptModal() {
     const coords = { lat, lon: lng };
     const cityValue = result.city || null;
     const stateValue = result.state || null;
+    const countryValue = result.country || null;
     const zipValue = result.zip || null;
-    const label = result.formatted_address || [result.city, result.state, result.zip].filter(Boolean).join(', ');
-    localStorage.setItem('userCoords', JSON.stringify(coords));
-    try { if (label) localStorage.setItem('userLocationLabel', label); } catch {}
+    const label =
+      result.formatted_address ||
+      [result.city, result.state, result.zip].filter(Boolean).join(', ');
+    const radiusMiles = readSavedSearchRadiusMiles(40);
+    const scope = scopeFromAddressResult(result);
+
+    writeBusinessesMapLocation({
+      searchText: label,
+      label: label || null,
+      scope,
+      center: coords,
+      bounds: null,
+      rings: null,
+      userCoords: coords,
+      radiusMiles,
+    });
+
     if (typeof window !== 'undefined') {
-      const radiusMiles = readSavedSearchRadiusMiles(40);
-      window.dispatchEvent(new CustomEvent('location:updated', {
-        detail: {
-          ...coords,
-          label,
-          city: cityValue,
-          state: stateValue,
-          zip: zipValue,
-          radiusMiles,
-          source: 'google_places',
-        },
-      }));
+      window.dispatchEvent(
+        new CustomEvent('location:updated', {
+          detail: {
+            ...coords,
+            label,
+            city: cityValue,
+            state: stateValue,
+            country: countryValue,
+            zip: zipValue,
+            radiusMiles,
+            source: 'google_places',
+          },
+        })
+      );
     }
     completeOnboarding();
   };
@@ -211,12 +280,17 @@ export default function LocationPromptModal() {
             <div className="flex justify-center gap-3">
               <button
                 onClick={() => setStep('manualLocation')}
-                className="px-3 py-2 text-sm border border-gray-400 rounded-md"
+                disabled={locating}
+                className="px-3 py-2 text-sm border border-gray-400 rounded-md disabled:opacity-50"
               >
                 {t(effectiveLang, 'Enter ZIP or city')}
               </button>
-              <button onClick={handleAllow} className="px-3 py-2 text-sm bg-green-600 text-white rounded-md">
-                {t(effectiveLang, 'Allow Location')}
+              <button
+                onClick={handleAllow}
+                disabled={locating}
+                className="px-3 py-2 text-sm bg-green-600 text-white rounded-md disabled:opacity-60"
+              >
+                {locating ? t(effectiveLang, 'Locating...') : t(effectiveLang, 'Allow Location')}
               </button>
             </div>
           </>
