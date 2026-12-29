@@ -32,6 +32,7 @@ import { cn } from '@/lib/utils'; // This import remains as per your original co
 import { setBusinessesEnteredFromBusinessSlug } from '@/lib/businessesDirectoryNav';
 import { isDealershipCategory } from '@/utils/businessCategories';
 import DealershipBusinessProfile from '@/components/business-profile/DealershipBusinessProfile';
+import RestaurantBusinessProfile from '@/components/business-profile/RestaurantBusinessProfile';
 import { isBusinessNameLongForHeader } from '@/components/business-profile/utils';
 import ReportButton from '@/components/ReportButton';
 import BusinessCommunityPostsModal, { type BusinessCommunityPostRow } from '@/components/BusinessCommunityPostsModal';
@@ -1290,6 +1291,12 @@ const BusinessProfilePage = () => {
         || (business?.category || '').toLowerCase().includes('restaurant')
         || (business?.category || '').toLowerCase().includes('food');
     const isDealership = isDealershipCategory(business?.category);
+    const isModernRestaurant =
+        isRestaurant
+        && !isDealership
+        && retailItems.length === 0
+        && carListings.length === 0
+        && realEstateListings.length === 0;
     const nameIsLong = isBusinessNameLongForHeader(business?.business_name);
     const showAnnouncementInHeader = !nameIsLong;
     const showAnnouncementInContact = nameIsLong;
@@ -1535,7 +1542,7 @@ const BusinessProfilePage = () => {
             animate="visible"
             className={cn(
                 'relative px-0 pt-0 pb-[max(1rem,env(safe-area-inset-bottom,0px))] min-h-screen overflow-x-clip font-inter',
-                isDealership
+                isDealership || isModernRestaurant
                     ? 'bg-white lg:mx-auto lg:max-w-3xl'
                     : 'bg-gray-100 dark:bg-gray-900 lg:mx-auto lg:max-w-5xl'
             )}
@@ -1609,6 +1616,32 @@ const BusinessProfilePage = () => {
                     isLoadingMore={isLoadingMore}
                     carLoadMoreActive={carLoadMoreActive}
                 />
+                </>
+            ) : isModernRestaurant ? (
+                <>
+                    {business.moderation_status !== 'active' && business.owner_id ? (
+                        <div className="border-b border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+                            Your business is currently pending approval. You can still view and edit your business profile and online
+                            shop, but it will not be visible to other users until it has been approved.
+                        </div>
+                    ) : null}
+                    <RestaurantBusinessProfile
+                        business={business}
+                        displayCategory={displayCategory}
+                        menu={menu}
+                        groupedMenu={groupedMenu}
+                        googlePhotoAttributions={googlePhotoAttributions}
+                        accentColor={slugPrimaryColor}
+                        contactActionColor={contactActionColor}
+                        isFavorited={isFavorited}
+                        onToggleFavorite={toggleFavorite}
+                        onShare={handleShare}
+                        onOpenQr={() => setShowQrModal(true)}
+                        onOpenCommunity={() => setShowCommunityModal(true)}
+                        onMenuItemDetails={(item) => setSelectedItemForDetails({ type: 'menu', item })}
+                        onMenuItemShare={handleItemShare}
+                        formatPrice={formatPriceWithCurrency}
+                    />
                 </>
             ) : null}
 
@@ -1870,7 +1903,7 @@ const BusinessProfilePage = () => {
                 />
             )}
 
-            {!isDealership ? (
+            {!isDealership && !isModernRestaurant ? (
             <div className="w-full space-y-0 bg-gray-100 dark:bg-slate-900/80 backdrop-blur lg:px-6">
                 {business.moderation_status !== 'active' && business.owner_id && (
                     <div className="border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">

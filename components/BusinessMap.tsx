@@ -146,7 +146,7 @@ export default function BusinessMap({
             },
             map,
             {
-              selected: true,
+              selected: false,
               animationDelayMs: 0,
               animateEntry: true,
               onClick: () => {},
