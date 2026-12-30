@@ -1,94 +1,36 @@
 [
   {
-    "title": "Wie bekomme ich schnell einen Termin für die Anmeldung in Berlin oder München?",
-    "body": "Ohne Meldebescheinigung kann ich weder Bankkonto noch Steuer-ID regeln.",
-    "authorIndex": 107,
-    "language": "de",
+    "title": "Anyone actually managed to get an Anmeldung appointment in Berlin without waiting months?",
+    "body": "I can't even open a normal bank account or get my tax ID until I register my address. Any tricks?",
+    "authorIndex": 8,
+    "language": "en",
     "tags": [
       "europe",
       "germany",
       "anmeldung",
       "newcomer",
       "question",
-      "de"
+      "en"
     ],
     "comments": [
       {
-        "body": "Früh morgens zwischen 7:00 und 8:30 Uhr regelmäßig Termine aktualisieren.",
-        "authorIndex": 106
+        "body": "Refresh the booking site around 7:30–8:30 AM, cancelled spots pop up literally every day.",
+        "authorIndex": 0
       },
       {
-        "body": "Auch Bürgerämter in anderen Stadtteilen prüfen — die sind oft früher frei.",
-        "authorIndex": 108
+        "body": "Check Bürgeramt offices way outside your district — you can register at any of them in Berlin.",
+        "authorIndex": 16
       },
       {
-        "body": "Wohnungsgeberbestätigung unbedingt vom Vermieter mitbringen.",
-        "authorIndex": 201
+        "body": "Make sure you have the Wohnungsgeberbestätigung from your landlord or they'll turn you away.",
+        "authorIndex": 24
       }
     ],
     "likeCount": 15
   },
   {
-    "title": "Comment gérer les retards de préfecture pour le renouvellement du titre de séjour ?",
-    "body": "Mon récépissé expire bientôt et je n'ai aucune réponse de la préfecture.",
-    "authorIndex": 104,
-    "language": "fr",
-    "tags": [
-      "europe",
-      "france",
-      "prefecture",
-      "visa",
-      "question",
-      "fr"
-    ],
-    "comments": [
-      {
-        "body": "Gardez toutes les captures d'écran de vos démarches et demandes de rendez-vous.",
-        "authorIndex": 103
-      },
-      {
-        "body": "Utilisez le formulaire de contact ANEF ou envoyez une lettre recommandée.",
-        "authorIndex": 105
-      },
-      {
-        "body": "Un avocat ou une association locale peut aider en cas de blocage long.",
-        "authorIndex": 200
-      }
-    ],
-    "likeCount": 16
-  },
-  {
-    "title": "How do you open a UK bank account without a traditional proof of address?",
-    "body": "Just arrived on a Skilled Worker visa and utility bills aren't in my name yet.",
-    "authorIndex": 8,
-    "language": "en",
-    "tags": [
-      "europe",
-      "uk",
-      "banking",
-      "newcomer",
-      "question",
-      "en"
-    ],
-    "comments": [
-      {
-        "body": "Digital banks like Monzo or Starling are much easier when you first land.",
-        "authorIndex": 0
-      },
-      {
-        "body": "A letter from your employer or tenancy agreement often works for high-street banks.",
-        "authorIndex": 16
-      },
-      {
-        "body": "Register with a local GP as soon as you have your address too.",
-        "authorIndex": 24
-      }
-    ],
-    "likeCount": 17
-  },
-  {
-    "title": "¿Qué documentos piden para el empadronamiento y el NIE en España?",
-    "body": "Acabo de mudarme por trabajo y no sé en qué orden hacer los trámites.",
+    "title": "¿Alguien sacó el NIE o el empadronamiento en España sin volverse loco?",
+    "body": "Llevo semanas mirando citas previas y nunca hay nada libre. ¿Cómo le hicieron?",
     "authorIndex": 101,
     "language": "es",
     "tags": [
@@ -101,1088 +43,1146 @@
     ],
     "comments": [
       {
-        "body": "Primero el empadronamiento con contrato de alquiler y pasaporte.",
+        "body": "Es desesperante 😩 la única forma es revisar temprano y a diferentes horas cuando liberan citas.",
         "authorIndex": 100
       },
       {
-        "body": "Pide cita previa temprano; en ciudades grandes se agotan rápido.",
+        "body": "Prueba en comisarías o ayuntamientos de pueblos cercanos, a veces tienen hueco rápido.",
         "authorIndex": 102
       },
       {
-        "body": "Lleva copias de todo y la tasa modelo 790 pagada antes de la cita.",
+        "body": "Cuando vayas lleva copias de TODO porque si te falta una hoja te regresan sin pena.",
         "authorIndex": 199
-      }
-    ],
-    "likeCount": 18
-  },
-  {
-    "title": "Come ottenere il codice fiscale e la tessera sanitaria appena arrivati in Italia?",
-    "body": "Mi sono trasferito per lavoro e non mi è chiaro da quale ufficio iniziare.",
-    "authorIndex": 110,
-    "language": "it",
-    "tags": [
-      "europe",
-      "italy",
-      "newcomer",
-      "bureaucracy",
-      "question",
-      "it"
-    ],
-    "comments": [
-      {
-        "body": "Il codice fiscale si richiede all'Agenzia delle Entrate.",
-        "authorIndex": 109
-      },
-      {
-        "body": "Con contratto di lavoro e residenza puoi iscriverti all'ASL per la tessera sanitaria.",
-        "authorIndex": 111
-      },
-      {
-        "body": "Porta sempre passaporto, permesso di soggiorno e contratto di affitto.",
-        "authorIndex": 202
-      }
-    ],
-    "likeCount": 19
-  },
-  {
-    "title": "Jak znaleźć mieszkanie w Holandii (BSN) bez przepłacania?",
-    "body": "Wszyscy mówią o kryzysie mieszkaniowym w Amsterdamie i Rotterdamie.",
-    "authorIndex": 116,
-    "language": "pl",
-    "tags": [
-      "europe",
-      "netherlands",
-      "housing",
-      "bsn",
-      "question",
-      "pl"
-    ],
-    "comments": [
-      {
-        "body": "Szukaj też w mniejszych miastach z dobrym pociągiem do pracy.",
-        "authorIndex": 115
-      },
-      {
-        "body": "Upewnij się, że mieszkanie pozwala na rejestrację pod BSN.",
-        "authorIndex": 117
-      },
-      {
-        "body": "Uważaj na oszustów proszących o przelew przed obejrzeniem mieszkania.",
-        "authorIndex": 204
-      }
-    ],
-    "likeCount": 20
-  },
-  {
-    "title": "Ce este mai avantajos în Europa: EU Blue Card sau permisul național de muncă?",
-    "body": "Am o ofertă în Germania și mă gândesc la mobilitate pe termen lung.",
-    "authorIndex": 119,
-    "language": "ro",
-    "tags": [
-      "europe",
-      "bluecard",
-      "immigration",
-      "work",
-      "question",
-      "ro"
-    ],
-    "comments": [
-      {
-        "body": "Blue Card oferă de obicei proces mai rapid spre rezidență permanentă.",
-        "authorIndex": 118
-      },
-      {
-        "body": "Poți schimba mai ușor țara din UE după o perioadă minimă.",
-        "authorIndex": 120
-      },
-      {
-        "body": "Verifică pragul salarial actualizat pentru domeniul tău.",
-        "authorIndex": 205
-      }
-    ],
-    "likeCount": 21
-  },
-  {
-    "title": "Como funciona a troca da carta de condução brasileira em Portugal?",
-    "body": "Cheguei recentemente e quero dirigir legalmente sem dor de cabeça.",
-    "authorIndex": 113,
-    "language": "pt",
-    "tags": [
-      "europe",
-      "portugal",
-      "driving",
-      "newcomer",
-      "question",
-      "pt"
-    ],
-    "comments": [
-      {
-        "body": "Verifique no IMT o prazo e os acordos vigentes para o seu país.",
-        "authorIndex": 112
-      },
-      {
-        "body": "Peça o atestado de autenticidade no país de origem antes se precisar.",
-        "authorIndex": 114
-      },
-      {
-        "body": "Agende cedo porque os prazos costumam variar bastante.",
-        "authorIndex": 203
-      }
-    ],
-    "likeCount": 22
-  },
-  {
-    "title": "Πώς μπορώ να αναγνωρίσω το πτυχίο μου σε άλλη χώρα της Ευρώπης;",
-    "body": "Σκέφτομαι να μετακομίσω στη Γερμανία ή την Ολλανδία για δουλειά.",
-    "authorIndex": 122,
-    "language": "el",
-    "tags": [
-      "europe",
-      "education",
-      "degree",
-      "work",
-      "question",
-      "el"
-    ],
-    "comments": [
-      {
-        "body": "Χρησιμοποίησε το anabin για Γερμανία ή το ENIC-NARIC δίκτυο της ΕΕ.",
-        "authorIndex": 121
-      },
-      {
-        "body": "Φρόντισε για επίσημες μεταφράσεις και apostille όπου χρειάζεται.",
-        "authorIndex": 123
-      },
-      {
-        "body": "Σε μη ρυθμιζόμενα επαγγέλματα πολλές εταιρείες κοιτούν κυρίως την εμπειρία.",
-        "authorIndex": 206
-      }
-    ],
-    "likeCount": 23
-  },
-  {
-    "title": "Almanya'da Schufa olmadan ilk evi bulmak mümkün mü?",
-    "body": "Yeni taşındım, herkes Schufa ve son 3 maaş bordrosu istiyor.",
-    "authorIndex": 14,
-    "language": "tr",
-    "tags": [
-      "europe",
-      "germany",
-      "housing",
-      "schufa",
-      "question",
-      "tr"
-    ],
-    "comments": [
-      {
-        "body": "İlk aylarda mobilyalı geçici ev (Wunderflats vb.) ile başlayabilirsiniz.",
-        "authorIndex": 6
-      },
-      {
-        "body": "İş sözleşmeniz ve tasarruf belgeniz yardımcı olur.",
-        "authorIndex": 22
-      },
-      {
-        "body": "Büyük şehirlerin biraz dışındaki bölgelerde şansınız daha yüksektir.",
-        "authorIndex": 30
-      }
-    ],
-    "likeCount": 24
-  },
-  {
-    "title": "كم يستغرق الحصول على Personnummer و BankID في السويد بعد الوصول؟",
-    "body": "بدأت عملي للتو ولا أستطيع دفع الفواتير بسهولة بدون BankID.",
-    "authorIndex": 10,
-    "language": "ar",
-    "tags": [
-      "europe",
-      "sweden",
-      "newcomer",
-      "bankid",
-      "question",
-      "ar"
-    ],
-    "comments": [
-      {
-        "body": "قدم لدى Skatteverket فور وصولك مع عقد العمل والإقامة.",
-        "authorIndex": 2
-      },
-      {
-        "body": "عادة يستغرق من عدة أسابيع إلى شهرين حسب الموسم.",
-        "authorIndex": 18
-      },
-      {
-        "body": "بعد الحصول عليه يمكنك فتح حساب بنكي كامل وتفعيل BankID.",
-        "authorIndex": 26
-      }
-    ],
-    "likeCount": 25
-  },
-  {
-    "title": "Как быстро подтвердить иностранный диплом в Германии для работы?",
-    "body": "Я врач/инженер, хочу понять, с чего начать Anerkennung.",
-    "authorIndex": 9,
-    "language": "ru",
-    "tags": [
-      "europe",
-      "germany",
-      "education",
-      "work",
-      "question",
-      "ru"
-    ],
-    "comments": [
-      {
-        "body": "Проверьте статус вуза в базе anabin.",
-        "authorIndex": 1
-      },
-      {
-        "body": "Соберите переводы дипломов и описание курсов заранее.",
-        "authorIndex": 17
-      },
-      {
-        "body": "Во многих землях есть бесплатные консультационные центры (IQ Netzwerk).",
-        "authorIndex": 25
-      }
-    ],
-    "likeCount": 26
-  },
-  {
-    "title": "Як зареєструватися у сімейного лікаря (GP) у Великій Британії?",
-    "body": "Переїхав нещодавно і ще не маю NHS номера.",
-    "authorIndex": 194,
-    "language": "uk",
-    "tags": [
-      "europe",
-      "uk",
-      "health",
-      "nhs",
-      "question",
-      "uk"
-    ],
-    "comments": [
-      {
-        "body": "Ви можете зареєструватися в найближчій GP клініці онлайн або особисто.",
-        "authorIndex": 193
-      },
-      {
-        "body": "Зазвичай не потрібен NHS номер, щоб подати заявку.",
-        "authorIndex": 195
-      },
-      {
-        "body": "Якщо виникають труднощі, можна звернутися до NHS 111 для поради.",
-        "authorIndex": 230
-      }
-    ],
-    "likeCount": 27
-  },
-  {
-    "title": "برای تمدید اقامت در فرانسه یا بلژیک چه نکاتی باعث می‌شود پرونده سریع‌تر پیش برود؟",
-    "body": "تجربه دوستان از تاخیرهای طولانی کمی نگرانم کرده است.",
-    "authorIndex": 15,
-    "language": "fa",
-    "tags": [
-      "europe",
-      "france",
-      "belgium",
-      "residency",
-      "question",
-      "fa"
-    ],
-    "comments": [
-      {
-        "body": "همه مدارک را زودتر از موعد انقضا و به صورت مرتب آپلود کنید.",
-        "authorIndex": 7
-      },
-      {
-        "body": "کپی و رسیدهای ارسال‌شده را حتماً نگه دارید.",
-        "authorIndex": 23
-      },
-      {
-        "body": "اگر زبان محلی را تمرین کنید در جلسات حضوری خیلی کمک می‌کند.",
-        "authorIndex": 31
-      }
-    ],
-    "likeCount": 28
-  },
-  {
-    "title": "जर्मनी में B1/B2 जर्मन भाषा नौकरी और नागरिकता के लिए कितनी ज़रूरी है?",
-    "body": "मैं IT सेक्टर में हूँ और अभी सिर्फ इंग्लिश आती है।",
-    "authorIndex": 128,
-    "language": "hi",
-    "tags": [
-      "europe",
-      "germany",
-      "language",
-      "career",
-      "question",
-      "hi"
-    ],
-    "comments": [
-      {
-        "body": "IT में शुरुआती नौकरी इंग्लिश में मिल जाती है, लेकिन B1/B2 से विकल्प दोगुने हो जाते हैं।",
-        "authorIndex": 127
-      },
-      {
-        "body": "Permanent residency और नागरिकता के लिए जर्मन भाषा अनिवार्य भूमिका निभाती है।",
-        "authorIndex": 129
-      },
-      {
-        "body": "ऑफिस के साथ शाम की VHS क्लास लेना किफायती तरीका है।",
-        "authorIndex": 208
-      }
-    ],
-    "likeCount": 29
-  },
-  {
-    "title": "یوکے میں National Insurance number (NIN) کے لیے کیسے اپلائی کریں؟",
-    "body": "نئے ویزا پر آیا ہوں اور جاب شروع کرنے سے پہلے NIN چاہیے۔",
-    "authorIndex": 140,
-    "language": "ur",
-    "tags": [
-      "europe",
-      "uk",
-      "ni-number",
-      "work",
-      "question",
-      "ur"
-    ],
-    "comments": [
-      {
-        "body": "gov.uk پر آن لائن اپلائی کریں، عمل بالکل مفت ہے۔",
-        "authorIndex": 139
-      },
-      {
-        "body": "آپ NIN آنے سے پہلے بھی کام شروع کر سکتے ہیں اگر آپ کو work right حاصل ہو۔",
-        "authorIndex": 141
-      },
-      {
-        "body": "خط عام طور پر چند ہفتوں میں آپ کے پتے پر آ جاتا ہے۔",
-        "authorIndex": 212
-      }
-    ],
-    "likeCount": 30
-  },
-  {
-    "title": "ইউরোপের এক দেশ থেকে অন্য দেশে residency নিয়ে কাজ করতে যাওয়া কি आसान?",
-    "body": "আমি এখন পর্তুগালে আছি, ভবিষ্যতে জার্মানি या নেদারল্যান্ডস जाने কথা ভাবছি।",
-    "authorIndex": 131,
-    "language": "bn",
-    "tags": [
-      "europe",
-      "moving",
-      "eu",
-      "residency",
-      "question",
-      "bn"
-    ],
-    "comments": [
-      {
-        "body": "সাধারণত EU citizenship বা long-term EU Blue Card ছাড়া সরাসরি কাজ করা যায় না।",
-        "authorIndex": 130
-      },
-      {
-        "body": "তবে नया দেশের work visa নিয়ে সহজেই আবেদন করা যায়।",
-        "authorIndex": 132
-      },
-      {
-        "body": "প্রথমে ভাষা ও local job requirements ভালোভাবে যাচাই করুন।",
-        "authorIndex": 209
-      }
-    ],
-    "likeCount": 31
-  },
-  {
-    "title": "நெதர்லாந்தில் BSN number மற்றும் வீடு தேடுவதில் என்ன சவால்கள் உள்ளன?",
-    "body": "வேலைக்கு Amsterdam போகிறேன், முன் தயாரிப்பு பற்றி தெரிந்து கொள்ள வேண்டும்.",
-    "authorIndex": 134,
-    "language": "ta",
-    "tags": [
-      "europe",
-      "netherlands",
-      "bsn",
-      "housing",
-      "question",
-      "ta"
-    ],
-    "comments": [
-      {
-        "body": "முதலில் registration அனுமதி உள்ள வீட்டைத் தேடுங்கள்.",
-        "authorIndex": 133
-      },
-      {
-        "body": "சிறு நகரங்களிலிருந்து commute செய்வது எளிமையாக இருக்கும்.",
-        "authorIndex": 135
-      },
-      {
-        "body": "BSN கிடைத்தவுடன் வங்கிக் கணக்கும் health insurance-உம் உடனடியாக செய்யலாம்.",
-        "authorIndex": 210
-      }
-    ],
-    "likeCount": 32
-  },
-  {
-    "title": "UK ਵਿੱਚ Skilled Worker visa ਤੇ job ਬਦਲਣ ਵੇਲੇ ਕੀ ਧਿਆਨ ਰੱਖਣਾ ਚਾਹੀਦਾ ਹੈ?",
-    "body": "ਮੈਨੂੰ ਦੂਜੀ ਕੰਪਨੀ ਤੋਂ offer ਆਇਆ ਹੈ ਜੋ sponsor ਕਰਦੀ ਹੈ।",
-    "authorIndex": 137,
-    "language": "pa",
-    "tags": [
-      "europe",
-      "uk",
-      "visa",
-      "work",
-      "question",
-      "pa"
-    ],
-    "comments": [
-      {
-        "body": "ਨਵੇਂ employer ਤੋਂ Certificate of Sponsorship (CoS) ਲੈ ਕੇ visa update ਕਰੋ।",
-        "authorIndex": 136
-      },
-      {
-        "body": "Approval ਮਿਲਣ ਤੋਂ ਪਹਿਲਾਂ ਪੁਰਾਣੀ job ਨਾ ਛੱਡੋ।",
-        "authorIndex": 138
-      },
-      {
-        "body": "NHS surcharge ਅਤੇ application timeline ਪਹਿਲਾਂ calculate ਕਰੋ।",
-        "authorIndex": 211
-      }
-    ],
-    "likeCount": 33
-  },
-  {
-    "title": "유럽 이주 시 독일·네덜란드·영국 중 어디가 영어만으로 생활하기 편한가요?",
-    "body": "현지어 배우기 전 첫 1~2년이 걱정됩니다.",
-    "authorIndex": 11,
-    "language": "ko",
-    "tags": [
-      "europe",
-      "moving",
-      "comparison",
-      "language",
-      "question",
-      "ko"
-    ],
-    "comments": [
-      {
-        "body": "영국과 네덜란드가 영어 소통 면에서 가장 편한 편입니다.",
-        "authorIndex": 3
-      },
-      {
-        "body": "독일은 대도시 직장에서는 영어가 통하지만 행정 절차는 독일어가 많아요.",
-        "authorIndex": 19
-      },
-      {
-        "body": "장기 정착을 생각하면 어느 나라든 기본 현지어를 배우는 게 좋습니다.",
-        "authorIndex": 27
-      }
-    ],
-    "likeCount": 34
-  },
-  {
-    "title": "在德国租房怎么看懂冷租 (Kaltmiete) 和暖租 (Warmmiete)？",
-    "body": "第一次找房子，水电暖网哪些算在里面有点晕。",
-    "authorIndex": 12,
-    "language": "zh",
-    "tags": [
-      "europe",
-      "germany",
-      "housing",
-      "rent",
-      "question",
-      "zh"
-    ],
-    "comments": [
-      {
-        "body": "Kaltmiete是纯房租，Warmmiete一般包含水费和暖气等Nebenkosten。",
-        "authorIndex": 4
-      },
-      {
-        "body": "电费和网费通常需要自己另外签约。",
-        "authorIndex": 20
-      },
-      {
-        "body": "年底可能会有Nebenkosten账单多退少补。",
-        "authorIndex": 28
-      }
-    ],
-    "likeCount": 15
-  },
-  {
-    "title": "スペインのNIEや住民登録（empadronamiento）で気をつけることは？",
-    "body": "予約がなかなか取れず困っています。",
-    "authorIndex": 13,
-    "language": "ja",
-    "tags": [
-      "europe",
-      "spain",
-      "nie",
-      "newcomer",
-      "question",
-      "ja"
-    ],
-    "comments": [
-      {
-        "body": "公式サイトを朝早くにこまめにチェックすると空きが出やすいです。",
-        "authorIndex": 5
-      },
-      {
-        "body": "必要書類の原本とコピーを両方揃えておくと安心です。",
-        "authorIndex": 21
-      },
-      {
-        "body": "都市によっては手続きの流れが少しずつ違うので最新情報を確認しましょう。",
-        "authorIndex": 29
       }
     ],
     "likeCount": 16
   },
   {
-    "title": "איך מתכוננים ליוקר המחיה והשכירות כשעוברים לברלין או אמסטרדם?",
-    "body": "קיבלתי הצעת רילוקיישן ואני משווה בין שתי הערים.",
-    "authorIndex": 125,
-    "language": "he",
+    "title": "在荷兰租房必须要有BSN注册吗？找不到能注册的房子怎么办？",
+    "body": "刚来工作，看了一圈好多房源都写着不能register地址，好头疼。",
+    "authorIndex": 12,
+    "language": "zh",
     "tags": [
       "europe",
-      "relocation",
+      "netherlands",
+      "bsn",
       "housing",
-      "cost",
       "question",
-      "he"
+      "zh"
     ],
     "comments": [
       {
-        "body": "אמסטרדם יקרה יותר בשכירות, אבל התחבורה והאופניים חוסכים הרבה.",
-        "authorIndex": 124
+        "body": "必须找能注册的！不然拿不到BSN，发工资交税和看病都很麻烦。",
+        "authorIndex": 4
       },
       {
-        "body": "ברלין מעט זולה יותר אך מציאת דירה לוקחת זמן רב.",
-        "authorIndex": 126
+        "body": "可以考虑通勤半小时内的小镇，房租便宜而且更容易注册。",
+        "authorIndex": 20
       },
       {
-        "body": "שווה לבקש תמיכת רילוקיישן מהחברה לחודשים הראשונים.",
-        "authorIndex": 207
+        "body": "看房前千万别先转押金，荷兰租房骗子也不少。",
+        "authorIndex": 28
       }
     ],
     "likeCount": 17
   },
   {
-    "title": "Tips mencari kerja di Eropa bagi lulusan luar negeri?",
-    "body": "Saya punya pengalaman di Asia dan ingin pindah lewat EU Blue Card.",
-    "authorIndex": 149,
-    "language": "id",
+    "title": "يا شباب في أوروبا لازم أعيد رخصة السواقة من الصفر ولا تتبدل؟",
+    "body": "أنا نقلت لألمانيا وأسمع كلام كثير مختلف من الناس.",
+    "authorIndex": 10,
+    "language": "ar",
     "tags": [
       "europe",
-      "jobs",
-      "bluecard",
-      "career",
+      "driving",
+      "germany",
+      "newcomer",
       "question",
-      "id"
+      "ar"
     ],
     "comments": [
       {
-        "body": "Fokus ke perusahaan multinasional yang biasa mengurus visa sponsorship.",
-        "authorIndex": 148
+        "body": "حسب البلد اللي أخذت منه الرخصة، بعض الدول تتبدل وبعضها لازم تمتحن نظري وعملي من جديد.",
+        "authorIndex": 2
       },
       {
-        "body": "Sesuaikan CV ke format Eropa (1-2 halaman tanpa terlalu ramai).",
-        "authorIndex": 150
+        "body": "أول 6 شهور تقدر تسوق برخصتك مع ترجمة، وبعدها لازم تطلع الأوروبية.",
+        "authorIndex": 18
       },
       {
-        "body": "Pelajari bahasa lokal dasar untuk memperbesar peluang.",
-        "authorIndex": 215
+        "body": "جهز حالك لأن رسوم مدرسة السواقة في ألمانيا غالية شوي، بس ما فيها شي صعب.",
+        "authorIndex": 26
       }
     ],
     "likeCount": 18
   },
   {
-    "title": "Bagaimana cara daftar GP di UK jika baru pindah dari luar negara?",
-    "body": "Saya risau kalau anak demam nanti tak tahu nak ke mana.",
-    "authorIndex": 152,
-    "language": "ms",
+    "title": "Ребят, как в Европе со школами для детей? Берут сразу без знания языка?",
+    "body": "Переезжаем в Германию/Нидерланды, очень переживаю как ребенок адаптируется.",
+    "authorIndex": 9,
+    "language": "ru",
     "tags": [
       "europe",
-      "uk",
-      "health",
-      "nhs",
+      "school",
+      "kids",
+      "newcomer",
       "question",
-      "ms"
+      "ru"
     ],
     "comments": [
       {
-        "body": "Cari klinik GP berhampiran poskod anda dan daftar secara online.",
-        "authorIndex": 151
+        "body": "Берут без проблем! Во многих школах есть специальные классы для новеньких, где подтягивают язык.",
+        "authorIndex": 1
       },
       {
-        "body": "Jika kecemasan ringan boleh telefon NHS 111.",
-        "authorIndex": 153
+        "body": "Дети вообще схватывают язык за пару месяцев, родители обычно переживают больше чем они.",
+        "authorIndex": 17
       },
       {
-        "body": "Jangan tunggu sakit baru hendak mendaftar.",
-        "authorIndex": 216
+        "body": "Заранее сходи в местную ратушу (или школьный отдел), они распределят по месту жительства.",
+        "authorIndex": 25
       }
     ],
     "likeCount": 19
   },
   {
-    "title": "Kinh nghiệm làm giấy tờ Anmeldung khi mới sang Đức?",
-    "body": "Không có Anmeldung thì không mở được tài khoản ngân hàng.",
-    "authorIndex": 155,
-    "language": "vi",
+    "title": "유럽(독일/네덜란드)에서 처음 집 구할 때 사기 안 당하려면 뭐 봐야 해요?",
+    "body": "직접 못 보고 온라인으로 먼저 구해야 해서 너무 불안해요.",
+    "authorIndex": 11,
+    "language": "ko",
     "tags": [
       "europe",
-      "germany",
-      "anmeldung",
+      "housing",
+      "scams",
       "newcomer",
       "question",
-      "vi"
+      "ko"
     ],
     "comments": [
       {
-        "body": "Canh đặt lịch hẹn vào sáng sớm khi hệ thống mở thêm slot.",
-        "authorIndex": 154
+        "body": "집 보기 전이나 계약서 쓰기 전에 절대 돈부터 보내지 마세요!",
+        "authorIndex": 3
       },
       {
-        "body": "Nhớ xin giấy xác nhận của chủ nhà (Wohnungsgeberbestätigung).",
-        "authorIndex": 156
+        "body": "주소 등록(Anmeldung/BSN) 가능한지 계약서에 꼭 적혀 있어야 해요.",
+        "authorIndex": 19
       },
       {
-        "body": "Hỏi xem có thể đăng ký ở Bürgeramt quận khác hay không.",
-        "authorIndex": 217
+        "body": "처음 한두 달은 비싸더라도 안전한 임시 숙소 잡고 직접 가서 집 보는 게 훨씬 안전해요.",
+        "authorIndex": 27
       }
     ],
     "likeCount": 20
   },
   {
-    "title": "ย้ายไปทำงานที่เยอรมนีด้วย EU Blue Card คุ้มไหม?",
-    "body": "กำลังเปรียบเทียบกับวีซ่าทำงานปกติ",
-    "authorIndex": 158,
-    "language": "th",
+    "title": "イギリス引っ越したばかりなんだけど、NINとGP（病院）の登録ってどれくらいかかる？",
+    "body": "仕事は決まったけど手続きが多すぎて頭パンクしそう。",
+    "authorIndex": 13,
+    "language": "ja",
     "tags": [
       "europe",
-      "germany",
-      "bluecard",
-      "visa",
+      "uk",
+      "nin",
+      "health",
       "question",
-      "th"
+      "ja"
     ],
     "comments": [
       {
-        "body": "Blue Card ช่วยให้ขอพำนักถาวรได้เร็วกว่าเมื่อผ่านเงื่อนไขภาษา",
-        "authorIndex": 157
+        "body": "GP登録は家の近くのクリニックのサイトから10分でできるよ、めっちゃ簡単！",
+        "authorIndex": 5
       },
       {
-        "body": "สะดวกกว่าหากต้องการย้ายประเทศใน EU ในอนาคต",
-        "authorIndex": 159
+        "body": "NINはオンラインで申請して数週間で手紙が届く。届く前でも仕事は始められるよ。",
+        "authorIndex": 21
       },
       {
-        "body": "ตรวจสอบฐานเงินเดือนขั้นต่ำล่าสุดของสาขาอาชีพคุณ",
-        "authorIndex": 218
+        "body": "あとCouncil Taxの登録も忘れないでね、学生なら免除になるよ。",
+        "authorIndex": 29
       }
     ],
     "likeCount": 21
   },
   {
-    "title": "ဥရောပမှာ နိုင်ငံခြားဘွဲ့လက်မှတ် အသိအမှတ်ပြုဖို့ ဘယ်လိုစရမလဲ?",
-    "body": "ဂျာမနီ သို့မဟုတ် နယ်သာလန်မှာ အလုပ်လျှောက်ချင်လို့ပါ။",
-    "authorIndex": 161,
-    "language": "my",
+    "title": "Arkadaşlar Almanya'da yabancı diplomayı tanıtmak (denklik) çok uzun sürüyor mu?",
+    "body": "Burada kendi mesleğimde çalışmak istiyorum ama nereden başlayacağımı bilemiyorum.",
+    "authorIndex": 14,
+    "language": "tr",
     "tags": [
       "europe",
-      "education",
+      "germany",
       "degree",
       "work",
       "question",
-      "my"
+      "tr"
     ],
     "comments": [
       {
-        "body": "ဂျာမနီအတွက် anabin database မှာ အရင်စစ်ဆေးပါ။",
-        "authorIndex": 160
+        "body": "Önce anabin sitesinden üniversitenin tanınıp tanınmadığına bak, çoğu direkt H+ çıkıyor.",
+        "authorIndex": 6
       },
       {
-        "body": "တရားဝင် ဘာသာပြန်ချက်တွေကို ကြိုပြင်ဆင်ထားပါ။",
-        "authorIndex": 162
+        "body": "IT gibi bazı alanlarda resmi denklik bile istemiyorlar, iş tecrübesine bakıyorlar.",
+        "authorIndex": 22
       },
       {
-        "body": "နည်းပညာလို အချို့အလုပ်တွေမှာ အတွေ့အကြုံကို ပိုဦးစားပေးတတ်ပါတယ်။",
-        "authorIndex": 219
+        "body": "Doktorluk, mühendislik gibi mesleklerde ise resmi başvuru ve dil şartı var, biraz sabır istiyor.",
+        "authorIndex": 30
       }
     ],
     "likeCount": 22
   },
   {
-    "title": "जर्मनीमा বাড়ি खोज्दा ठगीबाट कसरी बच्ने?",
-    "body": "अनलाइनमा सस्तो अपार्टमेन्ट देख्दा धेरैले पहिले पैसा माग्छन्।",
-    "authorIndex": 164,
-    "language": "ne",
+    "title": "بچه‌ها کسی فرانسه زندگی کرده؟ این Carte Vitale و CAF چطوری گرفته میشه؟",
+    "body": "تازه دانشجو شدم اومدم، همه از این دو تا حرف می‌زنن و گیجم.",
+    "authorIndex": 15,
+    "language": "fa",
     "tags": [
       "europe",
-      "germany",
-      "housing",
-      "safety",
+      "france",
+      "student",
+      "newcomer",
       "question",
-      "ne"
+      "fa"
     ],
     "comments": [
       {
-        "body": "घर नहेरी र सम्झौता नगरी कहिल्यै deposit नपठाउनुहोस्।",
-        "authorIndex": 163
+        "body": "برای CAF مستقیم برو تو سایت caf.fr و قرارداد خونه‌ت رو آپلود کن، ماهی یه کمکی به اجاره‌ت میده.",
+        "authorIndex": 7
       },
       {
-        "body": "सुरुवाती महिनामा भरपर्दो temporary housing प्रयोग गर्नु सुरक्षित हुन्छ।",
-        "authorIndex": 165
+        "body": "Carte Vitale یه کم طول می‌کشه، ولی تا برسه هم اگه بیمه داشته باشی هزینه‌ها رو بعداً پس می‌دن.",
+        "authorIndex": 23
       },
       {
-        "body": "सधैं मकान मालिकको पहिचान र Anmeldung मिल्ने-नमिल्ने पक्का गर्नुहोस्।",
-        "authorIndex": 220
+        "body": "حتماً یه حساب بانکی فرانسوی باز کن که بدون اون هیچ کدومشون راه نمی‌افته.",
+        "authorIndex": 31
       }
     ],
     "likeCount": 23
   },
   {
-    "title": "እንግሊዝ ውስጥ አዲስ መጤዎች የባንክ ሂሳብ እንዴት ይከፍታሉ?",
-    "body": "ገና ስለመጣሁ የመኖሪያ አድራሻ ደብዳቤ የለኝም።",
-    "authorIndex": 167,
-    "language": "am",
-    "tags": [
-      "europe",
-      "uk",
-      "banking",
-      "newcomer",
-      "question",
-      "am"
-    ],
-    "comments": [
-      {
-        "body": "እንደ Monzo ወይም Starling ያሉ digital banks በቀላሉ ይጀምራሉ።",
-        "authorIndex": 166
-      },
-      {
-        "body": "የስራ ውል ወይም የቤት ኪራይ ውል ብዙ ጊዜ ለሌሎች ባንኮች ይሰራል።",
-        "authorIndex": 168
-      },
-      {
-        "body": "በተመሳሳይ ጊዜ GP ጋር መመዝገብም ጠቃሚ ነው።",
-        "authorIndex": 221
-      }
-    ],
-    "likeCount": 24
-  },
-  {
-    "title": "Sidee loo helaa guri Sweden ama Norway iyadoo aan lagu khasaarin?",
-    "body": "Qiyaasta kirada iyo safafka guryaha waa kuwo adag.",
-    "authorIndex": 170,
-    "language": "so",
-    "tags": [
-      "europe",
-      "nordics",
-      "housing",
-      "safety",
-      "question",
-      "so"
-    ],
-    "comments": [
-      {
-        "body": "Isqor safafka guryaha rasmiga ah sida ugu dhakhsaha badan.",
-        "authorIndex": 169
-      },
-      {
-        "body": "Eeg xaafadaha ku yaal meel ka baxsan bartamaha magaalada.",
-        "authorIndex": 171
-      },
-      {
-        "body": "Ha u dirin lacag qof aadan guriga ka soo eegin.",
-        "authorIndex": 222
-      }
-    ],
-    "likeCount": 25
-  },
-  {
-    "title": "Ni nchi zipi za Ulaya zilizo rahisi kwa wafanyakazi wa kigeni kupata visa?",
-    "body": "Nafikiria Ujerumani, Uholanzi na Uingereza.",
-    "authorIndex": 173,
-    "language": "sw",
-    "tags": [
-      "europe",
-      "visa",
-      "work",
-      "comparison",
-      "question",
-      "sw"
-    ],
-    "comments": [
-      {
-        "body": "Ujerumani ina EU Blue Card na fursa nyingi za ufundi na IT.",
-        "authorIndex": 172
-      },
-      {
-        "body": "Uholanzi ina mazingira mazuri ya Kiingereza kazini.",
-        "authorIndex": 174
-      },
-      {
-        "body": "Uingereza ina Skilled Worker visa ikiwa una kampuni ya kukudhamini.",
-        "authorIndex": 223
-      }
-    ],
-    "likeCount": 26
-  },
-  {
-    "title": "Yaya ake samun lambar National Insurance a Birtaniya (UK)?",
-    "body": "Na zo da visa ta aiki kuma ina son in fara cika takardu.",
-    "authorIndex": 176,
-    "language": "ha",
-    "tags": [
-      "europe",
-      "uk",
-      "ni-number",
-      "work",
-      "question",
-      "ha"
-    ],
-    "comments": [
-      {
-        "body": "Ana iya neman ta kyauta a shafin gov.uk.",
-        "authorIndex": 175
-      },
-      {
-        "body": "Idan kana da izinin aiki, za ka iya fara aiki yayin da kake jira.",
-        "authorIndex": 177
-      },
-      {
-        "body": "Takardar kan iso gida bayan ’yan makonni.",
-        "authorIndex": 224
-      }
-    ],
-    "likeCount": 27
-  },
-  {
-    "title": "Ինչպե՞ս են Եվրոպայում ճանաչում օտարերկրյա դիպլոմները։",
-    "body": "Պլանավորում եմ աշխատել Գերմանիայում կամ Ֆրանսիայում։",
-    "authorIndex": 179,
-    "language": "hy",
-    "tags": [
-      "europe",
-      "education",
-      "degree",
-      "work",
-      "question",
-      "hy"
-    ],
-    "comments": [
-      {
-        "body": "Ստուգեք anabin կամ ENIC-NARIC համակարգերը։",
-        "authorIndex": 178
-      },
-      {
-        "body": "Պատրաստեք պաշտոնական թարգմանություններ և անհրաժեշտության դեպքում apostille։",
-        "authorIndex": 180
-      },
-      {
-        "body": "Ոչ կարգավորվող մասնագիտություններում փորձը հաճախ ավելի կարևոր է։",
-        "authorIndex": 225
-      }
-    ],
-    "likeCount": 28
-  },
-  {
-    "title": "როგორ ვიპოვოთ ბინა ნიდერლანდებში BSN რეგისტრაციის უფლებით?",
-    "body": "ბინის პოვნა ძალიან რთულია დიდ ქალაქებში.",
-    "authorIndex": 182,
-    "language": "ka",
-    "tags": [
-      "europe",
-      "netherlands",
-      "housing",
-      "bsn",
-      "question",
-      "ka"
-    ],
-    "comments": [
-      {
-        "body": "განიხილეთ პატარა ქალაქებიც კარგი სარკინიგზო კავშირით.",
-        "authorIndex": 181
-      },
-      {
-        "body": "წინასწარ დააზუსტეთ, შესაძლებელია თუ არა მისამართზე რეგისტრაცია.",
-        "authorIndex": 183
-      },
-      {
-        "body": "არასოდეს გადარიცხოთ თანხა ბინის ნახვამდე.",
-        "authorIndex": 226
-      }
-    ],
-    "likeCount": 29
-  },
-  {
-    "title": "Германияда Anmeldung (тіркелу) кезегін қалай тез алуға болады?",
-    "body": "Онсыз банк шотын да, салық нөмірін де аша алмай жатырмын.",
-    "authorIndex": 185,
-    "language": "kk",
-    "tags": [
-      "europe",
-      "germany",
-      "anmeldung",
-      "newcomer",
-      "question",
-      "kk"
-    ],
-    "comments": [
-      {
-        "body": "Таңертең ерте жүйені қайта-қайта тексеріңіз — бос орындар шығады.",
-        "authorIndex": 184
-      },
-      {
-        "body": "Басқа аудандардағы Bürgeramt бөлімшелерін де қарап көріңіз.",
-        "authorIndex": 186
-      },
-      {
-        "body": "Үй иесінің Wohnungsgeberbestätigung қағазын ұмытпаңыз.",
-        "authorIndex": 227
-      }
-    ],
-    "likeCount": 30
-  },
-  {
-    "title": "İtaliyada codice fiscale və sağlamlıq kartını necə almaq olar?",
-    "body": "Yeni köçmüşəm, sənəd ardıcıllığını bilmək istəyirəm.",
-    "authorIndex": 188,
-    "language": "az",
-    "tags": [
-      "europe",
-      "italy",
-      "newcomer",
-      "bureaucracy",
-      "question",
-      "az"
-    ],
-    "comments": [
-      {
-        "body": "Əvvəlcə Agenzia delle Entrate-də codice fiscale alın.",
-        "authorIndex": 187
-      },
-      {
-        "body": "İş müqaviləsi və qeydiyyatla ASL-də sağlamlıq kartına müraciət edin.",
-        "authorIndex": 189
-      },
-      {
-        "body": "Bütün sənədlərin həm əslini, həm surətini özünüzlə götürün.",
-        "authorIndex": 228
-      }
-    ],
-    "likeCount": 31
-  },
-  {
-    "title": "Yevropada haydovchilik guvohnomasini almashtirish tartibi qanday?",
-    "body": "Boshqa davlatga ko‘chib o‘tdim va mashina haydamoqchiman.",
-    "authorIndex": 191,
-    "language": "uz",
+    "title": "Les gars, changer son permis étranger en Europe ça marche comment concrètement ?",
+    "body": "J'arrive bientôt et j'ai pas envie de repasser le code et la conduite.",
+    "authorIndex": 104,
+    "language": "fr",
     "tags": [
       "europe",
       "driving",
       "license",
       "newcomer",
       "question",
-      "uz"
+      "fr"
     ],
     "comments": [
       {
-        "body": "Ko‘p davlatlarda ma’lum muddat (6–12 oy) ichida almashtirish talab etiladi.",
-        "authorIndex": 190
+        "body": "Ça dépend vraiment du pays d'origine : certains ont des accords d'échange direct, d'autres non.",
+        "authorIndex": 103
       },
       {
-        "body": "Vataningizdan guvohnoma haqiqiyligi haqidagi hujjatni oldindan tayyorlang.",
-        "authorIndex": 192
+        "body": "Fais la démarche dans les 6 à 12 premiers mois selon le pays, sinon tu perds le droit d'échanger.",
+        "authorIndex": 105
       },
       {
-        "body": "Mahalliy transport idorasi saytida eng so‘nggi qoidalarni tekshiring.",
-        "authorIndex": 229
+        "body": "Prépare une attestation d'authenticité de ton pays avant de partir, ça évite des mois d'attente.",
+        "authorIndex": 200
       }
     ],
-    "likeCount": 32
+    "likeCount": 24
   },
   {
-    "title": "په المان یا هالنډ کې د کار لپاره د ژبې زده کړه څومره مهمه ده؟",
-    "body": "زه د انجنیرۍ په برخه کې کار لټوم.",
-    "authorIndex": 143,
-    "language": "ps",
+    "title": "Hey Leute, wie kriegt man als Neuankömmling in Europa einen Arzttermin ohne ewig zu warten?",
+    "body": "Ich brauche nur ein Rezept und die nächste freie Zeit ist in 2 Monaten?!",
+    "authorIndex": 107,
+    "language": "de",
+    "tags": [
+      "europe",
+      "health",
+      "doctor",
+      "newcomer",
+      "question",
+      "de"
+    ],
+    "comments": [
+      {
+        "body": "In Deutschland kannst du über 116117 schneller Facharzttermine finden oder einfach früh morgens beim Hausarzt anrufen.",
+        "authorIndex": 106
+      },
+      {
+        "body": "Viele Praxen haben eine offene Sprechstunde, da wartest du halt ein bisschen aber kommst dran.",
+        "authorIndex": 108
+      },
+      {
+        "body": "Hol dir Doctolib, da werden oft kurzfristig Termine frei!",
+        "authorIndex": 201
+      }
+    ],
+    "likeCount": 25
+  },
+  {
+    "title": "Ragazzi qualcuno mi spiega come prendere il codice fiscale e la tessera sanitaria in Italia?",
+    "body": "Mi sono appena trasferito e ogni ufficio mi manda da un altro ufficio.",
+    "authorIndex": 110,
+    "language": "it",
+    "tags": [
+      "europe",
+      "italy",
+      "bureaucracy",
+      "newcomer",
+      "question",
+      "it"
+    ],
+    "comments": [
+      {
+        "body": "Prima vai all'Agenzia delle Entrate per il codice fiscale (è gratis e lo fanno subito).",
+        "authorIndex": 109
+      },
+      {
+        "body": "Poi col contratto di lavoro o la residenza vai all'ASL per la tessera sanitaria.",
+        "authorIndex": 111
+      },
+      {
+        "body": "Porta sempre originali E fotocopie di tutto, ti salvi un sacco di viaggi a vuoto!",
+        "authorIndex": 202
+      }
+    ],
+    "likeCount": 26
+  },
+  {
+    "title": "Gente, vale a pena morar em Lisboa ou Madrid hoje em dia?",
+    "body": "Tô pensando em imigrar pra Europa mas os aluguéis estão me assustando.",
+    "authorIndex": 113,
+    "language": "pt",
+    "tags": [
+      "europe",
+      "moving",
+      "cities",
+      "newcomer",
+      "question",
+      "pt"
+    ],
+    "comments": [
+      {
+        "body": "Lisboa é ótima mas o aluguel tá muito caro pros salários locais. Vale olhar Porto ou cidades menores.",
+        "authorIndex": 112
+      },
+      {
+        "body": "Madrid tem salários um pouco melhores e transporte incrível, mas o NIE dá trabalho.",
+        "authorIndex": 114
+      },
+      {
+        "body": "Se puder trabalhar remoto, morar fora das capitais muda completamente a qualidade de vida.",
+        "authorIndex": 203
+      }
+    ],
+    "likeCount": 27
+  },
+  {
+    "title": "Hej, czy w Holandii naprawdę wszędzie trzeba jeździć rowerem nawet w deszcz?",
+    "body": "Przeprowadzam się do Amsterdamu i nie wiem czy w ogóle brać prawo jazdy.",
+    "authorIndex": 116,
+    "language": "pl",
+    "tags": [
+      "europe",
+      "netherlands",
+      "lifestyle",
+      "newcomer",
+      "question",
+      "pl"
+    ],
+    "comments": [
+      {
+        "body": "W miastach rower wygrywa ze wszystkim, samochód to tylko problem z parkowaniem i kosztami.",
+        "authorIndex": 115
+      },
+      {
+        "body": "Kup dobrą kurtkę przeciwdeszczową i spodnie, serio ratuje życie.",
+        "authorIndex": 117
+      },
+      {
+        "body": "Jak chcesz jeździć dalej, pociągi NS są super wygodne.",
+        "authorIndex": 204
+      }
+    ],
+    "likeCount": 28
+  },
+  {
+    "title": "Salut! Cât de greu e să înscrii copilul la grădiniță (Kita) în Germania?",
+    "body": "Am auzit povești că lumea așteaptă și un an pentru un loc.",
+    "authorIndex": 119,
+    "language": "ro",
+    "tags": [
+      "europe",
+      "germany",
+      "school",
+      "kids",
+      "question",
+      "ro"
+    ],
+    "comments": [
+      {
+        "body": "Da, din păcate e destul de greu în orașele mari — înscrie copilul imediat ce ajungi (sau chiar înainte).",
+        "authorIndex": 118
+      },
+      {
+        "body": "Trimite emailuri direct la mai multe Kita-uri și sună din când în când, ajută să fii insistent.",
+        "authorIndex": 120
+      },
+      {
+        "body": "Există și varianta de Tagesmutter (bonă autorizată) care e adesea mai ușor de găsit.",
+        "authorIndex": 205
+      }
+    ],
+    "likeCount": 29
+  },
+  {
+    "title": "Παιδιά, στην Ευρώπη αν πας να σπουδάσεις, είναι όντως τόσο φθηνά τα πανεπιστήμια;",
+    "body": "Σκέφτομαι Γερμανία ή Ολλανδία αντί για Αμερική/Αγγλία.",
+    "authorIndex": 122,
+    "language": "el",
+    "tags": [
+      "europe",
+      "university",
+      "education",
+      "newcomer",
+      "question",
+      "el"
+    ],
+    "comments": [
+      {
+        "body": "Στη Γερμανία τα δημόσια είναι σχεδόν τζάμπα (πληρώνεις μόνο ένα μικρό semester fee), ακόμα και για ξένους.",
+        "authorIndex": 121
+      },
+      {
+        "body": "Στην Ολλανδία είναι πιο ακριβά για non-EU αλλά πάλι πολύ πιο φθηνά από Αμερική.",
+        "authorIndex": 123
+      },
+      {
+        "body": "Πρόσεξε μόνο το κόστος ζωής και το σπίτι, γιατί εκεί φεύγουν τα πιο πολλά λεφτά.",
+        "authorIndex": 206
+      }
+    ],
+    "likeCount": 30
+  },
+  {
+    "title": "חברים, איך פותחים חשבון בנק באירופה ביום הראשון כשעוד אין כתובת קבועה?",
+    "body": "אני מגיע לברלין וכל בנק מבקש Anmeldung.",
+    "authorIndex": 125,
+    "language": "he",
+    "tags": [
+      "europe",
+      "banking",
+      "germany",
+      "newcomer",
+      "question",
+      "he"
+    ],
+    "comments": [
+      {
+        "body": "תפתח בינתיים N26 או Revolut, זה לוקח 10 דקות מהטלפון ומאוד עוזר בהתחלה.",
+        "authorIndex": 124
+      },
+      {
+        "body": "אחרי שתסגור דירה ותעשה Anmeldung, תמיד אפשר לפתוח גם בבנק רגיל.",
+        "authorIndex": 126
+      },
+      {
+        "body": "רק תשים לב שלפעמים מעסיקים או בעלי דירות רוצים IBAN מקומי.",
+        "authorIndex": 207
+      }
+    ],
+    "likeCount": 31
+  },
+  {
+    "title": "भाई लोगों, जर्मनी या यूरोप में जॉब ढूँढने के लिए लोकल भाषा सच में जरूरी है?",
+    "body": "IT में हूँ, सोच रहा था सिर्फ इंग्लिश से काम चल जाएगा।",
+    "authorIndex": 128,
+    "language": "hi",
     "tags": [
       "europe",
       "language",
       "work",
       "germany",
       "question",
-      "ps"
+      "hi"
     ],
     "comments": [
       {
-        "body": "په ځینو شرکتونو کې انګلیسي کافي وي، خو سیمه‌ییزه ژبه ډېر فرصتونه زیاتوي.",
-        "authorIndex": 142
+        "body": "IT और बड़ी MNCs में इंग्लिश से जॉब मिल जाती है, लेकिन लोकल भाषा आने पर options दोगुने हो जाते हैं।",
+        "authorIndex": 127
       },
       {
-        "body": "د دایمي اقامې لپاره د ژبې ازموینه ډېره اړینه ده.",
-        "authorIndex": 144
+        "body": "रोज़ की लाइफ और सरकारी कामों (Anmeldung, डॉक्टर) के लिए थोड़ी लोकल भाषा आना बहुत काम आता है।",
+        "authorIndex": 129
       },
       {
-        "body": "له کار وروسته د ماښام کورسونه ښه انتخاب دی.",
-        "authorIndex": 213
+        "body": "साथ-साथ शाम को A1-A2 कोर्स कर लो, PR के टाइम भी काम आएगा।",
+        "authorIndex": 208
+      }
+    ],
+    "likeCount": 32
+  },
+  {
+    "title": "ভাইয়েরা, ইউরোপে নতুন এসে ড্রাইভিং লাইসেন্স বদলাতে কী লাগে?",
+    "body": "আমি সম্প্রতি জার্মানিতে এসেছি, নিজের দেশের লাইসেন্স দিয়ে কতদিন চালাতে পারবো?",
+    "authorIndex": 131,
+    "language": "bn",
+    "tags": [
+      "europe",
+      "driving",
+      "germany",
+      "newcomer",
+      "question",
+      "bn"
+    ],
+    "comments": [
+      {
+        "body": "প্রথম ৬ মাস চালাতে পারবেন, তার আগেই বদলানোর প্রসেস শুরু করে দিন।",
+        "authorIndex": 130
+      },
+      {
+        "body": "নিজের দেশের লাইসেন্সের certified translation আর driving school এর মাধ্যমে পরীক্ষা দিতে হয়।",
+        "authorIndex": 132
+      },
+      {
+        "body": "পরীক্ষা একটু কঠিন তাই কয়েকটা ক্লাস নিয়ে নেওয়াই ভালো।",
+        "authorIndex": 209
       }
     ],
     "likeCount": 33
   },
   {
-    "title": "Li Ewropayê meriv çawa dikare xwe ji qalpkariya xanîyan biparêze?",
-    "body": "Ez li Berlîn û Amsterdamê li xanî digerim.",
-    "authorIndex": 146,
-    "language": "ku",
+    "title": "நண்பர்களே, UK-ல NIN நம்பர் வரதுக்கு முன்னாடி வேலைக்கு சேர முடியுமா?",
+    "body": "Offer கிடைச்சிருச்சு ஆனா NIN இன்னும் வரல, கொஞ்சம் டென்ஷனா இருக்கு.",
+    "authorIndex": 134,
+    "language": "ta",
+    "tags": [
+      "europe",
+      "uk",
+      "nin",
+      "work",
+      "question",
+      "ta"
+    ],
+    "comments": [
+      {
+        "body": "கவலைப்படாதீங்க, NIN இல்லாமயே வேலை ஆரம்பிக்கலாம். வந்ததும் HR-கிட்ட குடுத்தா போதும்.",
+        "authorIndex": 133
+      },
+      {
+        "body": "ஆனா அதுவரை emergency tax கொஞ்சம் பிடிக்கலாம், அப்புறம் refund ஆயிடும்.",
+        "authorIndex": 135
+      },
+      {
+        "body": "Online-ல உடனே apply பண்ணிடுங்க, சில வாரத்துல letter வந்துரும்.",
+        "authorIndex": 210
+      }
+    ],
+    "likeCount": 34
+  },
+  {
+    "title": "ਵੀਰੋ, UK ਜਾਂ ਯੂਰਪ ਵਿੱਚ ਯੂਨੀਵਰਸਿਟੀ ਫੀਸਾਂ ਤੇ ਰਹਿਣ ਦਾ ਖਰਚਾ ਕਿਵੇਂ ਨਿਕਲਦਾ?",
+    "body": "ਬੱਚੇ ਨੂੰ ਭੇਜਣ ਦੀ ਸੋਚ ਰਹੇ ਹਾਂ ਪਰ ਖਰਚਾ ਸੁਣ ਕੇ ਥੋੜ੍ਹਾ ਡਰ ਲੱਗਦਾ।",
+    "authorIndex": 137,
+    "language": "pa",
+    "tags": [
+      "europe",
+      "university",
+      "education",
+      "newcomer",
+      "question",
+      "pa"
+    ],
+    "comments": [
+      {
+        "body": "UK ਵਿੱਚ fees ਕਾਫੀ ਜ਼ਿਆਦਾ ਨੇ, ਪਰ Germany ਵਰਗੇ ਦੇਸ਼ਾਂ ਵਿੱਚ public uni ਬਹੁਤ ਸਸਤੀ ਆ।",
+        "authorIndex": 136
+      },
+      {
+        "body": "Student part-time job ਨਾਲ ਰੋਜ਼ ਦਾ ਖਰਚਾ (rent/food) ਨਿਕਲ ਜਾਂਦਾ ਹੈ, ਪਰ ਫੀਸਾਂ ਪਹਿਲਾਂ ਤਿਆਰ ਰੱਖੋ।",
+        "authorIndex": 138
+      },
+      {
+        "body": "ਸ਼ਹਿਰ ਵੀ ਸੋਚ-ਸਮਝ ਕੇ ਚੁਣੋ, London/Dublin ਬਹੁਤ ਮਹਿੰਗੇ ਨੇ।",
+        "authorIndex": 211
+      }
+    ],
+    "likeCount": 15
+  },
+  {
+    "title": "یار جرمنی میں Anmeldung کا ٹائم نہیں مل رہا، کیا کروں؟",
+    "body": "بینک اکاؤنٹ اور ٹیکس آئی ڈی سب رکا ہوا ہے اس کی وجہ سے۔",
+    "authorIndex": 140,
+    "language": "ur",
+    "tags": [
+      "europe",
+      "germany",
+      "anmeldung",
+      "newcomer",
+      "question",
+      "ur"
+    ],
+    "comments": [
+      {
+        "body": "صبح ساڑھے سات سے آٹھ بجے کے درمیان ویب سائٹ ریفریش کرتے رہو، کینسل ہونے والے سلاٹس کھل جاتے ہیں۔",
+        "authorIndex": 139
+      },
+      {
+        "body": "صرف اپنے علاقے کے آفس مت دیکھو، شہر کے کسی بھی Bürgeramt میں رجسٹریشن ہو جاتی ہے۔",
+        "authorIndex": 141
+      },
+      {
+        "body": "مالک مکان سے دستخط شدہ Wohnungsgeberbestätigung لینا مت بھولنا۔",
+        "authorIndex": 212
+      }
+    ],
+    "likeCount": 16
+  },
+  {
+    "title": "ملګرو، په اروپا کې د کور موندلو لپاره څه شیان په پام کې ونیسو؟",
+    "body": "زه غواړم هالنډ یا المان ته لاړ شم خو وېرېږم چې چل راسره ونه شي.",
+    "authorIndex": 143,
+    "language": "ps",
     "tags": [
       "europe",
       "housing",
       "safety",
       "newcomer",
       "question",
+      "ps"
+    ],
+    "comments": [
+      {
+        "body": "تر څو چې مو کور پخپله نه وي لیدلی او قرارداد نه وي لاسلیک شوی، چا ته پیسې مه لېږئ.",
+        "authorIndex": 142
+      },
+      {
+        "body": "په قرارداد کې باید واضح وي چې د ادرس ثبتول (Anmeldung/BSN) پکې اجازه لري.",
+        "authorIndex": 144
+      },
+      {
+        "body": "په پیل کې یوه موقته خونه ونیسئ، بیا په ارام سره اصلي کور ولټوئ.",
+        "authorIndex": 213
+      }
+    ],
+    "likeCount": 17
+  },
+  {
+    "title": "Hevalno, li Almanyayê ji bo zimanê almanî kursên erzan hene?",
+    "body": "Ez dixwazim zû fêr bibim da ku karekî baştir bibînim.",
+    "authorIndex": 146,
+    "language": "ku",
+    "tags": [
+      "europe",
+      "germany",
+      "language",
+      "newcomer",
+      "question",
       "ku"
     ],
     "comments": [
       {
-        "body": "Bêyî dîtina xanî û girêbestê tu carî pere neşîne.",
+        "body": "VHS (Volkshochschule) pir erzan û baş e, gelek kes ji wir dest pê dikin.",
         "authorIndex": 145
       },
       {
-        "body": "Bila mafê qeydkirina navnîşanê (Anmeldung/BSN) di girêbestê de hebe.",
+        "body": "Heke mafê te hebe, kursa entegrasyonê (Integrationskurs) hema bêje belaş e.",
         "authorIndex": 147
       },
       {
-        "body": "Destpêkê xanîyekî demkî yê pêbawer jî vebijarkeke baş e.",
+        "body": "Li YouTube û pirtûkxaneyê jî gelek materyalên belaş hene.",
         "authorIndex": 214
+      }
+    ],
+    "likeCount": 18
+  },
+  {
+    "title": "Guys, pindah ke Belanda nyari rumah emang sesusah itu ya?",
+    "body": "Udah kirim puluhan pesan di Funda/Kamernet tapi jarang dibales.",
+    "authorIndex": 149,
+    "language": "id",
+    "tags": [
+      "europe",
+      "netherlands",
+      "housing",
+      "newcomer",
+      "question",
+      "id"
+    ],
+    "comments": [
+      {
+        "body": "Iya parah banget 😅 bikin template pesan perkenalan yang rapi dan kirim secepat mungkin pas iklan baru naik.",
+        "authorIndex": 148
+      },
+      {
+        "body": "Coba perluas area ke kota sekitar yang ada stasiun kereta, jauh lebih realistis.",
+        "authorIndex": 150
+      },
+      {
+        "body": "Hati-hati scammer, jangan pernah transfer deposit sebelum liat unitnya!",
+        "authorIndex": 215
+      }
+    ],
+    "likeCount": 19
+  },
+  {
+    "title": "Korang, kat UK macam mana nak daftar GP (klinik) kalau baru pindah?",
+    "body": "Takut tiba-tiba sakit tapi tak tahu nak pergi mana.",
+    "authorIndex": 152,
+    "language": "ms",
+    "tags": [
+      "europe",
+      "uk",
+      "health",
+      "newcomer",
+      "question",
+      "ms"
+    ],
+    "comments": [
+      {
+        "body": "Senang je, cari klinik terdekat guna postcode korang kat website NHS, lepas tu isi borang online.",
+        "authorIndex": 151
+      },
+      {
+        "body": "Biasanya ambil masa seminggu dua untuk approve.",
+        "authorIndex": 153
+      },
+      {
+        "body": "Kalau kecemasan kecil sementara tunggu tu, boleh telefon 111.",
+        "authorIndex": 216
+      }
+    ],
+    "likeCount": 20
+  },
+  {
+    "title": "Mọi người ơi, qua Đức hay Hà Lan có cần học tiếng bản địa không nếu đi làm IT?",
+    "body": "Mình chỉ biết tiếng Anh thôi nên hơi lo khoản giao tiếp.",
+    "authorIndex": 155,
+    "language": "vi",
+    "tags": [
+      "europe",
+      "language",
+      "work",
+      "newcomer",
+      "question",
+      "vi"
+    ],
+    "comments": [
+      {
+        "body": "Ở công ty quốc tế thì tiếng Anh đủ dùng, nhưng đi chợ, thuê nhà, giấy tờ vẫn cần chút tiếng bản địa.",
+        "authorIndex": 154
+      },
+      {
+        "body": "Học được A2-B1 thì cuộc sống dễ thở hơn hẳn và xin thường trú cũng thuận lợi hơn.",
+        "authorIndex": 156
+      },
+      {
+        "body": "Cứ vừa làm vừa học buổi tối là ổn áp nhất.",
+        "authorIndex": 217
+      }
+    ],
+    "likeCount": 21
+  },
+  {
+    "title": "ทุกคนคะ อยู่ยุโรปต้องระวังเรื่องอะไรบ้างตอนเช่าบ้านครั้งแรก?",
+    "body": "กำลังจะไปเรียนที่เยอรมนี กลัวโดนโกงค่ามัดจำมากค่ะ",
+    "authorIndex": 158,
+    "language": "th",
+    "tags": [
+      "europe",
+      "housing",
+      "germany",
+      "scams",
+      "question",
+      "th"
+    ],
+    "comments": [
+      {
+        "body": "ห้ามโอนเงินก่อนเห็นห้องจริงและเซ็นสัญญาเด็ดขาดเลยค่ะ",
+        "authorIndex": 157
+      },
+      {
+        "body": "เช็กในสัญญาด้วยว่าสามารถจดทะเบียนที่อยู่ (Anmeldung) ได้ไหม",
+        "authorIndex": 159
+      },
+      {
+        "body": "ตอนเข้าอยู่ให้ถ่ายรูปทุกมุมไว้เป็นหลักฐานตอนย้ายออกด้วยนะคะ",
+        "authorIndex": 218
+      }
+    ],
+    "likeCount": 22
+  },
+  {
+    "title": "မိတ်ဆွေတို့ ဥရောပမှာ တက္ကသိုလ်တက်ရင် ကျောင်းလခ တကယ်သက်သာလား?",
+    "body": "UK နဲ့ US ဈေးတွေမြင်ပြီး လန့်နေလို့ ဂျာမနီဘက်ကို စဉ်းစားနေတယ်။",
+    "authorIndex": 161,
+    "language": "my",
+    "tags": [
+      "europe",
+      "university",
+      "germany",
+      "education",
+      "question",
+      "my"
+    ],
+    "comments": [
+      {
+        "body": "ဂျာမနီက public university တွေက ကျောင်းလခ မရှိသလောက်ပါပဲ၊ semester fee နည်းနည်းပဲ ပေးရတယ်။",
+        "authorIndex": 160
+      },
+      {
+        "body": "ဒါပေမယ့် နေစရိတ်နဲ့ အိမ်ငှားခက မြို့ကြီးတွေမှာ နည်းနည်းများတယ်၊ blocked account လည်း ပြင်ထားရတယ်။",
+        "authorIndex": 162
+      },
+      {
+        "body": "တတ်နိုင်ရင် ဂျာမန်စာပါ နည်းနည်းကြိုသင်ထားရင် ပိုအဆင်ပြေတယ်။",
+        "authorIndex": 219
+      }
+    ],
+    "likeCount": 23
+  },
+  {
+    "title": "साथीहरू, युरोप (जर्मनी/नेदरल्यान्ड) मा पहिलो पटक बैंक खाता खोल्न के चाहिन्छ?",
+    "body": "भर्खर आएको, Anmeldung नभई खाता खोल्दैनन् भन्छन्, के गरौँ?",
+    "authorIndex": 164,
+    "language": "ne",
+    "tags": [
+      "europe",
+      "banking",
+      "newcomer",
+      "tips",
+      "question",
+      "ne"
+    ],
+    "comments": [
+      {
+        "body": "अस्थायी रूपमा Revolut वा N26 जस्ता डिजिटल बैंक खोल्नुस्, धेरै सजिलो हुन्छ।",
+        "authorIndex": 163
+      },
+      {
+        "body": "Anmeldung/BSN आएपछि लोकल बैंकमा पनि खाता खोल्न सकिन्छ।",
+        "authorIndex": 165
+      },
+      {
+        "body": "धेरैजसो काम र बिलको लागि लोकल IBAN पछि काम लाग्छ।",
+        "authorIndex": 220
+      }
+    ],
+    "likeCount": 24
+  },
+  {
+    "title": "ሰዎችዬ፣ ጀርመን ውስጥ Anmeldung ቀጠሮ በፍጥነት እንዴት አገኛችሁ?",
+    "body": "ያለ እሱ ባንክ መክፈትም ሆነ ታክስ ቁጥር ማግኘት አይቻልም።",
+    "authorIndex": 167,
+    "language": "am",
+    "tags": [
+      "europe",
+      "germany",
+      "anmeldung",
+      "newcomer",
+      "question",
+      "am"
+    ],
+    "comments": [
+      {
+        "body": "ጠዋት 7:30-8:30 አካባቢ ድረ-ገጹን ደጋግመህ ቼክ አድርግ፣ የተሰረዙ ቀጠሮዎች ይከፈታሉ።",
+        "authorIndex": 166
+      },
+      {
+        "body": "ከሰፈርህ ውጭ ያሉ Bürgeramt ቢሮዎችንም ፈልግ።",
+        "authorIndex": 168
+      },
+      {
+        "body": "የአከራዩን Wohnungsgeberbestätigung ወረቀት እንዳትረሳ!",
+        "authorIndex": 221
+      }
+    ],
+    "likeCount": 25
+  },
+  {
+    "title": "Asxaabey, Yurub caruurta iskuulada ma si fudud baa loogu qoraa?",
+    "body": "Waxaan u guurayaa Netherlands/Germany, caruurta luqadda ma dhibi doontaa?",
+    "authorIndex": 170,
+    "language": "so",
+    "tags": [
+      "europe",
+      "school",
+      "kids",
+      "newcomer",
+      "question",
+      "so"
+    ],
+    "comments": [
+      {
+        "body": "Maya ha walwalin, iskuulada badankood waxay leeyihiin fasallo gaar ah oo luqadda lagu baro.",
+        "authorIndex": 169
+      },
+      {
+        "body": "Caruurtu aad bay u dhaqso badan yihiin, bilo yar gudahood ayay ku hadlayaan.",
+        "authorIndex": 171
+      },
+      {
+        "body": "Markaad degto degmada la xiriir si ay iskuulka ugu dhow kuu qoraan.",
+        "authorIndex": 222
+      }
+    ],
+    "likeCount": 26
+  },
+  {
+    "title": "Jamani, kubadilisha leseni ya udereva Ulaya kunachukua muda gani?",
+    "body": "Nimehamia Ulaya na bado natumia leseni ya nyumbani.",
+    "authorIndex": 173,
+    "language": "sw",
+    "tags": [
+      "europe",
+      "driving",
+      "license",
+      "newcomer",
+      "question",
+      "sw"
+    ],
+    "comments": [
+      {
+        "body": "Nchi nyingi hukupa miezi 6 hadi 12 kabla hujalazimika kuibadilisha.",
+        "authorIndex": 172
+      },
+      {
+        "body": "Inategemea na nchi yako — wengine wanabadilisha moja kwa moja, wengine wanarudia mtihani.",
+        "authorIndex": 174
+      },
+      {
+        "body": "Hakikisha una barua ya uthibitisho wa leseni kutoka nyumbani.",
+        "authorIndex": 223
+      }
+    ],
+    "likeCount": 27
+  },
+  {
+    "title": "Jama'a, yaya ake samun lambar NIN a UK idan ka iso sabo?",
+    "body": "Na samu aiki amma har yanzu ban da NIN, shin zan iya farawa?",
+    "authorIndex": 176,
+    "language": "ha",
+    "tags": [
+      "europe",
+      "uk",
+      "nin",
+      "work",
+      "question",
+      "ha"
+    ],
+    "comments": [
+      {
+        "body": "Eh, zaka iya fara aiki da zarar ka yi apply online, idan ya zo sai ka ba su.",
+        "authorIndex": 175
+      },
+      {
+        "body": "Lambar takan ɗauki makonni kaɗan ta iso ta wasiƙa.",
+        "authorIndex": 177
+      },
+      {
+        "body": "Kar ka manta ka yi rajistar GP (likita) ma da wuri.",
+        "authorIndex": 224
+      }
+    ],
+    "likeCount": 28
+  },
+  {
+    "title": "Ժողովուրդ, Գերմանիայում կամ Եվրոպայում դիպլոմը ճանաչելու համար ինչ է պետք։",
+    "body": "Ուզում եմ իմ մասնագիտությամբ աշխատել, բայց չգիտեմ որտեղից սկսել։",
+    "authorIndex": 179,
+    "language": "hy",
+    "tags": [
+      "europe",
+      "degree",
+      "work",
+      "germany",
+      "question",
+      "hy"
+    ],
+    "comments": [
+      {
+        "body": "Սկզբում anabin կայքում ստուգիր համալսարանդ, կարող է արդեն ճանաչված է։",
+        "authorIndex": 178
+      },
+      {
+        "body": "Պատրաստիր պաշտոնական թարգմանություններ։",
+        "authorIndex": 180
+      },
+      {
+        "body": "IT-ում ու նման ոլորտներում փորձը հաճախ դիպլոմից ավելի կարևոր է։",
+        "authorIndex": 225
+      }
+    ],
+    "likeCount": 29
+  },
+  {
+    "title": "ხალხო, ნიდერლანდებში BSN რეგისტრაციით ბინის პოვნა მართლა ასეთი ჭირს?",
+    "body": "დიდ ქალაქებში ფასებიც მაღალია და ყველა წერს no registration.",
+    "authorIndex": 182,
+    "language": "ka",
+    "tags": [
+      "europe",
+      "netherlands",
+      "bsn",
+      "housing",
+      "question",
+      "ka"
+    ],
+    "comments": [
+      {
+        "body": "კი, რთულია, მაგრამ უეჭველი რეგისტრაციით ეძებე — მაგის გარეშე გაიჭედები.",
+        "authorIndex": 181
+      },
+      {
+        "body": "გარეუბნები და პატარა ქალაქებიც ნახე, მატარებლით სწრაფად ჩადიხარ.",
+        "authorIndex": 183
+      },
+      {
+        "body": "ბინის ნახვამდე არასდროს გადარიცხო ფული!",
+        "authorIndex": 226
+      }
+    ],
+    "likeCount": 30
+  },
+  {
+    "title": "Достар, Еуропада көлік жүргізуші куәлігін ауыстыру қиын ба?",
+    "body": "Жақында көшіп келдім, қанша уақытқа дейін өз куәлігіммен жүре аламын?",
+    "authorIndex": 185,
+    "language": "kk",
+    "tags": [
+      "europe",
+      "driving",
+      "license",
+      "newcomer",
+      "question",
+      "kk"
+    ],
+    "comments": [
+      {
+        "body": "Көп елде 6 айдан 1 жылға дейін ғана рұқсат, сосын жергіліктіге ауыстыру керек.",
+        "authorIndex": 184
+      },
+      {
+        "body": "Кейбір елдерде емтихан қайта тапсыруға тура келеді, сондықтан алдын ала дайындал.",
+        "authorIndex": 186
+      },
+      {
+        "body": "Аудармасын және түпнұсқасын әрдайым бірге ұста.",
+        "authorIndex": 227
+      }
+    ],
+    "likeCount": 31
+  },
+  {
+    "title": "Dostlar, İtaliyada codice fiscale və sağlamlıq kartını necə tez almaq olar?",
+    "body": "Yeni gəlmişəm, hansı idarədən başlayım?",
+    "authorIndex": 188,
+    "language": "az",
+    "tags": [
+      "europe",
+      "italy",
+      "bureaucracy",
+      "newcomer",
+      "question",
+      "az"
+    ],
+    "comments": [
+      {
+        "body": "Birinci Agenzia delle Entrate-də codice fiscale al, pulsuzdur və tez verirlər.",
+        "authorIndex": 187
+      },
+      {
+        "body": "Sonra müqavilə və qeydiyyatla ASL-ə gedib sağlamlıq kartına müraciət et.",
+        "authorIndex": 189
+      },
+      {
+        "body": "Hər sənədin surətini mütləq yanında apar.",
+        "authorIndex": 228
+      }
+    ],
+    "likeCount": 32
+  },
+  {
+    "title": "Bolalar, Yevropada (Germaniya/Niderlandiya) uy topishda firibgarlardan qanday ehtiyot bo‘lamiz?",
+    "body": "Hali bormay turib uy qidiryapman, depozit so‘rashyapti.",
+    "authorIndex": 191,
+    "language": "uz",
+    "tags": [
+      "europe",
+      "housing",
+      "scams",
+      "newcomer",
+      "question",
+      "uz"
+    ],
+    "comments": [
+      {
+        "body": "Uyni ko‘rmay va shartnoma imzolamay turib hech qachon pul o‘tkazmang!",
+        "authorIndex": 190
+      },
+      {
+        "body": "Shartnomada manzilga ro‘yxatdan o‘tish (Anmeldung/BSN) mumkinligi yozilgan bo‘lsin.",
+        "authorIndex": 192
+      },
+      {
+        "body": "Boshida 1 oy vaqtinchalik uy olib, borgandan keyin qidirgan yaxshi.",
+        "authorIndex": 229
+      }
+    ],
+    "likeCount": 33
+  },
+  {
+    "title": "Народ, хто переїхав у Німеччину — як виживати без знання мови спочатку?",
+    "body": "Думаю про переїзд, але німецька поки майже нуль.",
+    "authorIndex": 194,
+    "language": "uk",
+    "tags": [
+      "europe",
+      "germany",
+      "language",
+      "newcomer",
+      "question",
+      "uk"
+    ],
+    "comments": [
+      {
+        "body": "У великих містах і в IT англійської на старт вистачає, але для держорганів і лікарів дуже виручає перекладач або знайомі.",
+        "authorIndex": 193
+      },
+      {
+        "body": "Запишись одразу на курси (VHS або Integrationskurs), за пів року вже буде легше.",
+        "authorIndex": 195
+      },
+      {
+        "body": "Головне не соромитися говорити з помилками.",
+        "authorIndex": 230
       }
     ],
     "likeCount": 34
   },
   {
-    "title": "ياۋروپادا يېڭى كەلگەنلەر ئۈچۈن بانكا ھېسابى ۋە سۇغۇرتا قانداق بېجىرىلىدۇ؟",
-    "body": "ئىشلەش ئۈچۈن يېقىندا ياۋروپاغا كۆچۈپ كەلدىم.",
+    "title": "بالىلار، ياۋروپادا يېڭى كەلگەندە بانكا ھېسابى ئېچىش ئۈچۈن قانداق قىلدىڭلار؟",
+    "body": "ئادرېس تىزىملىتىش تېخى پۈتمىگەچكە چوڭ بانكىلار ئاچمايۋاتىدۇ.",
     "authorIndex": 197,
     "language": "ug",
     "tags": [
       "europe",
-      "newcomer",
       "banking",
-      "insurance",
+      "newcomer",
+      "tips",
       "question",
       "ug"
     ],
     "comments": [
       {
-        "body": "ئاۋۋال ئادرېس تىزىملىتىشنى (Anmeldung/BSN) پۈتتۈرۈڭ.",
+        "body": "ئالدى بىلەن Revolut ياكى N26 نى تېلېفوندا ئېچىپ تۇرۇڭ، ئىنتايىن قولاي.",
         "authorIndex": 196
       },
       {
-        "body": "رەقەملىك بانكىلار يېڭى كەلگەنلەر ئۈچۈن ھېساب ئېچىشقا قولاي.",
+        "body": "ئادرېس تىزىملىتىپ بولغاندىن كېيىن يەرلىك بانكىدىن ئاچسىڭىز بولىدۇ.",
         "authorIndex": 198
       },
       {
-        "body": "ساغلاملىق سۇغۇرتىسىنى ئۇزۇن ساقلىماي تىزىملىتىۋېلىڭ.",
+        "body": "ساغلاملىق سۇغۇرتىسىنىمۇ بالدۇرراق بېجىرىۋېلىشنى ئۇنتۇپ قالماڭ.",
         "authorIndex": 231
       }
     ],

@@ -1,1191 +1,1191 @@
 [
   {
-    "title": "How long did your I-90 green card renewal actually take?",
-    "body": "Mine has been pending for months and the receipt notice only gives an extension. Did anyone get approved faster recently?",
+    "title": "Hey guys, how long did your SSN card actually take to show up in the mail?",
+    "body": "I went to the Social Security office almost 2 weeks ago and nothing yet. Can I still start my job while waiting for the card?",
     "authorIndex": 24,
     "language": "en",
     "tags": [
       "usa",
-      "immigration",
-      "greencard",
-      "uscis",
+      "ssn",
+      "work",
+      "newcomer",
       "question",
       "en"
     ],
     "comments": [
       {
-        "body": "Keep your expired card and the I-797 extension notice together when traveling.",
+        "body": "Mine took like 12 days. Most jobs just need the receipt from the office while you wait, then you bring the card once it lands.",
         "authorIndex": 0
       },
       {
-        "body": "Mine took about 9 months, but biometrics were reused automatically.",
+        "body": "Totally normal, sometimes it drags out to 3 weeks. Ask your HR if a temp number or letter works for payroll.",
         "authorIndex": 8
       },
       {
-        "body": "Check your USCIS online account documents tab — notices sometimes show up there before mail.",
+        "body": "Keep checking your mail every day and double check your name is on the mailbox — USPS skips delivery if not.",
         "authorIndex": 16
       }
     ],
-    "likeCount": 16
+    "likeCount": 14
   },
   {
-    "title": "¿Cómo empezaron a construir crédito en EE. UU. desde cero?",
-    "body": "Acabo de llegar y todo me pide credit score. ¿Qué tarjeta segura recomiendan para empezar?",
+    "title": "¿Alguien sacó la licencia de manejar en EE. UU. sin saber casi inglés?",
+    "body": "Me da nervio el examen escrito y el de manejo en el DMV. ¿Se puede hacer en español o cómo le hicieron?",
     "authorIndex": 199,
     "language": "es",
     "tags": [
       "usa",
-      "credit",
-      "banking",
+      "driving",
+      "dmv",
       "newcomer",
       "question",
       "es"
     ],
     "comments": [
       {
-        "body": "Una tarjeta asegurada (secured card) con Discover o Capital One es lo más fácil.",
+        "body": "Sí, casi todos los DMV tienen el examen escrito en español, nomás pídelo antes de empezar.",
         "authorIndex": 100
       },
       {
-        "body": "Usa menos del 10% del límite y paga el total cada mes.",
+        "body": "Para el de manejo solo te dicen cosas básicas como left, right, stop, pull over. Practícalo un par de días y la armas.",
         "authorIndex": 101
       },
       {
-        "body": "Si tienes ITIN, algunos bancos también te permiten empezar historial.",
+        "body": "Yo vi videos en YouTube de las rutas del DMV de mi ciudad y me ayudó un montón.",
         "authorIndex": 102
       }
     ],
-    "likeCount": 17
+    "likeCount": 15
   },
   {
-    "title": "美国刚搬来没有信用记录，租房怎么通过审核？",
-    "body": "房东要查credit score和美国租房历史，我只有国外存款证明，怎么办？",
+    "title": "刚来美国，驾照路考难不难？需要注意啥？",
+    "body": "国内开了好几年车，但听说美国路考抠细节特别严，有点慌。",
     "authorIndex": 28,
     "language": "zh",
     "tags": [
       "usa",
-      "housing",
-      "rent",
+      "driving",
+      "dmv",
       "newcomer",
       "question",
       "zh"
     ],
     "comments": [
       {
-        "body": "可以提出多交一个月押金，或者提供雇主offer letter。",
+        "body": "老司机反而容易掉坑，stop sign一定要完全停死三秒，转弯必须回头看盲区。",
         "authorIndex": 4
       },
       {
-        "body": "有些公寓接受第三方担保公司（guarantor service）。",
+        "body": "去之前最好把考点周围开两圈，熟悉下限速牌和单行道。",
         "authorIndex": 12
       },
       {
-        "body": "提前准备好银行存款证明和收入流水会很有帮助。",
+        "body": "其实不难，别开太快也别犹豫太久，考官最看重安全意识。",
         "authorIndex": 20
       }
     ],
-    "likeCount": 18
+    "likeCount": 16
   },
   {
-    "title": "كم تستغرق معاملة تجديد البطاقة الخضراء أو إذن العمل في أمريكا حالياً؟",
-    "body": "أرسلت طلبي لـ USCIS قبل شهرين ولا يوجد تحديث بعد البصمات. هل هذا طبيعي؟",
+    "title": "يا جماعة كيف الواحد يسجل أولاده في المدرسة الحكومية بأمريكا؟",
+    "body": "توني واصل وحاس إني ضايع، شنو الأوراق اللي يطلبوها وكم تاخذ وقت؟",
     "authorIndex": 26,
     "language": "ar",
     "tags": [
       "usa",
-      "immigration",
-      "uscis",
-      "ead",
+      "school",
+      "kids",
+      "newcomer",
       "question",
       "ar"
     ],
     "comments": [
       {
-        "body": "نعم طبيعي جداً، أحياناً لا يتغير الوضع لعدة أشهر.",
+        "body": "بس خذ عقد الإيجار أو فاتورة كهرباء عشان العنوان، وشهادات التطعيم وجواز السفر، وبسجلونهم بنفس الأسبوع.",
         "authorIndex": 2
       },
       {
-        "body": "احتفظ بإشعار الاستلام I-797 لأنه يمدد الصلاحية تلقائياً في كثير من الحالات.",
+        "body": "تأكد إن منطقتك مدرستها كويسة لأن التسجيل مربوط بعنوان السكن هنا.",
         "authorIndex": 10
       },
       {
-        "body": "تابع حسابك على موقع USCIS بشكل أسبوعي لأي طلب أدلة إضافية RFE.",
+        "body": "لا تقلق لو ما يعرفون إنجليزي، عندهم برامج ESL تساعدهم يتأقلمون بسرعة.",
         "authorIndex": 18
       }
     ],
-    "likeCount": 19
+    "likeCount": 17
   },
   {
-    "title": "Как открыть первый банковский счет в США без SSN?",
-    "body": "Виза есть, но SSN ещё в процессе. Какие банки нормально открывают счет по паспорту?",
+    "title": "Ребят, как тут в США с колледжем после переезда? Обязательно сразу в универ?",
+    "body": "Хочу пойти учиться, но цены в университетах просто космос. Как выкручиваетесь?",
     "authorIndex": 25,
     "language": "ru",
     "tags": [
       "usa",
-      "banking",
-      "ssn",
+      "college",
+      "education",
       "newcomer",
       "question",
       "ru"
     ],
     "comments": [
       {
-        "body": "Bank of America и Chase часто открывают счет по паспорту и подтверждению адреса.",
+        "body": "Иди сначала в community college на 2 года — в разы дешевле, потом переведешься в универ и сэкономишь кучу денег.",
         "authorIndex": 1
       },
       {
-        "body": "Возьмите договор аренды или письмо из школы/от работодателя.",
+        "body": "Если есть грин-карта или гражданство, обязательно заполни FAFSA, можно норм гранты поймать.",
         "authorIndex": 9
       },
       {
-        "body": "Потом, когда получите SSN, просто добавьте его в отделении.",
+        "body": "Многие сначала берут пару классов вечером и параллельно работают, вообще нормальная тема.",
         "authorIndex": 17
       }
     ],
-    "likeCount": 20
+    "likeCount": 18
   },
   {
-    "title": "미국에서 Urgent Care와 ER은 정확히 언제 구분해서 가나요?",
-    "body": "보험이 있어도 ER 가면 청구서가 엄청 나온다는데 기준이 헷갈려요.",
+    "title": "미국에서 처음 운전면허 따려는데 한국 면허로 바로 바꿀 수 있나요?",
+    "body": "주마다 다르다고 들었는데 필기랑 실기 다 다시 봐야 하는 건지 궁금해요.",
     "authorIndex": 27,
     "language": "ko",
     "tags": [
       "usa",
-      "health",
-      "insurance",
-      "tips",
+      "driving",
+      "dmv",
+      "newcomer",
       "question",
       "ko"
     ],
     "comments": [
       {
-        "body": "가벼운 발열, 염좌, 감기, 간단한 상처는 Urgent Care가 훨씬 저렴합니다.",
+        "body": "주마다 달라요. 협정 맺은 주는 바로 교환되는데, 아닌 곳은 필기/실기 다 봐야 해요.",
         "authorIndex": 3
       },
       {
-        "body": "흉통, 호흡곤란, 심한 출혈 같은 응급 상황은 바로 ER로 가세요.",
+        "body": "DMV 가기 전에 예약 꼭 잡고 서류 빠진 거 없는지 체크하세요, 안 그럼 헛걸음해요.",
         "authorIndex": 11
       },
       {
-        "body": "가기 전에 보험 앱에서 in-network 지점인지 꼭 확인하세요.",
+        "body": "실기 때 숄더체크랑 스톱사인 완전정지 안 하면 바로 감점되니까 그것만 조심하면 돼요!",
         "authorIndex": 19
       }
     ],
-    "likeCount": 21
+    "likeCount": 19
   },
   {
-    "title": "アメリカで移住先を選ぶなら、NYC・シカゴ・シアトル・アトランタどれが暮らしやすい？",
-    "body": "車なしでも生活できるか、家賃とコミュニティのバランスで迷っています。",
+    "title": "アメリカってSSN届く前でもバイトとか仕事始められる？",
+    "body": "申請はしたけど郵送待ちで、面接で聞かれたらどう答えようか迷ってます。",
     "authorIndex": 29,
     "language": "ja",
     "tags": [
       "usa",
-      "moving",
-      "cities",
-      "lifestyle",
+      "ssn",
+      "work",
+      "newcomer",
       "question",
       "ja"
     ],
     "comments": [
       {
-        "body": "車なしならNYCやシカゴの公共交通が便利です。",
+        "body": "申請したときの控えを見せればOKな会社が結構あるよ。届き次第提出すれば大丈夫。",
         "authorIndex": 5
       },
       {
-        "body": "家賃と仕事のバランスならアトランタやダラスも人気です。",
+        "body": "大体1〜2週間くらいでポストに入るけど、名前シール貼ってないと届かないこともあるから気をつけて。",
         "authorIndex": 13
       },
       {
-        "body": "冬が苦手ならシアトルや南部を検討する人が多いです。",
+        "body": "大手チェーンはSSNないとシステム登録できないこともあるから、早めに確認しとくと安心。",
         "authorIndex": 21
       }
     ],
-    "likeCount": 22
+    "likeCount": 20
   },
   {
-    "title": "ABD'de sıfırdan kredi skoru (credit score) nasıl yapılır?",
-    "body": "Bankada hesabım var ama kredi geçmişim yok. İlk kartı almakta zorlanıyorum.",
+    "title": "Arkadaşlar Amerika'da ilk araba sigortası neden bu kadar pahalı çıkıyor?",
+    "body": "Ehliyeti yeni aldım ama aylık 300 dolar civarı fiyat veriyorlar, bu normal mi?",
     "authorIndex": 30,
     "language": "tr",
     "tags": [
       "usa",
-      "credit",
-      "finance",
+      "driving",
+      "insurance",
       "newcomer",
       "question",
       "tr"
     ],
     "comments": [
       {
-        "body": "Secured credit card ile başlayıp her ay tamamını ödeyin.",
+        "body": "Yeni ehliyete başta hep öyle uçuk fiyat çekiyorlar, 6 ay hasarsız gidince düşmeye başlıyor.",
         "authorIndex": 6
       },
       {
-        "body": "Kullanım oranını limitin %10-20'sinin altında tutmaya çalışın.",
+        "body": "Tek bir yere sorma, Geico, Progressive, State Farm falan hepsinden teklif al, çok fark ediyor.",
         "authorIndex": 14
       },
       {
-        "body": "İlk 6 aydan sonra skorunuz görünmeye başlar.",
+        "body": "Eğer tanıdık varsa aile planına eklenmek baya ucuza getiriyor.",
         "authorIndex": 22
       }
     ],
-    "likeCount": 23
+    "likeCount": 21
   },
   {
-    "title": "برای تغییر آدرس در USCIS چه کاری باید انجام دهیم تا پرونده به مشکل نخورد؟",
-    "body": "قرار است به خانه جدید برویم و پرونده گرین کارت در حال بررسی است.",
+    "title": "بچه‌ها کسی می‌دونه چطور میشه بدون سابقه اعتباری تو آمریکا خونه اجاره کرد؟",
+    "body": "تازه اومدم، هر آپارتمانی میرم میگن credit score می‌خوایم. چیکار کردین؟",
     "authorIndex": 31,
     "language": "fa",
     "tags": [
       "usa",
-      "immigration",
-      "uscis",
-      "moving",
+      "housing",
+      "rent",
+      "newcomer",
       "question",
       "fa"
     ],
     "comments": [
       {
-        "body": "ظرف ۱۰ روز فرم AR-11 را آنلاین در حساب USCIS پر کنید.",
+        "body": "معمولاً یه ماه دپوزیت بیشتر می‌دی یا نامه کار/پیشنهاد حقوق نشون می‌دی قبول می‌کنن.",
         "authorIndex": 7
       },
       {
-        "body": "حتماً آدرس را برای هر پرونده فعال جداگانه ثبت کنید.",
+        "body": "بعضی آپارتمان‌ها از شرکتای ضامن استفاده می‌کنن، ولی صاحب‌خونه‌های شخصی راحت‌تر کنار میان.",
         "authorIndex": 15
       },
       {
-        "body": "از USPS هم forwarding mail فعال کنید ولی به آن تنها اکتفا نکنید.",
+        "body": "هم‌زمان یه کارت secured credit card بگیر که از الان سابقت ساخته بشه.",
         "authorIndex": 23
       }
     ],
-    "likeCount": 24
+    "likeCount": 22
   },
   {
-    "title": "Comment louer un appartement aux États-Unis sans historique de crédit américain ?",
-    "body": "Les propriétaires demandent tous un credit score local et des fiches de paie américaines.",
+    "title": "Les gars, c'est quoi le délire avec les frais d'hôpital aux États-Unis ?",
+    "body": "Je suis nouveau ici et j'ose même pas aller chez le médecin tellement j'ai peur de la facture.",
     "authorIndex": 200,
     "language": "fr",
     "tags": [
       "usa",
-      "housing",
-      "rent",
+      "health",
+      "insurance",
       "newcomer",
       "question",
       "fr"
     ],
     "comments": [
       {
-        "body": "Un co-signataire ou une société garante peut débloquer le dossier.",
+        "body": "Pour un rhume ou une petite blessure, va en Urgent Care, jamais aux urgences (ER) sinon tu vas pleurer.",
         "authorIndex": 103
       },
       {
-        "body": "Montrez un relevé bancaire avec de l'épargne et votre contrat de travail.",
+        "body": "Vérifie toujours sur l'appli de ton assurance que le doc est bien \"in-network\".",
         "authorIndex": 104
       },
       {
-        "body": "Parfois payer un dépôt de garantie plus élevé rassure le propriétaire.",
+        "body": "Et si tu reçois une grosse facture, appelle pour demander un rabais ou un paiement échelonné, ça marche souvent.",
         "authorIndex": 105
       }
     ],
-    "likeCount": 25
+    "likeCount": 23
   },
   {
-    "title": "Wie funktioniert die Einbürgerungsprüfung (Citizenship Test) in den USA wirklich?",
-    "body": "Ich bin bald berechtigt und etwas nervös wegen dem Interview und den 100 Fragen.",
+    "title": "Hey Leute, wie schnell hattet ihr eure SSN und euren US-Führerschein?",
+    "body": "Ich sitze hier ohne Auto fest und jeder fragt nach der SSN. Bin echt genervt vom Warten.",
     "authorIndex": 201,
     "language": "de",
     "tags": [
       "usa",
-      "immigration",
-      "citizenship",
-      "uscis",
+      "ssn",
+      "driving",
+      "newcomer",
       "question",
       "de"
     ],
     "comments": [
       {
-        "body": "Übe die offiziellen 100 Civics-Fragen auf uscis.gov — der Prüfer fragt nur bis zu 10.",
+        "body": "SSN kam bei mir nach ca. 2 Wochen. Führerschein hängt mega vom Bundesstaat ab, schau direkt nach DMV-Terminen.",
         "authorIndex": 106
       },
       {
-        "body": "Du musst 6 richtig beantworten und einen kurzen englischen Satz lesen/schreiben.",
+        "body": "In manchen Staaten kannst du mit deinem deutschen Führerschein ein paar Monate fahren, aber check das lieber kurz online.",
         "authorIndex": 107
       },
       {
-        "body": "Sei pünktlich und bring alle alten Pässe und Green Cards mit.",
+        "body": "Hol dir schon mal eine US-Handynummer und sammel Rechnungen mit deiner Adresse, die brauchst du beim DMV.",
         "authorIndex": 108
       }
     ],
-    "likeCount": 26
+    "likeCount": 24
   },
   {
-    "title": "Qual è la differenza tra copay, deductible e out-of-pocket max negli USA?",
-    "body": "Sto scegliendo l'assicurazione sanitaria dal lavoro e questi termini mi confondono.",
+    "title": "Ragazzi ma per l'università negli USA si possono trasferire gli esami fatti in Italia?",
+    "body": "Vorrei finire gli studi qui ma ho paura di dover ricominciare tutto da zero.",
     "authorIndex": 202,
     "language": "it",
     "tags": [
       "usa",
-      "health",
-      "insurance",
-      "tips",
+      "college",
+      "education",
+      "newcomer",
       "question",
       "it"
     ],
     "comments": [
       {
-        "body": "Il copay è la quota fissa per visita; il deductible è quanto paghi prima che l'assicurazione copra di più.",
+        "body": "Di solito te ne riconoscono una buona parte se fai fare la valutazione tipo WES, ma dipende molto dal college.",
         "authorIndex": 109
       },
       {
-        "body": "L'out-of-pocket max è il tetto massimo annuale che puoi pagare di tasca tua.",
+        "body": "Parti da un community college per le materie base, costa un terzo e poi ti sposti all'uni.",
         "authorIndex": 110
       },
       {
-        "body": "Se vai spesso dal medico, un deductible più basso di solito conviene.",
+        "body": "Scrivi direttamente all'advisor dell'università, ti dicono subito cosa passa e cosa no.",
         "authorIndex": 111
       }
     ],
-    "likeCount": 27
+    "likeCount": 25
   },
   {
-    "title": "Vale a pena morar na Flórida ou em Massachusetts para quem está chegando nos EUA?",
-    "body": "Penso em clima, custo de aluguel, imposto estadual e oportunidade de emprego.",
+    "title": "Gente, como funciona matricular os filhos na escola pública aqui nos EUA?",
+    "body": "Cheguei há pouco tempo e fico perdido com negócio de distrito escolar e vacinas.",
     "authorIndex": 203,
     "language": "pt",
     "tags": [
       "usa",
-      "moving",
-      "cities",
-      "lifestyle",
+      "school",
+      "kids",
+      "newcomer",
       "question",
       "pt"
     ],
     "comments": [
       {
-        "body": "A Flórida não tem imposto de renda estadual, mas o seguro auto e aluguel subiram bastante.",
+        "body": "Você vai no site do distrito do seu CEP e faz o cadastro com comprovante de endereço e carteira de vacinação.",
         "authorIndex": 112
       },
       {
-        "body": "Massachusetts tem salários altos e ótimo transporte em Boston, mas inverno rigoroso.",
+        "body": "Não precisa se preocupar com o inglês no começo, as escolas têm programa de apoio pra criança recém-chegada.",
         "authorIndex": 113
       },
       {
-        "body": "Veja primeiro onde sua área de trabalho tem mais vagas.",
+        "body": "Dá uma olhada nas escolas do bairro antes de fechar aluguel, porque faz muita diferença.",
         "authorIndex": 114
       }
     ],
-    "likeCount": 28
+    "likeCount": 26
   },
   {
-    "title": "Jak znaleźć lekarza pierwszego kontaktu (PCP) w USA, który mówi po polsku?",
-    "body": "Po przeprowadzce nie wiem, jak szukać in-network lekarzy.",
+    "title": "Hej, jak ogarnąć pierwsze konto w banku w USA jak się jeszcze nie ma SSN?",
+    "body": "Potrzebuję konta do wypłaty i rachunków, a SSN dopiero w drodze.",
     "authorIndex": 204,
     "language": "pl",
     "tags": [
       "usa",
-      "health",
-      "doctor",
-      "community",
+      "banking",
+      "ssn",
+      "newcomer",
       "question",
       "pl"
     ],
     "comments": [
       {
-        "body": "Użyj wyszukiwarki swojej ubezpieczalni i filtruj po języku.",
+        "body": "Bank of America i Chase często otwierają na sam paszport i umowę najmu albo list z adresem.",
         "authorIndex": 115
       },
       {
-        "body": "Zapytaj w lokalnych grupach polonijnych — polecenia są najpewniejsze.",
+        "body": "Jak już dostaniesz SSN, po prostu podejdziesz do oddziału i dopiszesz.",
         "authorIndex": 116
       },
       {
-        "body": "Zanim umówisz wizytę, potwierdź telefonicznie, że przyjmują Twój plan.",
+        "body": "Bierz konto bez opłat miesięcznych, żeby nie płacić za nic.",
         "authorIndex": 117
       }
     ],
-    "likeCount": 29
+    "likeCount": 27
   },
   {
-    "title": "Cum evitați capcanele din contractul de închiriere (lease) în SUA?",
-    "body": "Semnez primul apartament și nu știu ce clauze sunt normale.",
+    "title": "Salut! Cât de greu e să iei permisul în America dacă ai deja permis de acasă?",
+    "body": "Mă mut curând și îmi e teamă că nu pot conduce deloc la început.",
     "authorIndex": 205,
     "language": "ro",
     "tags": [
       "usa",
-      "housing",
-      "lease",
-      "tips",
+      "driving",
+      "dmv",
+      "newcomer",
       "question",
       "ro"
     ],
     "comments": [
       {
-        "body": "Verifică taxele ascunse: gunoi, apă, parcare și amenzi de reziliere anticipată.",
+        "body": "Nu-ți face griji, proba practică e mult mai ușoară decât în România, doar oprește complet la STOP și uită-te peste umăr.",
         "authorIndex": 118
       },
       {
-        "body": "Fă poze la fiecare cameră în prima zi și trimite-le landlord-ului pe email.",
+        "body": "Teoria o poți da și în alte limbi în unele state, iar cu permisul de acasă poți conduce câteva luni în funcție de stat.",
         "authorIndex": 119
       },
       {
-        "body": "Citește atent cu câte zile înainte trebuie să anunți că pleci.",
+        "body": "Fă-ți programare la DMV din timp că uneori se așteaptă cu săptămânile.",
         "authorIndex": 120
       }
     ],
-    "likeCount": 30
+    "likeCount": 28
   },
   {
-    "title": "Πώς μπορώ να φτιάξω credit score στην Αμερική χωρίς να έχω χρέη;",
-    "body": "Θέλω απλά να μπορώ να νοικιάσω σπίτι και να πάρω αμάξι αργότερα.",
+    "title": "Παιδιά, πώς ξεκίνησε ο καθένας σας credit score στην Αμερική;",
+    "body": "Ήρθα πρόσφατα και μου ζητάνε credit score μέχρι και για κινητό.",
     "authorIndex": 206,
     "language": "el",
     "tags": [
       "usa",
       "credit",
-      "finance",
+      "banking",
       "newcomer",
       "question",
       "el"
     ],
     "comments": [
       {
-        "body": "Βγάλε μια secured credit card και βάζε πάνω μόνο μικρά έξοδα.",
+        "body": "Βγάλε μια secured credit card με μικρό deposit, βάλε πάνω κάνα σούπερ μάρκετ και πλήρωνέ την όλη κάθε μήνα.",
         "authorIndex": 121
       },
       {
-        "body": "Πλήρωνε πάντα όλο το υπόλοιπο πριν τη λήξη, όχι μόνο το minimum.",
+        "body": "Μη φορτώνεις πάνω από 10-20% του ορίου και σε 5-6 μήνες θα αρχίσει να ανεβαίνει.",
         "authorIndex": 122
       },
       {
-        "body": "Απέφυγε να ανοίγεις πολλές κάρτες ταυτόχρονα.",
+        "body": "Αν έχεις γνωστό εδώ, μπορεί να σε βάλει authorized user στην κάρτα του και βοηθάει πολύ.",
         "authorIndex": 123
       }
     ],
-    "likeCount": 31
+    "likeCount": 29
   },
   {
-    "title": "איך עובד המעבר מוויזת עבודה לגרין קארד דרך מעסיק בארה״ב?",
-    "body": "רציתי להבין את השלבים הכלליים וכמה זמן לוקח התהליך.",
+    "title": "חברים, כמה זמן לקח לכם לקבל את ה-SSN אחרי שהגעתם לארה״ב?",
+    "body": "אני כבר מחכה שבועיים ובינתיים קשה לפתוח דברים ולהתחיל לעבוד.",
     "authorIndex": 207,
     "language": "he",
     "tags": [
       "usa",
-      "immigration",
-      "greencard",
+      "ssn",
       "work",
+      "newcomer",
       "question",
       "he"
     ],
     "comments": [
       {
-        "body": "התהליך מתחיל לרוב ב-PERM, אחר כך I-140 ובסוף I-485.",
+        "body": "לי לקח בערך 10 ימים, לחבר שלי לקח כמעט חודש — זה ממש רנדומלי.",
         "authorIndex": 124
       },
       {
-        "body": "זמני ההמתנה תלויים בקטגוריה (EB-2/EB-3) ובארץ הלידה.",
+        "body": "תוודא שהשם שלך רשום על תיבת הדואר, אחרת הדוור לפעמים מחזיר את המכתב.",
         "authorIndex": 125
       },
       {
-        "body": "שווה לבקש עדכון ברור מעורך הדין של החברה בכל שלב.",
+        "body": "הרבה מקומות עבודה נותנים לך להתחיל עם הקבלה מהמשרד עד שהכרטיס מגיע.",
         "authorIndex": 126
       }
     ],
-    "likeCount": 32
+    "likeCount": 30
   },
   {
-    "title": "अमेरिका में पहले साल बैंक अकाउंट और क्रेडिट कार्ड कैसे चुनें?",
-    "body": "नया आया हूँ और मासिक फीस से बचना चाहता हूँ।",
+    "title": "भाई लोगों, अमेरिका में बिना credit score के फोन या घर कैसे लिया?",
+    "body": "नया आया हूँ, हर जगह credit check मांग रहे हैं, समझ नहीं आ रहा क्या करूँ।",
     "authorIndex": 208,
     "language": "hi",
     "tags": [
       "usa",
-      "banking",
       "credit",
+      "housing",
       "newcomer",
       "question",
       "hi"
     ],
     "comments": [
       {
-        "body": "बिना मासिक फीस वाला checking account चुनें या direct deposit सेट करें।",
+        "body": "फोन के लिए पहले prepaid plan ले लो, सबसे आसान और सस्ता रहता है।",
         "authorIndex": 127
       },
       {
-        "body": "शुरुआत के लिए secured credit card सबसे आसान विकल्प है।",
+        "body": "घर के लिए offer letter या बैंक स्टेटमेंट दिखाओ, कभी-कभी 1 महीने का extra deposit देना पड़ता है।",
         "authorIndex": 128
       },
       {
-        "body": "ATM फीस से बचने के लिए अपने बैंक के नेटवर्क का ही इस्तेमाल करें।",
+        "body": "साथ में secured credit card बनवा लो, 6 महीने में ठीक-ठाक स्कोर बन जाता है।",
         "authorIndex": 129
       }
     ],
-    "likeCount": 33
+    "likeCount": 31
   },
   {
-    "title": "যুক্তরাষ্ট্রে USCIS-এর চিঠি বা RFE পেলে কী করা উচিত?",
-    "body": "ইংরেজি ভাষা আর আইনি শব্দ দেখে একটু ভয় লাগছে।",
+    "title": "ভাইয়েরা, আমেরিকায় বাচ্চাদের স্কুলে ভর্তি করতে কী কী লাগে?",
+    "body": "নতুন এসেছি, স্কুল সিস্টেম একদম বুঝছি না। কেউ একটু সহজ করে বলবেন?",
     "authorIndex": 209,
     "language": "bn",
     "tags": [
       "usa",
-      "immigration",
-      "uscis",
-      "tips",
+      "school",
+      "kids",
+      "newcomer",
       "question",
       "bn"
     ],
     "comments": [
       {
-        "body": "প্রথমেই deadline তারিখটি ভালোভাবে দেখে নিন।",
+        "body": "বাসার ঠিকানার প্রমাণ (lease বা bill), বাচ্চার জন্ম সনদ আর টিকার কার্ড হলেই হয়।",
         "authorIndex": 130
       },
       {
-        "body": "শুধু যে ডকুমেন্ট চেয়েছে সেগুলোর পরিষ্কার কপি এবং অনুবাদসহ পাঠান।",
+        "body": "কোন স্কুল ভালো সেটা আপনার বাসার zip code এর ওপর নির্ভর করে।",
         "authorIndex": 131
       },
       {
-        "body": "জটিল হলে অবশ্যই licensed immigration attorney-র পরামর্শ নিন।",
+        "body": "ইংরেজি কম জানলেও ভয় নেই, স্কুলেই ESL টিচার থাকে যারা সাহায্য করে।",
         "authorIndex": 132
       }
     ],
-    "likeCount": 34
+    "likeCount": 32
   },
   {
-    "title": "அமெரிக்காவில் வீடு வாடகைக்கு எடுக்கும்போது renters insurance அவசியமா?",
-    "body": "அனைத்து apartment-களிலும் கேட்கிறார்கள், அது எதற்காக?",
+    "title": "நண்பர்களே, அமெரிக்காவில் டிரைவிங் லைசன்ஸ் எடுக்க எவ்வளவு நாள் ஆகுது?",
+    "body": "இங்கே கார் இல்லாம எதுவும் பண்ண முடியல, DMV-ல என்ன கேட்பாங்க?",
     "authorIndex": 210,
     "language": "ta",
     "tags": [
       "usa",
-      "housing",
-      "insurance",
-      "tips",
+      "driving",
+      "dmv",
+      "newcomer",
       "question",
       "ta"
     ],
     "comments": [
       {
-        "body": "தீ விபத்து, திருட்டு அல்லது தண்ணீர் சேதத்திற்கு உங்கள் பொருட்களை பாதுகாக்கும்.",
+        "body": "முதலில் appointment போட்டு written test எழுதுங்க, அப்புறம் road test. மொத்தம் 3–4 வாரம் ஆகலாம்.",
         "authorIndex": 133
       },
       {
-        "body": "மாதத்திற்கு சுமார் $10-$20 மட்டுமே, ஆனால் மிக முக்கியமானது.",
+        "body": "Road test-ல stop sign-ல முழுசா நில்லுங்க, lane மாறும்போது shoulder check மறக்காதீங்க.",
         "authorIndex": 134
       },
       {
-        "body": "Auto insurance உடன் bundle செய்தால் சில நேரங்களில் தள்ளுபடி கிடைக்கும்.",
+        "body": "YouTube-ல உங்க ஊர் DMV road test route வீடியோ பார்த்தா ரொம்ப ஈஸியா இருக்கும்.",
         "authorIndex": 135
       }
     ],
-    "likeCount": 35
+    "likeCount": 33
   },
   {
-    "title": "ਅਮਰੀਕਾ ਵਿੱਚ Green Card renewal ਜਾਂ citizenship interview ਦੀ ਤਿਆਰੀ ਕਿਵੇਂ ਕਰੀਏ?",
-    "body": "ਮੈਨੂੰ English interview ਨੂੰ ਲੈ ਕੇ ਥੋੜ੍ਹੀ ਚਿੰਤਾ ਹੈ।",
+    "title": "ਵੀਰੋ, ਅਮਰੀਕਾ ਆ ਕੇ community college ਦਾਖਲਾ ਕਿਵੇਂ ਲਈਏ?",
+    "body": "ਫੀਸਾਂ ਸੁਣ ਕੇ ਡਰ ਲੱਗਦਾ ਪਿਆ, ਸਿੱਧਾ university ਜਾਣਾ ਜ਼ਰੂਰੀ ਆ?",
     "authorIndex": 211,
     "language": "pa",
     "tags": [
       "usa",
-      "immigration",
-      "citizenship",
-      "uscis",
+      "college",
+      "education",
+      "newcomer",
       "question",
       "pa"
     ],
     "comments": [
       {
-        "body": "USCIS website ਤੋਂ official civics questions ਰੋਜ਼ ਥੋੜ੍ਹੇ ਯਾਦ ਕਰੋ।",
+        "body": "ਨਾ ਬਾਈ, ਸਿੱਧਾ uni ਜਾਣ ਦੀ ਲੋੜ ਨਹੀਂ। ਪਹਿਲਾਂ 2 ਸਾਲ community college ਕਰੋ, ਫੀਸ ਬਹੁਤ ਘੱਟ ਆ।",
         "authorIndex": 136
       },
       {
-        "body": "ਆਪਣੇ application form (N-400) ਦੀ copy ਦੁਬਾਰਾ ਪੜ੍ਹ ਕੇ ਜਾਓ।",
+        "body": "ਕਿਸੇ ਵੀ local college ਦੇ admissions office ਜਾ ਕੇ ਗੱਲ ਕਰੋ, ਉਹ ਸਾਰਾ ਕੁਝ ਸਮਝਾ ਦਿੰਦੇ ਨੇ।",
         "authorIndex": 137
       },
       {
-        "body": "Local library ਵਿੱਚ ਅਕਸਰ ਮੁਫ਼ਤ citizenship classes ਹੁੰਦੀਆਂ ਹਨ।",
+        "body": "ਜੇ green card ਹੈਗਾ ਤਾਂ FAFSA ਭਰਿਓ, ਕਈ ਵਾਰ ਪੂਰੀ ਫੀਸ ਹੀ ਨਿਕਲ ਜਾਂਦੀ ਆ।",
         "authorIndex": 138
       }
     ],
-    "likeCount": 36
+    "likeCount": 34
   },
   {
-    "title": "امریکہ میں نئے آنے والوں کے لیے Chicago، Dallas اور Atlanta میں سے کون سا شہر بہتر ہے؟",
-    "body": "نوکریوں، کرایے اور فیملی کے ماحول کے لحاظ سے مشورہ چاہیے۔",
+    "title": "یار کوئی بتا سکتا ہے امریکہ میں SSN کارڈ آنے میں اصل میں کتنے دن لگتے ہیں؟",
+    "body": "دو ہفتے ہو گئے اپلائی کیے ہوئے، ابھی تک ڈاک میں نہیں آیا۔ کام کیسے شروع کروں؟",
     "authorIndex": 212,
     "language": "ur",
     "tags": [
       "usa",
-      "moving",
-      "cities",
-      "lifestyle",
+      "ssn",
+      "work",
+      "newcomer",
       "question",
       "ur"
     ],
     "comments": [
       {
-        "body": "Dallas اور Atlanta میں فیملیز کے لیے نسبتاً بڑا گھر مل جاتا ہے۔",
+        "body": "عام طور پر 10 سے 15 دن لگتے ہیں، کبھی کبھی 3 ہفتے بھی ہو جاتے ہیں۔",
         "authorIndex": 139
       },
       {
-        "body": "Chicago میں public transit بہتر ہے لیکن سردی کافی سخت ہوتی ہے۔",
+        "body": "زیادہ تر کمپنیاں شروع میں آفس کی رسید دیکھ کر جوائننگ دے دیتی ہیں، بعد میں کارڈ دے دینا۔",
         "authorIndex": 140
       },
       {
-        "body": "پہلے اپنی فیلڈ کی جاب مارکیٹ دیکھ کر فیصلہ کریں۔",
+        "body": "اپنے میل باکس پر نام لازمی لکھ دیں ورنہ ڈاکیا کارڈ واپس بھیج دیتا ہے۔",
         "authorIndex": 141
       }
     ],
-    "likeCount": 16
+    "likeCount": 35
   },
   {
-    "title": "په امریکا کې له SSN پرته د بانکي حساب پرانیستل څنګه کېږي؟",
-    "body": "زه نوی راغلی یم او لا مې SSN نه دی اخیستی.",
+    "title": "ملګرو، په امریکا کې د موټر چلونې لایسنس اخیستل څومره سخت دي؟",
+    "body": "زه غواړم ډېر ژر یې واخلم، کوم شیان پکې مهم دي؟",
     "authorIndex": 213,
     "language": "ps",
     "tags": [
       "usa",
-      "banking",
-      "ssn",
+      "driving",
+      "dmv",
       "newcomer",
       "question",
       "ps"
     ],
     "comments": [
       {
-        "body": "ځینې لوی بانکونه په پاسپورټ او د ادرس ثبوت حساب پرانیزي.",
+        "body": "د DMV لیکلی امتحان ډېر اسانه دی، یوازې لارښود یو ځل ولولئ.",
         "authorIndex": 142
       },
       {
-        "body": "د کور کرایې تړون یا د ادرس رسمي لیک له ځانه سره یوسئ.",
+        "body": "په عملي امتحان کې د stop sign په ځای بشپړ ودرېږئ او آیینو ته ښه وګورئ.",
         "authorIndex": 143
       },
       {
-        "body": "کله چې SSN ترلاسه کړئ، وروسته یې په حساب کې اضافه کړئ.",
+        "body": "که انګلیسي مو کمزورې وي، ډېر ایالتونه په نورو ژبو هم ازموینه اخلي.",
         "authorIndex": 144
       }
     ],
-    "likeCount": 17
+    "likeCount": 14
   },
   {
-    "title": "Li Amerîkayê çawa dikarim bi rêkûpêk credit score ava bikim?",
-    "body": "Ez nû hatime û her kes ji min dîroka krediyê dixwaze.",
+    "title": "Hevalno, li Amerîkayê bê credit score meriv çawa dikare xanî bigire?",
+    "body": "Ez nû hatime û her kes ji min credit score dixwaze.",
     "authorIndex": 214,
     "language": "ku",
     "tags": [
       "usa",
       "credit",
-      "finance",
+      "housing",
       "newcomer",
       "question",
       "ku"
     ],
     "comments": [
       {
-        "body": "Bi secured credit card dest pê bike û her meh tevahî bide.",
+        "body": "Gelek caran ku tu kaxiza kar (offer letter) an deposîtekî zêdetir bidî qebûl dikin.",
         "authorIndex": 145
       },
       {
-        "body": "Ji %10-%20ê lîmîta kartê zêdetir bi kar neyne.",
+        "body": "Xwediyên xanî yên taybet ji şîrketên mezin rehettir in.",
         "authorIndex": 146
       },
       {
-        "body": "Bila fatûre her tim di wextê xwe de bên dayîn.",
+        "body": "Di heman demê de secured credit card veke da ku skora te dest pê bike.",
         "authorIndex": 147
       }
     ],
-    "likeCount": 18
+    "likeCount": 15
   },
   {
-    "title": "Tips menghadapi wawancara green card atau naturalisasi di AS?",
-    "body": "Saya gugup takut salah jawab pertanyaan petugas USCIS.",
+    "title": "Guys, baru pindah ke US mending langsung kuliah di uni atau community college dulu?",
+    "body": "Biaya uni gila banget sih, bingung cara hematnya gimana.",
     "authorIndex": 215,
     "language": "id",
     "tags": [
       "usa",
-      "immigration",
-      "uscis",
-      "interview",
+      "college",
+      "education",
+      "newcomer",
       "question",
       "id"
     ],
     "comments": [
       {
-        "body": "Jawab dengan jujur, singkat, dan sesuai isi formulir yang dikirim.",
+        "body": "Mending community college dulu 2 tahun, terus transfer ke uni. Ijazahnya sama aja kok!",
         "authorIndex": 148
       },
       {
-        "body": "Bawa dokumen asli lengkap beserta fotokopi yang rapi.",
+        "body": "Kalau udah punya green card, buruan daftar FAFSA biar dapet bantuan biaya.",
         "authorIndex": 149
       },
       {
-        "body": "Kalau kurang jelas, tidak masalah meminta petugas mengulangi pertanyaan.",
+        "body": "Bisa sambil kerja part-time juga, jadwal kelasnya fleksibel banget.",
         "authorIndex": 150
       }
     ],
-    "likeCount": 19
+    "likeCount": 16
   },
   {
-    "title": "Apa beza Urgent Care dengan Emergency Room (ER) di Amerika?",
-    "body": "Saya risau tersilap pergi dan kena bil hospital yang mahal.",
+    "title": "Korang, macam mana nak buat lesen memandu kat US ni? Susah tak?",
+    "body": "Baru sampai, nak bergerak susah gila kalau takde kereta.",
     "authorIndex": 216,
     "language": "ms",
     "tags": [
       "usa",
-      "health",
-      "insurance",
-      "tips",
+      "driving",
+      "dmv",
+      "newcomer",
       "question",
       "ms"
     ],
     "comments": [
       {
-        "body": "Urgent Care untuk sakit ringan seperti demam, batuk, atau luka kecil.",
+        "body": "Tak susah mana pun, cuma kena booking appointment DMV awal-awal sebab selalu penuh.",
         "authorIndex": 151
       },
       {
-        "body": "ER hanya untuk kecemasan serius seperti sakit dada atau sesak nafas.",
+        "body": "Masa road test, jangan lupa berhenti penuh kat stop sign dan tengok blind spot.",
         "authorIndex": 152
       },
       {
-        "body": "Semak dahulu sama ada klinik itu in-network dengan insurans anda.",
+        "body": "Sebelum test, practice dulu kat kawasan sekitar DMV tu supaya tak gabra.",
         "authorIndex": 153
       }
     ],
-    "likeCount": 20
+    "likeCount": 17
   },
   {
-    "title": "Mới sang Mỹ chưa có credit score thì thuê nhà thế nào cho dễ?",
-    "body": "Nhiều apartment từ chối hoặc yêu cầu đặt cọc rất cao.",
+    "title": "Mọi người ơi, mới qua Mỹ thì đăng ký cho con học trường công thế nào ạ?",
+    "body": "Em mới sang nên còn mù mờ quá, sợ thiếu giấy tờ con bị trễ học.",
     "authorIndex": 217,
     "language": "vi",
     "tags": [
       "usa",
-      "housing",
-      "rent",
+      "school",
+      "kids",
       "newcomer",
       "question",
       "vi"
     ],
     "comments": [
       {
-        "body": "Có thể dùng offer letter, sao kê ngân hàng hoặc người bảo lãnh (co-signer).",
+        "body": "Mang hợp đồng thuê nhà với sổ chích ngừa của bé ra trường đúng khu vực zip code là xong à.",
         "authorIndex": 154
       },
       {
-        "body": "Một số nơi nhận đặt cọc thêm 1 tháng thay cho lịch sử tín dụng.",
+        "body": "Đừng lo nếu bé chưa rành tiếng Anh, trường có lớp ESL hỗ trợ miễn phí.",
         "authorIndex": 155
       },
       {
-        "body": "Tìm chủ nhà tư nhân trong cộng đồng đôi khi linh hoạt hơn.",
+        "body": "Hỏi trước coi trường khu mình có tốt không rồi hãy ký thuê nhà nha.",
         "authorIndex": 156
       }
     ],
-    "likeCount": 21
+    "likeCount": 18
   },
   {
-    "title": "เพิ่งย้ายมาอเมริกา ควรเปิดบัญชีธนาคารแบบไหนดี?",
-    "body": "ไม่อยากเสียค่าธรรมเนียมรายเดือนโดยไม่จำเป็น",
+    "title": "ทุกคนคะ เพิ่งมาอเมริกา ไม่มีเครดิตเลย จะเช่าบ้านหรือออกรถยังไงดี?",
+    "body": "ไปที่ไหนเขาก็ขอดู credit score หมดเลย เครียดมากตอนนี้",
     "authorIndex": 218,
     "language": "th",
     "tags": [
       "usa",
-      "banking",
-      "finance",
+      "credit",
+      "housing",
       "newcomer",
       "question",
       "th"
     ],
     "comments": [
       {
-        "body": "เลือกบัญชี checking ที่ไม่มีค่าธรรมเนียมเมื่อมี direct deposit",
+        "body": "เริ่มจากทำบัตร secured credit card ก่อนเลยค่ะ ใช้นิดหน่อยแล้วจ่ายเต็มทุกเดือน",
         "authorIndex": 157
       },
       {
-        "body": "เช็กว่ามีสาขาหรือตู้ ATM ใกล้บ้านหรือไม่",
+        "body": "เรื่องเช่าบ้านลองเอาใบรับรองเงินเดือนหรือ statement ไปคุย บางที่ยอมให้วางมัดจำเพิ่ม",
         "authorIndex": 158
       },
       {
-        "body": "หลังได้บัญชีแล้วค่อยเริ่มสมัคร secured card เพื่อสร้างเครดิต",
+        "body": "ถ้าจะออกรถใหม่ๆ ดอกเบี้ยจะแรงหน่อย ซื้อมือสองเงินสดก่อนก็เซฟดีค่ะ",
         "authorIndex": 159
       }
     ],
-    "likeCount": 22
+    "likeCount": 19
   },
   {
-    "title": "အမေရိကားမှာ USCIS လိပ်စာပြောင်းရင် ဘာလုပ်ရမလဲ?",
-    "body": "အိမ်ပြောင်းခါနီးမို့ စာရွက်စာတမ်းတွေ ပျောက်မှာ စိုးရိမ်လို့ပါ။",
+    "title": "မိတ်ဆွေတို့ အမေရိကားမှာ SSN မရသေးခင် အလုပ်ဝင်လို့ရလားဗျ?",
+    "body": "လျှောက်ထားတာ ၂ ပတ်ရှိပြီ စာအိတ်မရောက်သေးလို့ စိတ်ပူနေတာ။",
     "authorIndex": 219,
     "language": "my",
     "tags": [
       "usa",
-      "immigration",
-      "uscis",
-      "moving",
+      "ssn",
+      "work",
+      "newcomer",
       "question",
       "my"
     ],
     "comments": [
       {
-        "body": "၁၀ ရက်အတွင်း USCIS website မှာ AR-11 online ဖြည့်ပါ။",
+        "body": "ရုံးကပေးတဲ့ receipt ပြပြီး ဝင်လို့ရတဲ့အလုပ်တွေ ရှိပါတယ်၊ HR ကို မေးကြည့်ပါ။",
         "authorIndex": 160
       },
       {
-        "body": "Pending case ရှိရင် case နံပါတ်တိုင်းအတွက် သီးသန့် update လုပ်ပါ။",
+        "body": "ပုံမှန်ဆို ၁၀ ရက်ကနေ ၃ ပတ်လောက်ကြာတတ်တယ်၊ စာတိုက်ပုံးမှာ နာမည်ကပ်ထားဖို့ မမေ့နဲ့နော်။",
         "authorIndex": 161
       },
       {
-        "body": "USPS mail forwarding ကိုလည်း တစ်ဆက်တည်း လုပ်ထားပါ။",
+        "body": "ရောက်လာရင် ဘယ်သူ့ကိုမှ ဓာတ်ပုံရိုက်မပို့နဲ့နော်၊ အရေးကြီးတယ်။",
         "authorIndex": 162
       }
     ],
-    "likeCount": 23
+    "likeCount": 20
   },
   {
-    "title": "अमेरिकामा Urgent Care र ER बीच के फरक छ?",
-    "body": "स्वास्थ्य बिल धेरै आउँछ भन्ने सुनेर अलि डर लाग्छ।",
+    "title": "साथीहरू, अमेरिकामा ड्राइभिङ लाइसेन्स निकाल्न कति गाह्रो छ?",
+    "body": "नेपालमा त चलाउँथें, यहाँको DMV रोड टेस्ट चाहिँ कस्तो हुन्छ होला?",
     "authorIndex": 220,
     "language": "ne",
     "tags": [
       "usa",
-      "health",
-      "insurance",
-      "tips",
+      "driving",
+      "dmv",
+      "newcomer",
       "question",
       "ne"
     ],
     "comments": [
       {
-        "body": "सामान्य ज्वरो, चोट वा रुघाखोकीमा Urgent Care सस्तो हुन्छ।",
+        "body": "गाह्रो छैन, बस STOP साइनमा पूरा रोक्ने र लेन फेर्दा पछाडि हेर्ने (shoulder check) बिर्सनु हुँदैन।",
         "authorIndex": 163
       },
       {
-        "body": "गम्भीर आपत्कालीन अवस्था भए मात्र ER जानुहोस्।",
+        "body": "लिखित परीक्षा त धेरै राज्यमा नेपालीमै पनि दिन मिल्छ, पहिले एकचोटि जाँच गर्नुस्।",
         "authorIndex": 164
       },
       {
-        "body": "सधैं आफ्नो बीमाको in-network क्लिनिक पहिले जाँच गर्नुहोस्।",
+        "body": "पहिले अपोइन्टमेन्ट बुक गरिहाल्नुस्, कहिलेकाहीं धेरै कुर्नुपर्छ।",
         "authorIndex": 165
       }
     ],
-    "likeCount": 24
+    "likeCount": 21
   },
   {
-    "title": "አሜሪካ ውስጥ ከዜሮ credit score እንዴት መገንባት ይቻላል?",
-    "body": "ቤት ለመከራየት እና መኪና ለመግዛት credit score ይጠይቃሉ።",
+    "title": "ሰዎችዬ፣ አሜሪካ ውስጥ SSN ካርድ ለመድረስ ምን ያህል ጊዜ ይፈጃል?",
+    "body": "ከአፕላይ ካደረግኩ ሁለት ሳምንት ሊሆነኝ ነው፣ ሥራ ለመጀመር ቸኩያለሁ።",
     "authorIndex": 221,
     "language": "am",
     "tags": [
       "usa",
-      "credit",
-      "finance",
+      "ssn",
+      "work",
       "newcomer",
       "question",
       "am"
     ],
     "comments": [
       {
-        "body": "በ secured credit card ጀምሩና ሁልጊዜ ሙሉውን ክፍያ በወቅቱ ክፈሉ።",
+        "body": "አብዛኛውን ጊዜ ከ10 እስከ 14 ቀን ይፈጃል፣ አንዳንዴ ግን 3 ሳምንት ሊቆይ ይችላል።",
         "authorIndex": 166
       },
       {
-        "body": "ከካርዱ limit ከ10-20% በላይ አትጠቀሙ።",
+        "body": "አንዳንድ ሥራዎች ቢሮ የሰጠህን ደረሰኝ አይተው እንድትጀምር ይፈቅዱልሃል።",
         "authorIndex": 167
       },
       {
-        "body": "በስድስት ወር ውስጥ ጥሩ መነሻ score ማየት ትጀምራላችሁ።",
+        "body": "ፖስታ ሳጥኑ ላይ ስምህ መጻፉን እርግጠኛ ሁን፣ ካልሆነ ሊመልሱት ይችላሉ።",
         "authorIndex": 168
       }
     ],
-    "likeCount": 25
+    "likeCount": 22
   },
   {
-    "title": "Sidee loo doortaa qorshe caafimaad (health insurance) markii ugu horreysay ee Maraykanka?",
-    "body": "Erayada sida deductible iyo copay aad ayey ii wareeriyeen.",
+    "title": "Asxaabey, sidee looga qoraa caruurta iskuulada dawladda ee Maraykanka?",
+    "body": "Dhowaan ayaan nimid, waraaqaha loo baahan yahay wax badan kama aqaano.",
     "authorIndex": 222,
     "language": "so",
     "tags": [
       "usa",
-      "health",
-      "insurance",
+      "school",
+      "kids",
       "newcomer",
       "question",
       "so"
     ],
     "comments": [
       {
-        "body": "Eeg marka hore in dhakhaatiirtaada ay yihiin in-network.",
+        "body": "Kaliya waxaad u baahan tahay heshiiska kirada guriga iyo kaarka tallaalka ilmaha.",
         "authorIndex": 169
       },
       {
-        "body": "Deductible sare wuxuu yareeyaa bisha laakiin wuxuu kordhiyaa kharashka markaad isticmaasho.",
+        "body": "Iskuulka aad geynayso wuxuu ku xiran yahay zip code-ka xaafadda aad deggan tahay.",
         "authorIndex": 170
       },
       {
-        "body": "Haddii aadan shaqo ka helin, eeg marketplace-ka gobolkaaga.",
+        "body": "Ha ka walwalin luqadda, iskuulada badankood waxay leeyihiin barnaamij ESL oo caawiya caruurta.",
         "authorIndex": 171
       }
     ],
-    "likeCount": 26
+    "likeCount": 23
   },
   {
-    "title": "Ni miji ipi ya Marekani inayowafaa wahamiaji wapya kwa gharama na kazi?",
-    "body": "Nafikiria kati ya Seattle, Chicago, Atlanta na Houston.",
+    "title": "Jamani, kupata leseni ya udereva Marekani ni ngumu kiasi gani?",
+    "body": "Nimefika hivi karibuni na bila gari maisha yanaonekana magumu sana.",
     "authorIndex": 223,
     "language": "sw",
     "tags": [
       "usa",
-      "moving",
-      "cities",
-      "lifestyle",
+      "driving",
+      "dmv",
+      "newcomer",
       "question",
       "sw"
     ],
     "comments": [
       {
-        "body": "Atlanta na Houston zina gharama ya maisha ya chini kidogo kuliko Seattle.",
+        "body": "Sio ngumu kihivyo, cha muhimu weka booking ya DMV mapema na uzingatie STOP sign.",
         "authorIndex": 172
       },
       {
-        "body": "Chicago ina usafiri mzuri wa umma lakini baridi kali.",
+        "body": "Kwenye mtihani wa barabarani kumbuka kuangalia blind spot kila ukibadilisha njia.",
         "authorIndex": 173
       },
       {
-        "body": "Angalia soko la kazi katika taaluma yako kwanza.",
+        "body": "Baadhi ya majimbo yana mitihani ya maandishi kwa lugha tofauti pia.",
         "authorIndex": 174
       }
     ],
-    "likeCount": 27
+    "likeCount": 24
   },
   {
-    "title": "Yaya ake gina credit score a Amurka daga farko?",
-    "body": "Na zo sabo kuma duk inda na je ana tambayar credit history.",
+    "title": "Jama'a, yaya ake fara college a Amurka bayan an iso sabo?",
+    "body": "Kuɗin university yana da tsada sosai, ina ne ya fi sauƙi a fara?",
     "authorIndex": 224,
     "language": "ha",
     "tags": [
       "usa",
-      "credit",
-      "finance",
+      "college",
+      "education",
       "newcomer",
       "question",
       "ha"
     ],
     "comments": [
       {
-        "body": "Fara da secured credit card ka biya cikakken kuɗin kowane wata.",
+        "body": "Fara da community college na shekara 2, kuɗinsa ya fi araha sannan ka yi transfer zuwa university.",
         "authorIndex": 175
       },
       {
-        "body": "Kada ka wuce kashi 10-20% na iyakar katin.",
+        "body": "Idan kana da green card, ka nemi FAFSA don samun tallafin karatu.",
         "authorIndex": 176
       },
       {
-        "body": "Guji buɗe katuna da yawa a lokaci guda.",
+        "body": "Zaka iya yin aiki da rana ka yi karatu da dare ba matsala.",
         "authorIndex": 177
       }
     ],
-    "likeCount": 28
+    "likeCount": 25
   },
   {
-    "title": "Ինչպե՞ս են ԱՄՆ-ում տուն վարձում առանց տեղական credit history-ի։",
-    "body": "Շատ վարձատուներ պահանջում են բարձր credit score։",
+    "title": "Ժողովուրդ, ԱՄՆ-ում SSN-ը իրականում ինչքան ժամանակում է գալիս։",
+    "body": "Արդեն 2 շաբաթ է սպասում եմ, բանկը ու գործը մնացել են դրանից կախված։",
     "authorIndex": 225,
     "language": "hy",
     "tags": [
       "usa",
-      "housing",
-      "rent",
+      "ssn",
+      "work",
       "newcomer",
       "question",
       "hy"
     ],
     "comments": [
       {
-        "body": "Կարող եք ներկայացնել աշխատանքի առաջարկ (offer letter) և բանկային հաշվի քաղվածք։",
+        "body": "Մոտ 10-14 օրում սովորաբար գալիս է, երբեմն մինչև 3 շաբաթ ձգվում է։",
         "authorIndex": 178
       },
       {
-        "body": "Որոշ դեպքերում օգնում է co-signer-ը կամ հավելյալ deposit-ը։",
+        "body": "Շատ գործատուներ ընդունում են գրասենյակի թուղթը մինչև քարտը հասնի։",
         "authorIndex": 179
       },
       {
-        "body": "Նայեք նաև մասնավոր սեփականատերերի հայտարարությունները։",
+        "body": "Նայիր, որ փոստարկղի վրա անունդ գրված լինի, թե չէ հետ կուղարկեն։",
         "authorIndex": 180
       }
     ],
-    "likeCount": 29
+    "likeCount": 26
   },
   {
-    "title": "როგორ მოვემზადოთ USCIS-ის მოქალაქეობის გასაუბრებისთვის?",
-    "body": "მალე მაქვს ინტერვიუ და ცოტა ვნერვიულობ ინგლისურ ნაწილზე.",
+    "title": "ხალხო, ამერიკაში მართვის მოწმობის აღება მართლა ეგეთი რთულია?",
+    "body": "ახალი ჩამოსული ვარ და მანქანის გარეშე ძალიან მიჭირს გადაადგილება.",
     "authorIndex": 226,
     "language": "ka",
     "tags": [
       "usa",
-      "immigration",
-      "citizenship",
-      "uscis",
+      "driving",
+      "dmv",
+      "newcomer",
       "question",
       "ka"
     ],
     "comments": [
       {
-        "body": "ყოველდღე გაიმეორეთ 100 ოფიციალური კითხვა uscis.gov-დან.",
+        "body": "არაა რთული, მთავარია STOP ნიშანთან სრულად გაჩერდე და ზოლის შეცვლისას უკან გაიხედო.",
         "authorIndex": 181
       },
       {
-        "body": "კიდევ ერთხელ გადაიკითხეთ თქვენი N-400 განაცხადი.",
+        "body": "DMV-ში ვიზიტი წინასწარ დაჯავშნე, ზოგჯერ კვირები უწევს ლოდინი.",
         "authorIndex": 182
       },
       {
-        "body": "ბევრი ადგილობრივი ბიბლიოთეკა უფასო მოსამზადებელ კურსებს სთავაზობს.",
+        "body": "YouTube-ზე ნახე შენი ქალაქის საგამოცდო მარშრუტები, ძალიან გეხმარება.",
         "authorIndex": 183
       }
     ],
-    "likeCount": 30
+    "likeCount": 27
   },
   {
-    "title": "АҚШ-та жұмыс рұқсаты (EAD) мен грин-карта жаңарту қанша уақыт алады?",
-    "body": "Құжаттарды тапсырғаныма бірнеше ай болды, әлі жаңалық жоқ.",
+    "title": "Достар, АҚШ-та SSN жоқ кезде бірінші банктік шотты қалай аштыңыздар?",
+    "body": "Жаңадан келдім, SSN әлі келмеді, бірақ карта керек болып тұр.",
     "authorIndex": 227,
     "language": "kk",
-    "tags": [
-      "usa",
-      "immigration",
-      "uscis",
-      "ead",
-      "question",
-      "kk"
-    ],
-    "comments": [
-      {
-        "body": "Қазір кейбір өтініштер бірнеше айдан бір жылға дейін созылуы мүмкін.",
-        "authorIndex": 184
-      },
-      {
-        "body": "USCIS онлайн аккаунтынан Documents бөлімін тексеріп тұрыңыз.",
-        "authorIndex": 185
-      },
-      {
-        "body": "I-797 хабарламасын әрдайым өзіңізбен бірге сақтаңыз.",
-        "authorIndex": 186
-      }
-    ],
-    "likeCount": 31
-  },
-  {
-    "title": "ABŞ-da kirayə müqaviləsi (lease) imzalayanda nələrə diqqət etmək lazımdır?",
-    "body": "İlk dəfə ev kirayələyirəm, gizli ödənişlərdən çəkinirəm.",
-    "authorIndex": 228,
-    "language": "az",
-    "tags": [
-      "usa",
-      "housing",
-      "lease",
-      "tips",
-      "question",
-      "az"
-    ],
-    "comments": [
-      {
-        "body": "Əlavə xərcləri soruşun: su, zibil, parkinq və erkən çıxma cəriməsi.",
-        "authorIndex": 187
-      },
-      {
-        "body": "İlk gün evin vəziyyətini çəkib ev sahibinə email göndərin.",
-        "authorIndex": 188
-      },
-      {
-        "body": "Müqaviləni bitirməzdən neçə gün əvvəl xəbər verməli olduğunuzu oxuyun.",
-        "authorIndex": 189
-      }
-    ],
-    "likeCount": 32
-  },
-  {
-    "title": "AQShda yangi kelganlar uchun kredit reytingini qanday boshlash kerak?",
-    "body": "Banklar va uy egalari doim credit score so‘rayapti.",
-    "authorIndex": 229,
-    "language": "uz",
-    "tags": [
-      "usa",
-      "credit",
-      "finance",
-      "newcomer",
-      "question",
-      "uz"
-    ],
-    "comments": [
-      {
-        "body": "Secured credit card ochib, har oy to‘liq to‘lab boring.",
-        "authorIndex": 190
-      },
-      {
-        "body": "Karta limitining 10-20 foizidan ko‘p ishlatmaslikka harakat qiling.",
-        "authorIndex": 191
-      },
-      {
-        "body": "Har oy o‘z vaqtida to‘lov qilish eng muhim omil.",
-        "authorIndex": 192
-      }
-    ],
-    "likeCount": 33
-  },
-  {
-    "title": "Як уникнути несподіваних рахунків у лікарні в США?",
-    "body": "Ще не до кінця розумію систему in-network та Urgent Care.",
-    "authorIndex": 230,
-    "language": "uk",
-    "tags": [
-      "usa",
-      "health",
-      "insurance",
-      "tips",
-      "question",
-      "uk"
-    ],
-    "comments": [
-      {
-        "body": "Перед візитом завжди перевіряйте, чи лікар у вашій мережі in-network.",
-        "authorIndex": 193
-      },
-      {
-        "body": "Із незначними проблемами йдіть в Urgent Care, а не в ER.",
-        "authorIndex": 194
-      },
-      {
-        "body": "Якщо прийшов великий рахунок, попросіть itemized bill (деталізований рахунок).",
-        "authorIndex": 195
-      }
-    ],
-    "likeCount": 34
-  },
-  {
-    "title": "ئامېرىكىدا يېڭى كەلگەندە SSN بولماي تۇرۇپ بانكا ھېسابى ئېچىشقا بولامدۇ؟",
-    "body": "SSN نى تېخى ئالمىدىم، لېكىن كۈندىلىك خىراجەت ئۈچۈن بانكا ھېسابى كېرەك.",
-    "authorIndex": 231,
-    "language": "ug",
     "tags": [
       "usa",
       "banking",
       "ssn",
       "newcomer",
       "question",
+      "kk"
+    ],
+    "comments": [
+      {
+        "body": "Bank of America немесе Chase паспортпен және мекенжай қағазымен аша береді.",
+        "authorIndex": 184
+      },
+      {
+        "body": "Ай сайынғы комиссиясы жоқ шотты таңда, артық ақша төлемейсің.",
+        "authorIndex": 185
+      },
+      {
+        "body": "SSN келген соң барып қостырып қоя саласың.",
+        "authorIndex": 186
+      }
+    ],
+    "likeCount": 28
+  },
+  {
+    "title": "Dostlar, Amerikada sürücülük vəsiqəsi almaq nə qədər vaxt aparır?",
+    "body": "Yeni gəlmişəm, maşınsız hərəkət etmək çox çətindir.",
+    "authorIndex": 228,
+    "language": "az",
+    "tags": [
+      "usa",
+      "driving",
+      "dmv",
+      "newcomer",
+      "question",
+      "az"
+    ],
+    "comments": [
+      {
+        "body": "DMV-dən əvvəlcədən vaxt götür, yazılı imtahandan sonra praktikaya yazıl, cəmi 3-4 həftə çəkir.",
+        "authorIndex": 187
+      },
+      {
+        "body": "İmtahanda STOP işarəsində tam dayanmağı və sağa-sola baxmağı unutma.",
+        "authorIndex": 188
+      },
+      {
+        "body": "İngilis dili çətin olsa, bəzi ştatlarda digər dillərdə də yazılı imtahan olur.",
+        "authorIndex": 189
+      }
+    ],
+    "likeCount": 29
+  },
+  {
+    "title": "Bolalar, AQShda yangi kelib kollejga kirish qiyinmasmi?",
+    "body": "Universitet narxlari juda qimmat ekan, arzonroq yo‘li bormi?",
+    "authorIndex": 229,
+    "language": "uz",
+    "tags": [
+      "usa",
+      "college",
+      "education",
+      "newcomer",
+      "question",
+      "uz"
+    ],
+    "comments": [
+      {
+        "body": "Avval community college’da 2 yil o‘qi, ancha arzon tushadi, keyin uniga o‘tib ketasan.",
+        "authorIndex": 190
+      },
+      {
+        "body": "Agar green card bo‘lsa, FAFSA to‘ldir, ko‘pincha grant beradi.",
+        "authorIndex": 191
+      },
+      {
+        "body": "Kechki darslarga borib kunduzi ishlasang ham bo‘ladi.",
+        "authorIndex": 192
+      }
+    ],
+    "likeCount": 30
+  },
+  {
+    "title": "Народ, як тут у США з правами? Треба все з нуля здавати?",
+    "body": "Тільки переїхав, без машини взагалі незручно. Поділіться досвідом.",
+    "authorIndex": 230,
+    "language": "uk",
+    "tags": [
+      "usa",
+      "driving",
+      "dmv",
+      "newcomer",
+      "question",
+      "uk"
+    ],
+    "comments": [
+      {
+        "body": "Залежить від штату, але зазвичай треба здати теорію і практику. Практика проста — головне повністю зупинятися на STOP.",
+        "authorIndex": 193
+      },
+      {
+        "body": "Обов’язково бронюй час у DMV заздалегідь, черги іноді великі.",
+        "authorIndex": 194
+      },
+      {
+        "body": "Перед іспитом подивись на YouTube маршрути твого DMV, дуже виручає.",
+        "authorIndex": 195
+      }
+    ],
+    "likeCount": 31
+  },
+  {
+    "title": "بالىلار، ئامېرىكىدا SSN تېخى كەلمىگەندە ئىش باشلاشقا بولامدۇ؟",
+    "body": "ئىلتىماس قىلغىلى 2 ھەپتە بولدى، تېخى پوچتىدىن كەلمىدى.",
+    "authorIndex": 231,
+    "language": "ug",
+    "tags": [
+      "usa",
+      "ssn",
+      "work",
+      "newcomer",
+      "question",
       "ug"
     ],
     "comments": [
       {
-        "body": "بەزى چوڭ بانكىلار پاسپورت ۋە ئادرېس ئىسپاتى بىلەن ھېساب ئېچىپ بېرىدۇ.",
+        "body": "ئادەتتە 10–15 كۈندە كېلىدۇ، بەزىدە 3 ھەپتىگىچە سوزۇلۇپ كېتىدۇ.",
         "authorIndex": 196
       },
       {
-        "body": "ئىجارە توختامى ياكى خىزمەت خېتىنى بىللە ئېلىپ بېرىڭ.",
+        "body": "كۆپ ئىش ئورۇنلىرى ئالدى بىلەن ئىشخانا بەرگەن تالوننى كۆرۈپ باشلاتقىلى قويدى.",
         "authorIndex": 197
       },
       {
-        "body": "SSN كەلگەندىن كېيىن بانكىغا بېرىپ تولۇقلاپ قويسڭىز بولىدۇ.",
+        "body": "پوچتا ساندۇقىغا ئىسمىڭىزنى يېزىپ قويۇشنى ئۇنتۇپ قالماڭ.",
         "authorIndex": 198
       }
     ],
-    "likeCount": 35
+    "likeCount": 32
   }
 ]

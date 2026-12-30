@@ -241,6 +241,34 @@ async function fetchLikeCounts(postIds: string[]): Promise<Record<string, number
   return likeCounts;
 }
 
+/**
+ * Spaces out video/embed posts so the home feed never shows back-to-back
+ * videos like a TikTok wall. Keeps at least `minGap` text/image posts between
+ * consecutive videos while preserving each group's relative order.
+ */
+function interleaveVideoPosts(posts: PostRow[], minGap = 2): PostRow[] {
+  const hasVideo = (p: PostRow) => typeof p.video === 'string' && p.video.trim().length > 0;
+  const nonVideos = posts.filter((p) => !hasVideo(p));
+  const videos = posts.filter((p) => hasVideo(p));
+  if (videos.length === 0 || nonVideos.length === 0) return posts;
+
+  const result: PostRow[] = [];
+  let ni = 0;
+  let vi = 0;
+  let sinceLastVideo = 0;
+
+  while (ni < nonVideos.length || vi < videos.length) {
+    if (ni < nonVideos.length && (sinceLastVideo < minGap || vi >= videos.length)) {
+      result.push(nonVideos[ni++]);
+      sinceLastVideo += 1;
+    } else if (vi < videos.length) {
+      result.push(videos[vi++]);
+      sinceLastVideo = 0;
+    }
+  }
+  return result;
+}
+
 function selectExplorePostsFromPool(
   ordered: PostRow[],
   limit: number,
@@ -291,14 +319,30 @@ export async function POST(req: Request) {
       : Math.min(200, Math.max(40, Number(body.candidateLimit) || 100));
     const userId = typeof body.userId === 'string' && body.userId.trim() ? body.userId.trim() : null;
 
+    const feedLangs = resolveFeedLangsFromHomeBody(body);
+    const hasLangFilter = feedLangs.length > 0;
+
+    let query = supabaseAdmin
+      .from('community_posts')
+      .select(SELECT_HOME)
+      .eq('deleted', false)
+      .or('visibility.eq.community,visibility.is.null');
+
+    if (hasLangFilter) {
+      const langFilters: string[] = [];
+      for (const code of feedLangs) {
+        langFilters.push(`language.eq.${code}`);
+        langFilters.push(`language.ilike.${code}-%`);
+        langFilters.push(`language.ilike.${code}_%`);
+      }
+      if (feedLangs.includes('en')) {
+        langFilters.push('language.is.null');
+      }
+      query = query.or(langFilters.join(','));
+    }
+
     const [{ data: rows, error }, blocked] = await Promise.all([
-      supabaseAdmin
-        .from('community_posts')
-        .select(SELECT_HOME)
-        .eq('deleted', false)
-        .or('visibility.eq.community,visibility.is.null')
-        .order('created_at', { ascending: false })
-        .limit(candidateLimit),
+      query.order('created_at', { ascending: false }).limit(candidateLimit),
       userId ? getMutuallyBlockedUserIds(supabaseAdmin, userId) : Promise.resolve(null),
     ]);
 
@@ -319,14 +363,14 @@ export async function POST(req: Request) {
       posts = posts.filter((p) => postHasTag(p, tagNorm));
     }
 
-    const feedLangs = resolveFeedLangsFromHomeBody(body);
-    const hasLangFilter = feedLangs.length > 0;
-    const { primary: primaryPool, englishFallback: englishPool } = partitionFeedLangPostsWithEnglishFallback(
-      posts,
-      feedLangs
-    );
+    // When the user explicitly selects language(s), strictly show only those languages
+    // (no unrequested English fallback wall mixed in).
+    const primaryPool = hasLangFilter
+      ? partitionFeedLangPostsWithEnglishFallback(posts, feedLangs).primary
+      : posts;
+    const englishPool: PostRow[] = [];
 
-    if (primaryPool.length === 0 && englishPool.length === 0) {
+    if (primaryPool.length === 0) {
       return NextResponse.json({ posts: [] });
     }
 
@@ -374,7 +418,7 @@ export async function POST(req: Request) {
           community_comments: [{ count: commentCount }],
         };
       });
-      return NextResponse.json({ posts: top });
+      return NextResponse.json({ posts: interleaveVideoPosts(top, hasLangFilter ? 1 : 2) });
     }
 
     const ctx = await getHomeRankContext(supabaseAdmin, {
@@ -426,7 +470,7 @@ export async function POST(req: Request) {
     const englishTop =
       englishOrdered.length > 0 ? await rankTopFromPool(englishOrdered, limit) : [];
     const enrichedTop = await enrichPostAvatars([...primaryTop, ...englishTop]);
-    return NextResponse.json({ posts: enrichedTop });
+    return NextResponse.json({ posts: interleaveVideoPosts(enrichedTop, hasLangFilter ? 1 : 2) });
   } catch (err) {
     console.error('[home-feed-posts]', err);
     return NextResponse.json({ error: 'Server error' }, { status: 500 });

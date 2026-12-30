@@ -4,6 +4,8 @@ import { useRef, useState, useEffect, useCallback, type ReactNode } from 'react'
 import { Volume2, VolumeX, Play, Pause, Maximize2, Minimize2 } from 'lucide-react';
 import { releaseFeedVideoFullscreenPortalRoot, setFeedVideoFullscreenPortalRoot } from '@/lib/feedVideoFullscreenPortal';
 import { eventTargetToNearestElement } from '@/lib/eventTargetElement';
+import { parseSocialEmbed } from '@/lib/socialEmbed';
+import SocialEmbedCard from '@/components/SocialEmbedCard';
 
 interface FeedVideoPlayerProps {
   src: string;
@@ -16,9 +18,28 @@ interface FeedVideoPlayerProps {
  * Inline feed video: scales to column width while preserving native aspect ratio
  * (landscape wide, portrait tall). No letterboxing inside the frame — the video
  * element is sized to fit `max-w-full` / `max-h-[85vh]` proportionally.
- * Tap the video to enter fullscreen (then tap again to play/pause while fullscreen).
+ * Official YouTube / TikTok / Instagram links render via `SocialEmbedCard`
+ * with platform attribution; uploaded videos use the native inline player.
  */
 export default function FeedVideoPlayer({
+  src,
+  className = '',
+  fullscreenActions,
+}: FeedVideoPlayerProps) {
+  const embed = parseSocialEmbed(src);
+  if (embed) {
+    return <SocialEmbedCard embed={embed} className={className} />;
+  }
+  return (
+    <NativeFeedVideoPlayer
+      src={src}
+      className={className}
+      fullscreenActions={fullscreenActions}
+    />
+  );
+}
+
+function NativeFeedVideoPlayer({
   src,
   className = '',
   fullscreenActions,

@@ -171,7 +171,8 @@ type FeedItem =
   | { type: 'organization'; organization: Organization }
   | { type: 'marketplaceCategorySlider'; categoryLabel: string; items: MarketplaceItem[] }
   | { type: 'ad'; banner: AdBanner }
-  | { type: 'sliderBusinesses' };
+  | { type: 'sliderBusinesses' }
+  | { type: 'sliderRecentBusinesses' };
 
 const getDistanceMiles = (lat1: number, lon1: number, lat2: number, lon2: number) => {
   const R = 3958.8;
@@ -312,6 +313,8 @@ function feedItemStableKey(item: FeedItem): string {
       return `a:${item.banner.id}`;
     case 'sliderBusinesses':
       return 'sb';
+    case 'sliderRecentBusinesses':
+      return 'srb';
     default:
       return 'x';
   }
@@ -439,6 +442,87 @@ const BusinessSliderCard = ({ items }: { items: SliderBusiness[] }) => {
             </div>
           </Link>
         ))}
+      </div>
+    </section>
+  );
+};
+
+const RecentBusinessesSliderCard = ({
+  items,
+  formatDateLabel,
+}: {
+  items: Business[];
+  formatDateLabel: (value?: string | null) => string;
+}) => {
+  const { effectiveLang } = useLanguage();
+  const [sliderRef, slider] = useKeenSlider({
+    loop: items.length > 2,
+    slides: { perView: 2.2, spacing: 8 },
+    breakpoints: HOME_FEED_SLIDER_BREAKPOINTS,
+  });
+
+  useEffect(() => {
+    if (items.length <= 1) return;
+    const interval = setInterval(() => {
+      slider.current?.next();
+    }, 4000);
+    return () => clearInterval(interval);
+  }, [slider, items.length]);
+
+  if (!items.length) return null;
+
+  return (
+    <section className={HOME_FEED_CARD}>
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <div className="min-w-0">
+          <h2 className="truncate text-[15px] font-semibold text-slate-900 dark:text-gray-100">
+            {t(effectiveLang, 'Recently registered businesses')}
+          </h2>
+        </div>
+        <Link href="/businesses" className="shrink-0 text-sm font-semibold text-rose-600 hover:underline dark:text-rose-400">
+          {t(effectiveLang, 'View all')}
+        </Link>
+      </div>
+      <div ref={sliderRef} className="keen-slider overflow-hidden">
+        {items.map((biz) => {
+          const img =
+            biz.logo_url ||
+            'https://images.unsplash.com/photo-1521791055366-0d553872125f?w=600&auto=format&fit=crop';
+          const meta =
+            typeof biz.distance === 'number'
+              ? `${Math.round(biz.distance)} ${t(effectiveLang, 'mi away')}`
+              : formatDateLabel(biz.created_at);
+          return (
+            <Link
+              key={biz.id}
+              href={`/business/${biz.slug}`}
+              data-keen-slider-clickable
+              className="keen-slider__slide block overflow-hidden rounded-lg border border-slate-200 bg-white no-underline dark:border-gray-700 dark:bg-gray-800"
+            >
+              <div className="relative">
+                <img
+                  src={img}
+                  alt={biz.business_name}
+                  loading="lazy"
+                  decoding="async"
+                  className="aspect-[4/3] h-auto w-full object-cover"
+                />
+                <span className="absolute left-1.5 top-1.5 rounded-full bg-emerald-600/90 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white shadow-sm backdrop-blur-sm">
+                  {t(effectiveLang, 'New')}
+                </span>
+              </div>
+              <div className="p-2">
+                <p className="truncate text-sm font-semibold text-slate-800 dark:text-gray-100">{biz.business_name}</p>
+                <p className="truncate text-xs text-slate-500 dark:text-gray-400">
+                  {t(effectiveLang, biz.category || 'Local business')}
+                </p>
+                {meta ? (
+                  <p className="mt-0.5 truncate text-[11px] text-slate-400 dark:text-gray-500">{meta}</p>
+                ) : null}
+              </div>
+            </Link>
+          );
+        })}
       </div>
     </section>
   );
@@ -1224,38 +1308,58 @@ export default function Home() {
         }),
       });
       const rankedPayload = await rankedRes.json().catch(() => ({}));
-      if (rankedRes.ok && Array.isArray(rankedPayload.posts) && rankedPayload.posts.length > 0) {
-        // Ranked API already applies live like/comment counts, author avatars, and block filtering.
-        return normalizePostLikes(rankedPayload.posts as CommunityPost[]).map((p) => ({
-          ...p,
-          profile_pic_url: normalizeAvatarUrl(p.profile_pic_url, [
-            'avatars',
-            'business-uploads',
-            'organizations',
-            'organization-uploads',
-          ]),
-          logo_url: normalizeAvatarUrl(p.logo_url, ['business-uploads', 'organizations', 'organization-uploads']),
-        }));
+      if (rankedRes.ok && Array.isArray(rankedPayload.posts)) {
+        if (rankedPayload.posts.length === 0 && feedLangsForRequest.length > 0) {
+          return [];
+        }
+        if (rankedPayload.posts.length > 0) {
+          // Ranked API already applies live like/comment counts, author avatars, and block filtering.
+          return normalizePostLikes(rankedPayload.posts as CommunityPost[]).map((p) => ({
+            ...p,
+            profile_pic_url: normalizeAvatarUrl(p.profile_pic_url, [
+              'avatars',
+              'business-uploads',
+              'organizations',
+              'organization-uploads',
+            ]),
+            logo_url: normalizeAvatarUrl(p.logo_url, ['business-uploads', 'organizations', 'organization-uploads']),
+          }));
+        }
       }
     } catch {
       /* fallback query below */
     }
 
-    const fb = await supabase
+    let fbQuery = supabase
       .from('community_posts')
       .select(
-        'id, title, body, created_at, author, author_type, username, user_id, org_id, image, video, likes_post, community_comments(count)'
+        'id, title, body, created_at, author, author_type, username, user_id, org_id, image, video, language, likes_post, community_comments(count)'
       )
       .eq('deleted', false)
-      .or('visibility.eq.community,visibility.is.null')
+      .or('visibility.eq.community,visibility.is.null');
+
+    if (feedLangsForRequest.length > 0) {
+      const langFilters: string[] = [];
+      for (const code of feedLangsForRequest) {
+        langFilters.push(`language.eq.${code}`);
+        langFilters.push(`language.ilike.${code}-%`);
+        langFilters.push(`language.ilike.${code}_%`);
+      }
+      if (feedLangsForRequest.includes('en')) {
+        langFilters.push('language.is.null');
+      }
+      fbQuery = fbQuery.or(langFilters.join(','));
+    }
+
+    const fb = await fbQuery
       .order('created_at', { ascending: false })
       .limit(48);
     let rawPosts = (fb.data || []) as CommunityPost[];
     if (feedLangsForRequest.length > 0) {
-      const { primary, englishFallback } = partitionFeedLangPostsWithEnglishFallback(rawPosts, feedLangsForRequest);
+      const { primary } = partitionFeedLangPostsWithEnglishFallback(rawPosts, feedLangsForRequest);
       const byNewest = (a: CommunityPost, b: CommunityPost) =>
         new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime();
-      rawPosts = [...primary.sort(byNewest), ...englishFallback.sort(byNewest)];
+      rawPosts = primary.sort(byNewest);
     }
     rawPosts = normalizePostLikes(rawPosts);
     if (rawPosts.length === 0) return rawPosts;
@@ -2431,12 +2535,6 @@ const formatDateLabel = (value?: string | null) => {
 
     if (preservePostLanguageOrder && mixDiscovery) {
       const miscDated: { item: FeedItem; date: number }[] = [];
-      for (const business of nearbyBusinesses) {
-        miscDated.push({
-          item: { type: 'business', business },
-          date: new Date(business.created_at || 0).getTime(),
-        });
-      }
       for (const organization of organizations) {
         miscDated.push({
           item: { type: 'organization', organization },
@@ -2467,9 +2565,6 @@ const formatDateLabel = (value?: string | null) => {
         datedPool.push({ item: { type: 'post', post }, date: created });
       }
       if (mixDiscovery) {
-        for (const business of nearbyBusinesses) {
-          datedPool.push({ item: { type: 'business', business }, date: new Date(business.created_at || 0).getTime() });
-        }
         for (const organization of organizations) {
           datedPool.push({ item: { type: 'organization', organization }, date: new Date(organization.created_at || 0).getTime() });
         }
@@ -2489,9 +2584,6 @@ const formatDateLabel = (value?: string | null) => {
     }
 
     if (!ordered.length && !loading && mixDiscovery) {
-      for (const business of nearbyBusinesses) {
-        ordered.push({ type: 'business', business });
-      }
       for (const bucket of marketplaceCategoryFeedBuckets) {
         if (!bucket.items.length) continue;
         ordered.push({
@@ -2500,6 +2592,14 @@ const formatDateLabel = (value?: string | null) => {
           items: bucket.items,
         });
       }
+    }
+
+    // Group newly registered businesses into one slideshow instead of individual feed posts
+    const hasRecentBizSlider = mixDiscovery && nearbyBusinesses.length > 0;
+    if (hasRecentBizSlider && ordered.length > 3) {
+      ordered.splice(Math.min(3, ordered.length), 0, { type: 'sliderRecentBusinesses' });
+    } else if (hasRecentBizSlider) {
+      ordered.push({ type: 'sliderRecentBusinesses' });
     }
 
     // Insert featured-business slider after initial post-heavy zone
@@ -3460,6 +3560,18 @@ const formatDateLabel = (value?: string | null) => {
               <Fragment key={`slider-biz-${index}`}>
                 {index > 0 && <div className={HOME_FEED_BETWEEN_ROW} aria-hidden />}
                 <BusinessSliderCard items={featuredBusinesses} />
+              </Fragment>
+            );
+          }
+
+          if (item.type === 'sliderRecentBusinesses') {
+            return (
+              <Fragment key={`slider-recent-biz-${index}`}>
+                {index > 0 && <div className={HOME_FEED_BETWEEN_ROW} aria-hidden />}
+                <RecentBusinessesSliderCard
+                  items={nearbyBusinesses}
+                  formatDateLabel={formatDateLabel}
+                />
               </Fragment>
             );
           }
