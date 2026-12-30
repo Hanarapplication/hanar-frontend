@@ -23,8 +23,87 @@ export type GeocodedLocationArea = {
 };
 
 const GEOCODE_CACHE_KEY = 'hanar_business_geocode_cache';
+const AREA_BOUNDS_CACHE_KEY = 'hanar_map_area_bounds_cache_v3';
+const AREA_BOUNDS_CACHE_MAX = 25;
+const AREA_BOUNDS_CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
+const FAILED_GEOCODE_TTL_MS = 10 * 60 * 1000; // 10 minutes
+
+const inFlightAddressGeocodes = new Map<string, Promise<{ lat: number; lon: number } | null>>();
+const addressGeocodeMemoryCache = new Map<string, { lat: number; lon: number }>();
+const failedAddressGeocodes = new Map<string, number>();
+
+const inFlightAreaGeocodes = new Map<string, Promise<GeocodedLocationArea | null>>();
+const areaGeocodeMemoryCache = new Map<string, { ts: number; area: GeocodedLocationArea }>();
 
 export type GeocodeCache = Record<string, { lat: number; lon: number }>;
+
+function areaCacheKey(query: string, scopeLevel: MapAreaScopeLevel): string {
+  return `${scopeLevel}:${query.trim().toLowerCase()}`;
+}
+
+export function readCachedLocationArea(
+  query: string,
+  scopeLevel: MapAreaScopeLevel = 'city'
+): GeocodedLocationArea | null {
+  const key = areaCacheKey(query, scopeLevel);
+  if (!query.trim()) return null;
+
+  const mem = areaGeocodeMemoryCache.get(key);
+  if (mem && Date.now() - mem.ts < AREA_BOUNDS_CACHE_TTL_MS) {
+    return mem.area;
+  }
+
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = localStorage.getItem(AREA_BOUNDS_CACHE_KEY);
+    if (!raw) return null;
+    const map = JSON.parse(raw) as Record<string, { ts?: number; area?: GeocodedLocationArea }>;
+    const entry = map?.[key];
+    if (
+      entry?.area &&
+      typeof entry.ts === 'number' &&
+      Date.now() - entry.ts < AREA_BOUNDS_CACHE_TTL_MS &&
+      Number.isFinite(entry.area.lat) &&
+      Number.isFinite(entry.area.lon) &&
+      isValidMapAreaBounds(entry.area.bounds)
+    ) {
+      areaGeocodeMemoryCache.set(key, { ts: entry.ts, area: entry.area });
+      return entry.area;
+    }
+  } catch {
+    /* ignore storage errors */
+  }
+  return null;
+}
+
+export function writeCachedLocationArea(
+  query: string,
+  scopeLevel: MapAreaScopeLevel,
+  area: GeocodedLocationArea
+): void {
+  const key = areaCacheKey(query, scopeLevel);
+  if (!query.trim()) return;
+
+  const now = Date.now();
+  areaGeocodeMemoryCache.set(key, { ts: now, area });
+
+  if (typeof window === 'undefined') return;
+  try {
+    const raw = localStorage.getItem(AREA_BOUNDS_CACHE_KEY);
+    const parsed = raw
+      ? (JSON.parse(raw) as Record<string, { ts: number; area: GeocodedLocationArea }>)
+      : {};
+    const next: Record<string, { ts: number; area: GeocodedLocationArea }> = {
+      ...parsed,
+      [key]: { ts: now, area },
+    };
+    const entries = Object.entries(next).sort((a, b) => (b[1]?.ts ?? 0) - (a[1]?.ts ?? 0));
+    const trimmed = Object.fromEntries(entries.slice(0, AREA_BOUNDS_CACHE_MAX));
+    localStorage.setItem(AREA_BOUNDS_CACHE_KEY, JSON.stringify(trimmed));
+  } catch {
+    /* ignore quota */
+  }
+}
 
 export type ParsedAddress = {
   street: string;
@@ -260,9 +339,79 @@ export async function geocodeStoredBusinessAddress(
   return { lat: coords.lat, lon: coords.lon, address: addressOut };
 }
 
+export function hasRecentFailedGeocode(query: string): boolean {
+  const key = query.trim().toLowerCase();
+  const ts = failedAddressGeocodes.get(key);
+  if (!ts) return false;
+  if (Date.now() - ts >= FAILED_GEOCODE_TTL_MS) {
+    failedAddressGeocodes.delete(key);
+    return false;
+  }
+  return true;
+}
+
+/**
+ * Lightweight point geocode for a business address (does NOT request Nominatim polygons).
+ * Deduplicates concurrent requests and caches both hits and recent misses.
+ */
 export async function geocodeAddressQuery(query: string): Promise<{ lat: number; lon: number } | null> {
-  const area = await geocodeLocationAreaQuery(query);
-  return area ? { lat: area.lat, lon: area.lon } : null;
+  const q = query.trim();
+  if (!q) return null;
+
+  const key = q.toLowerCase();
+  const memHit = addressGeocodeMemoryCache.get(key);
+  if (memHit) return memHit;
+
+  if (hasRecentFailedGeocode(key)) return null;
+
+  const inflight = inFlightAddressGeocodes.get(key);
+  if (inflight) return inflight;
+
+  const task = (async (): Promise<{ lat: number; lon: number } | null> => {
+    try {
+      const googleRes = await fetch(`/api/geocode/forward?query=${encodeURIComponent(q)}`);
+      if (googleRes.ok) {
+        const google = (await googleRes.json()) as { lat?: number; lon?: number };
+        if (
+          google.lat != null &&
+          google.lon != null &&
+          isValidCoord(Number(google.lat), Number(google.lon))
+        ) {
+          const coords = { lat: Number(google.lat), lon: Number(google.lon) };
+          addressGeocodeMemoryCache.set(key, coords);
+          return coords;
+        }
+      }
+    } catch {
+      /* fall through to lightweight OSM */
+    }
+
+    try {
+      const res = await fetch(`/api/geocode?query=${encodeURIComponent(q)}&limit=1`);
+      if (res.ok) {
+        const data = (await res.json()) as NominatimRow[];
+        if (Array.isArray(data) && data.length > 0) {
+          const lat = parseFloat(String(data[0].lat));
+          const lon = parseFloat(String(data[0].lon));
+          if (isValidCoord(lat, lon)) {
+            const coords = { lat, lon };
+            addressGeocodeMemoryCache.set(key, coords);
+            return coords;
+          }
+        }
+      }
+    } catch {
+      /* ignore */
+    }
+
+    failedAddressGeocodes.set(key, Date.now());
+    return null;
+  })().finally(() => {
+    inFlightAddressGeocodes.delete(key);
+  });
+
+  inFlightAddressGeocodes.set(key, task);
+  return task;
 }
 
 type NominatimRow = {
@@ -378,40 +527,65 @@ export async function geocodeLocationAreaQuery(
   const q = query.trim();
   if (!q) return null;
 
-  if (scopeLevel === 'city') {
-    try {
-      const cityBoundary = await geocodeOsmLocationArea(q, scopeLevel, true);
-      if (cityBoundary?.rings?.length) return cityBoundary;
-    } catch {
-      /* fall through */
-    }
-  }
+  const cached = readCachedLocationArea(q, scopeLevel);
+  if (cached) return cached;
 
-  try {
-    const googleRes = await fetch(`/api/geocode/forward?query=${encodeURIComponent(q)}`);
-    if (googleRes.ok) {
-      const google = (await googleRes.json()) as {
-        lat?: number;
-        lon?: number;
-        bounds?: MapAreaBounds;
-      };
-      if (google.lat != null && google.lon != null && Number.isFinite(google.lat) && Number.isFinite(google.lon)) {
-        const center = { lat: google.lat, lon: google.lon };
-        const bounds = isValidMapAreaBounds(google.bounds)
-          ? google.bounds
-          : approximateMapAreaBounds(center, scopeLevel);
-        return { ...center, bounds };
+  const key = areaCacheKey(q, scopeLevel);
+  const inflight = inFlightAreaGeocodes.get(key);
+  if (inflight) return inflight;
+
+  const task = (async (): Promise<GeocodedLocationArea | null> => {
+    if (scopeLevel === 'city') {
+      try {
+        const cityBoundary = await geocodeOsmLocationArea(q, scopeLevel, true);
+        if (cityBoundary?.rings?.length) {
+          writeCachedLocationArea(q, scopeLevel, cityBoundary);
+          return cityBoundary;
+        }
+      } catch {
+        /* fall through */
       }
     }
-  } catch {
-    /* fall through to OSM */
-  }
 
-  try {
-    return await geocodeOsmLocationArea(q, scopeLevel, scopeLevel === 'city');
-  } catch {
+    try {
+      const googleRes = await fetch(`/api/geocode/forward?query=${encodeURIComponent(q)}`);
+      if (googleRes.ok) {
+        const google = (await googleRes.json()) as {
+          lat?: number;
+          lon?: number;
+          bounds?: MapAreaBounds;
+        };
+        if (google.lat != null && google.lon != null && Number.isFinite(google.lat) && Number.isFinite(google.lon)) {
+          const center = { lat: google.lat, lon: google.lon };
+          const bounds = isValidMapAreaBounds(google.bounds)
+            ? google.bounds
+            : approximateMapAreaBounds(center, scopeLevel);
+          const area = { ...center, bounds };
+          writeCachedLocationArea(q, scopeLevel, area);
+          return area;
+        }
+      }
+    } catch {
+      /* fall through to OSM */
+    }
+
+    try {
+      const osmArea = await geocodeOsmLocationArea(q, scopeLevel, scopeLevel === 'city');
+      if (osmArea) {
+        writeCachedLocationArea(q, scopeLevel, osmArea);
+        return osmArea;
+      }
+    } catch {
+      /* ignore */
+    }
+
     return null;
-  }
+  })().finally(() => {
+    inFlightAreaGeocodes.delete(key);
+  });
+
+  inFlightAreaGeocodes.set(key, task);
+  return task;
 }
 
 /** Also try parsing coords embedded only in address JSON (no table columns). */

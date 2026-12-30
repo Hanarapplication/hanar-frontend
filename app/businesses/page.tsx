@@ -26,7 +26,9 @@ import {
   addressGeocodeQueryFromTable,
   geocodeAddressQuery,
   geocodeLocationAreaQuery,
+  hasRecentFailedGeocode,
   normalizeAddressInput,
+  readCachedLocationArea,
   readGeocodeCache,
   resolveBusinessCoords,
   writeGeocodeCache,
@@ -310,22 +312,28 @@ function BusinessesPageContent() {
   const [businesses, setBusinesses] = useState<Business[]>([]);
   const [favorites, setFavorites] = useState<string[]>([]);
   const [relatedBusinessIds, setRelatedBusinessIds] = useState<Set<string>>(new Set());
+  const initialMapLocationRef = useRef<BusinessesMapLocationSnapshot | null | undefined>(undefined);
+  if (initialMapLocationRef.current === undefined) {
+    initialMapLocationRef.current = bootMapLocation();
+  }
+  const initialMapLocation = initialMapLocationRef.current;
+
   const [userCoords, setUserCoords] = useState<{ lat: number; lon: number } | null>(
-    () => bootMapLocation()?.userCoords ?? null
+    () => initialMapLocation?.userCoords ?? null
   );
   const [locationLabel, setLocationLabel] = useState<string | null>(
-    () => bootMapLocation()?.label ?? null
+    () => initialMapLocation?.label ?? null
   );
   const [radius, setRadius] = useState(
-    () => bootMapLocation()?.radiusMiles ?? readSavedSearchRadiusMiles(40)
+    () => initialMapLocation?.radiusMiles ?? readSavedSearchRadiusMiles(40)
   );
   const [categoryDropdownOpen, setCategoryDropdownOpen] = useState(false);
   const [locationSearchValue, setLocationSearchValue] = useState(
-    () => bootMapLocation()?.searchText ?? ''
+    () => initialMapLocation?.searchText ?? ''
   );
   const [locationInputFocused, setLocationInputFocused] = useState(false);
   const [locationScope, setLocationScope] = useState<MarketplaceLocationScope>(
-    () => bootMapLocation()?.scope ?? { mode: 'none' }
+    () => initialMapLocation?.scope ?? { mode: 'none' }
   );
   const [selectedCategoryFilter, setSelectedCategoryFilter] = useState<string | null>(null);
   const [visibleCount, setVisibleCount] = useState(6);
@@ -340,13 +348,13 @@ function BusinessesPageContent() {
   const [geocodeCache, setGeocodeCache] = useState<GeocodeCache>({});
   const [mapGeocoding, setMapGeocoding] = useState(false);
   const [mapViewCenter, setMapViewCenter] = useState(() =>
-    defaultMapCenterFromSnapshot(bootMapLocation())
+    defaultMapCenterFromSnapshot(initialMapLocation)
   );
   const [locationAreaBounds, setLocationAreaBounds] = useState<MapAreaBounds | null>(
-    () => bootMapLocation()?.bounds ?? null
+    () => initialMapLocation?.bounds ?? null
   );
   const [locationAreaRings, setLocationAreaRings] = useState<MapAreaRing[] | null>(
-    () => bootMapLocation()?.rings ?? null
+    () => initialMapLocation?.rings ?? null
   );
   const [myMapLocation, setMyMapLocation] = useState<{ lat: number; lon: number } | null>(() =>
     typeof window !== 'undefined' ? readStoredCoords([MAP_MY_LOCATION_KEY, 'userCoords']) : null
@@ -360,7 +368,7 @@ function BusinessesPageContent() {
   const triedAutoMapLocationRef = useRef(false);
   const lastGeocodedCityQueryRef = useRef<string | null>(
     (() => {
-      const saved = bootMapLocation();
+      const saved = initialMapLocation;
       if (!saved) return null;
       if (saved.userCoords && saved.scope.mode === 'city_radius' && !saved.scope.city.trim()) {
         return null;
@@ -691,23 +699,32 @@ function BusinessesPageContent() {
       );
     }
 
+    const areaLevel: MapAreaScopeLevel =
+      scope.mode === 'country' ? 'country' : scope.mode === 'state' ? 'state' : 'city';
+    const areaQuery = locationAreaQueryFromScope(scope) || label;
+    const cachedArea = !nextUserCoords ? readCachedLocationArea(areaQuery, areaLevel) : null;
+
     const center =
-      result.lat != null && result.lng != null
-        ? { lat: result.lat, lon: result.lng }
-        : null;
+      cachedArea
+        ? { lat: cachedArea.lat, lon: cachedArea.lon }
+        : result.lat != null && result.lng != null
+          ? { lat: result.lat, lon: result.lng }
+          : null;
     if (center) setMapViewCenter(center);
 
-    setLocationAreaBounds(null);
-    setLocationAreaRings(null);
-    lastGeocodedCityQueryRef.current = null;
+    const nextBounds = cachedArea?.bounds ?? null;
+    const nextRings = cachedArea && hasValidAreaRings(cachedArea.rings) ? cachedArea.rings : null;
+    setLocationAreaBounds(nextBounds);
+    setLocationAreaRings(nextRings);
+    lastGeocodedCityQueryRef.current = cachedArea ? areaQuery : null;
 
     persistLastMapLocation({
       searchText: label,
       label,
       scope,
       center,
-      bounds: null,
-      rings: null,
+      bounds: nextBounds,
+      rings: nextRings,
       userCoords: nextUserCoords,
     });
 
@@ -968,7 +985,7 @@ function BusinessesPageContent() {
     if (triedAutoLocationRef.current) return;
     triedAutoLocationRef.current = true;
 
-    if (hasSavedBusinessesMapLocation(bootMapLocation())) return;
+    if (hasSavedBusinessesMapLocation(initialMapLocationRef.current ?? null)) return;
     if (!navigator.geolocation) return;
 
     navigator.geolocation.getCurrentPosition(
@@ -1289,51 +1306,74 @@ function BusinessesPageContent() {
       ? locationScope.city.trim()
       : cityFromLabelRaw;
   const cityFromLabel = cityFromLabelRaw.toLowerCase();
-  const businessLocationFields = (b: Business): BusinessLocationFields => {
-    const base: BusinessLocationFields = {
-      location: `${getCityState(b.address)} ${typeof b.address === 'string' ? b.address : ''}`.trim(),
-      location_country: null,
-      location_state: null,
-      location_city: null,
-    };
-    if (b.address && typeof b.address === 'object') {
-      return {
-        ...base,
-        location_country: typeof b.address.country === 'string' ? b.address.country : null,
-        location_state:
-          typeof b.address.state === 'string'
-            ? b.address.state
-            : typeof b.address.state_code === 'string'
-              ? b.address.state_code
-              : null,
-        location_city:
-          typeof b.address.city === 'string'
-            ? b.address.city
-            : typeof b.address.town === 'string'
-              ? b.address.town
-              : typeof b.address.locality === 'string'
-                ? b.address.locality
-                : null,
+  const businessMetaById = useMemo(() => {
+    const map = new Map<string, { cityState: string; cityStateLower: string; locationFields: BusinessLocationFields }>();
+    for (const b of businesses) {
+      const cityState = getCityState(b.address);
+      const base: BusinessLocationFields = {
+        location: `${cityState} ${typeof b.address === 'string' ? b.address : ''}`.trim(),
+        location_country: null,
+        location_state: null,
+        location_city: null,
       };
+      const locationFields: BusinessLocationFields =
+        b.address && typeof b.address === 'object'
+          ? {
+              ...base,
+              location_country: typeof b.address.country === 'string' ? b.address.country : null,
+              location_state:
+                typeof b.address.state === 'string'
+                  ? b.address.state
+                  : typeof b.address.state_code === 'string'
+                    ? b.address.state_code
+                    : null,
+              location_city:
+                typeof b.address.city === 'string'
+                  ? b.address.city
+                  : typeof b.address.town === 'string'
+                    ? b.address.town
+                    : typeof b.address.locality === 'string'
+                      ? b.address.locality
+                      : null,
+            }
+          : base;
+      map.set(b.id, {
+        cityState,
+        cityStateLower: cityState.toLowerCase(),
+        locationFields,
+      });
     }
-    return base;
-  };
+    return map;
+  }, [businesses]);
+
+  const businessLocationFields = useCallback(
+    (b: Business): BusinessLocationFields =>
+      businessMetaById.get(b.id)?.locationFields ?? {
+        location: getCityState(b.address),
+        location_country: null,
+        location_state: null,
+        location_city: null,
+      },
+    [businessMetaById]
+  );
+
   const filteredByCategoryAndQuery = useMemo(
     () =>
       businesses.filter((b) => {
         if (!matchesSelectedCategory(b, selectedCategoryFilter)) return false;
         if (normalizedQuery) {
+          const cityStateLower = businessMetaById.get(b.id)?.cityStateLower ?? '';
           const matchesText =
             b.business_name.toLowerCase().includes(normalizedQuery) ||
             (b.category || '').toLowerCase().includes(normalizedQuery) ||
             (b.subcategory || '').toLowerCase().includes(normalizedQuery) ||
             (b.description || '').toLowerCase().includes(normalizedQuery) ||
-            getCityState(b.address).toLowerCase().includes(normalizedQuery);
+            cityStateLower.includes(normalizedQuery);
           if (!matchesText && !relatedBusinessIds.has(b.id)) return false;
         }
         return true;
       }),
-    [businesses, selectedCategoryFilter, normalizedQuery, relatedBusinessIds]
+    [businesses, selectedCategoryFilter, normalizedQuery, relatedBusinessIds, businessMetaById]
   );
 
   const resolveCoordsForBusiness = useCallback(
@@ -1724,7 +1764,7 @@ function BusinessesPageContent() {
     }
     if (!locationAreaQuery) {
       // Only fall back to continental USA when there is no saved map location.
-      if (!hasSavedBusinessesMapLocation(bootMapLocation())) {
+      if (!hasSavedBusinessesMapLocation(initialMapLocationRef.current ?? null)) {
         setMapViewCenter(USA_MAP_CENTER);
         setLocationAreaBounds(null);
         setLocationAreaRings(null);
@@ -1733,6 +1773,25 @@ function BusinessesPageContent() {
       return;
     }
     if (lastGeocodedCityQueryRef.current === locationAreaQuery) return;
+
+    const multiCached = readCachedLocationArea(locationAreaQuery, locationAreaScopeLevel);
+    if (multiCached) {
+      lastGeocodedCityQueryRef.current = locationAreaQuery;
+      const center = { lat: multiCached.lat, lon: multiCached.lon };
+      const rings = hasValidAreaRings(multiCached.rings) ? multiCached.rings : null;
+      setMapViewCenter(center);
+      setLocationAreaBounds(multiCached.bounds);
+      setLocationAreaRings(rings);
+      persistLastMapLocation({
+        searchText: locationAreaQuery,
+        label: locationAreaQuery,
+        center,
+        bounds: multiCached.bounds,
+        rings,
+        userCoords: null,
+      });
+      return;
+    }
 
     let cancelled = false;
     void (async () => {
@@ -1804,30 +1863,41 @@ function BusinessesPageContent() {
 
   useEffect(() => {
     let cancelled = false;
-    const missing = mapCandidateBusinesses.filter((biz) => !resolveCoordsForBusiness(biz));
-    if (missing.length === 0) {
+    const groupedByQuery = new Map<string, string[]>();
+    for (const biz of mapCandidateBusinesses) {
+      if (resolveCoordsForBusiness(biz)) continue;
+      const query = addressGeocodeQueryFromTable(biz.address);
+      if (!query || hasRecentFailedGeocode(query)) continue;
+      const key = query.trim().toLowerCase();
+      const existing = groupedByQuery.get(key);
+      if (existing) existing.push(biz.id);
+      else groupedByQuery.set(key, [biz.id]);
+    }
+
+    const entries = Array.from(groupedByQuery.entries());
+    if (entries.length === 0) {
       setMapGeocoding(false);
       return;
     }
 
     setMapGeocoding(true);
-    const geocodeBatch = async (queue: Business[]) => {
+    const geocodeBatch = async (queue: Array<[string, string[]]>) => {
       let index = 0;
       const workerCount = 3;
       const worker = async () => {
         while (!cancelled && index < queue.length) {
-          const biz = queue[index++];
-          const query = addressGeocodeQueryFromTable(biz.address);
-          if (!query) continue;
+          const [query, bizIds] = queue[index++];
           const ll = await geocodeAddressQuery(query);
           if (cancelled || !ll) continue;
-          queueGeocodeResult(biz.id, ll);
+          for (const bizId of bizIds) {
+            queueGeocodeResult(bizId, ll);
+          }
         }
       };
       await Promise.all(Array.from({ length: workerCount }, () => worker()));
     };
 
-    void geocodeBatch(missing).finally(() => {
+    void geocodeBatch(entries).finally(() => {
       if (!cancelled) setMapGeocoding(false);
     });
 

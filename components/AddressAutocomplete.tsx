@@ -42,8 +42,21 @@ type AddressAutocompleteProps = {
   onBlur?: () => void;
 };
 
-const DEBOUNCE_MS = 300;
+const DEBOUNCE_MS = 180;
 const DROPDOWN_GAP_PX = 4;
+const CLIENT_CACHE_MAX = 100;
+const CLIENT_CACHE_TTL_MS = 5 * 60 * 1000;
+
+const predictionsCache = new Map<string, { ts: number; list: Prediction[] }>();
+const placeDetailsCache = new Map<string, { ts: number; data: AddressResult }>();
+
+function setBoundedCache<T>(map: Map<string, { ts: number; data: T }>, key: string, data: T) {
+  if (map.size >= CLIENT_CACHE_MAX) {
+    const oldestKey = map.keys().next().value;
+    if (oldestKey !== undefined) map.delete(oldestKey);
+  }
+  map.set(key, { ts: Date.now(), data });
+}
 
 export default function AddressAutocomplete({
   value,
@@ -72,6 +85,8 @@ export default function AddressAutocomplete({
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
+  const requestSeqRef = useRef(0);
 
   const usePortal =
     dropdownPlacement === 'under-search' || dropdownPlacement === 'viewport-center';
@@ -94,6 +109,7 @@ export default function AddressAutocomplete({
   useEffect(() => {
     return () => {
       if (debounceRef.current) clearTimeout(debounceRef.current);
+      if (abortRef.current) abortRef.current.abort();
     };
   }, []);
 
@@ -150,28 +166,62 @@ export default function AddressAutocomplete({
   }, [open, predictions.length, usePortal, updateUnderSearchDropdown]);
 
   const fetchPredictions = useCallback(
-    async (query: string) => {
+    async (rawQuery: string) => {
+      const query = rawQuery.trim();
       if (query.length < minLength) {
+        if (abortRef.current) {
+          abortRef.current.abort();
+          abortRef.current = null;
+        }
         setPredictions([]);
         setOpen(false);
+        setLoading(false);
         return;
       }
+
+      const types = mode === 'locality' ? '(regions)' : 'geocode';
+      const cacheKey = `${types}:${query.toLowerCase()}`;
+      const cached = predictionsCache.get(cacheKey);
+      if (cached && Date.now() - cached.ts < CLIENT_CACHE_TTL_MS) {
+        setPredictions(cached.list);
+        setOpen(cached.list.length > 0);
+        setSelectedIndex(-1);
+        setLoading(false);
+        return;
+      }
+
+      if (abortRef.current) abortRef.current.abort();
+      const controller = new AbortController();
+      abortRef.current = controller;
+      const seq = ++requestSeqRef.current;
+
       setLoading(true);
       try {
-        const types = mode === 'locality' ? '(regions)' : 'geocode';
         const res = await fetch(
-          `/api/places/autocomplete?input=${encodeURIComponent(query)}&types=${encodeURIComponent(types)}`
+          `/api/places/autocomplete?input=${encodeURIComponent(query)}&types=${encodeURIComponent(types)}`,
+          { signal: controller.signal }
         );
         const data = await res.json();
+        if (seq !== requestSeqRef.current) return;
         const list = Array.isArray(data.predictions) ? data.predictions : [];
+        if (predictionsCache.size >= CLIENT_CACHE_MAX) {
+          const oldestKey = predictionsCache.keys().next().value;
+          if (oldestKey !== undefined) predictionsCache.delete(oldestKey);
+        }
+        predictionsCache.set(cacheKey, { ts: Date.now(), list });
         setPredictions(list);
         setOpen(list.length > 0);
         setSelectedIndex(-1);
-      } catch {
+      } catch (err) {
+        if (err instanceof DOMException && err.name === 'AbortError') return;
+        if (seq !== requestSeqRef.current) return;
         setPredictions([]);
         setOpen(false);
       } finally {
-        setLoading(false);
+        if (seq === requestSeqRef.current) {
+          setLoading(false);
+          if (abortRef.current === controller) abortRef.current = null;
+        }
       }
     },
     [mode, minLength]
@@ -182,20 +232,52 @@ export default function AddressAutocomplete({
     setInputValue(v);
     onChange?.(v);
     if (debounceRef.current) clearTimeout(debounceRef.current);
+    const trimmed = v.trim();
+    if (trimmed.length < minLength) {
+      if (abortRef.current) {
+        abortRef.current.abort();
+        abortRef.current = null;
+      }
+      setPredictions([]);
+      setOpen(false);
+      setLoading(false);
+      return;
+    }
+    const types = mode === 'locality' ? '(regions)' : 'geocode';
+    const cached = predictionsCache.get(`${types}:${trimmed.toLowerCase()}`);
+    if (cached && Date.now() - cached.ts < CLIENT_CACHE_TTL_MS) {
+      setPredictions(cached.list);
+      setOpen(cached.list.length > 0);
+      setSelectedIndex(-1);
+      setLoading(false);
+      return;
+    }
     debounceRef.current = setTimeout(() => fetchPredictions(v), DEBOUNCE_MS);
   };
 
   const fetchDetailsAndSelect = useCallback(async (placeId: string, description: string) => {
-    setLoading(true);
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+    if (abortRef.current) {
+      abortRef.current.abort();
+      abortRef.current = null;
+    }
     setOpen(false);
     setPredictions([]);
+
+    const cached = placeDetailsCache.get(placeId);
+    if (cached && Date.now() - cached.ts < CLIENT_CACHE_TTL_MS) {
+      setInputValue(description);
+      onChange?.(description);
+      onSelect(cached.data);
+      return;
+    }
+
+    setLoading(true);
     try {
       const res = await fetch(`/api/places/details?place_id=${encodeURIComponent(placeId)}`);
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Failed to get place details');
-      setInputValue(description);
-      onChange?.(description);
-      onSelect({
+      const result: AddressResult = {
         formatted_address: data.formatted_address || description,
         street: data.street || '',
         city: data.city || '',
@@ -204,8 +286,12 @@ export default function AddressAutocomplete({
         country: data.country || '',
         lat: data.lat,
         lng: data.lng,
-      });
-    } catch (err) {
+      };
+      setBoundedCache(placeDetailsCache, placeId, result);
+      setInputValue(description);
+      onChange?.(description);
+      onSelect(result);
+    } catch {
       setInputValue(description);
       onChange?.(description);
       onSelect({
@@ -229,7 +315,13 @@ export default function AddressAutocomplete({
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (!open || predictions.length === 0) {
-      if (e.key === 'Escape') setOpen(false);
+      if (e.key === 'Escape') {
+        setOpen(false);
+      } else if (e.key === 'Enter' && inputValue.trim().length >= minLength) {
+        e.preventDefault();
+        if (debounceRef.current) clearTimeout(debounceRef.current);
+        void fetchPredictions(inputValue);
+      }
       return;
     }
     if (e.key === 'ArrowDown') {

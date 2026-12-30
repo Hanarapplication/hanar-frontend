@@ -3,6 +3,28 @@ import { getClientIp, isRateLimited } from '@/lib/rateLimit';
 
 type GooglePrediction = { place_id: string; description: string };
 
+const AUTOCOMPLETE_CACHE_TTL_MS = 10 * 60 * 1000;
+const AUTOCOMPLETE_CACHE_MAX = 300;
+const serverCache = new Map<string, { ts: number; predictions: GooglePrediction[] }>();
+
+function getCachedPredictions(key: string): GooglePrediction[] | null {
+  const entry = serverCache.get(key);
+  if (!entry) return null;
+  if (Date.now() - entry.ts >= AUTOCOMPLETE_CACHE_TTL_MS) {
+    serverCache.delete(key);
+    return null;
+  }
+  return entry.predictions;
+}
+
+function setCachedPredictions(key: string, predictions: GooglePrediction[]) {
+  if (serverCache.size >= AUTOCOMPLETE_CACHE_MAX) {
+    const oldestKey = serverCache.keys().next().value;
+    if (oldestKey !== undefined) serverCache.delete(oldestKey);
+  }
+  serverCache.set(key, { ts: Date.now(), predictions });
+}
+
 async function fetchPredictions(
   input: string,
   apiKey: string,
@@ -47,6 +69,14 @@ export async function GET(req: Request) {
       return NextResponse.json({ error: 'Places API not configured' }, { status: 503 });
     }
 
+    const cacheKey = `${types}:${input.toLowerCase()}`;
+    const cached = getCachedPredictions(cacheKey);
+    if (cached) {
+      const res = NextResponse.json({ predictions: cached });
+      res.headers.set('Cache-Control', 'public, max-age=300, s-maxage=3600, stale-while-revalidate=86400');
+      return res;
+    }
+
     let predictions: GooglePrediction[] = [];
     if (types === '(regions)') {
       // For location pickers, combine city + region results so inputs like
@@ -69,7 +99,13 @@ export async function GET(req: Request) {
       predictions = await fetchPredictions(input, apiKey, types);
     }
 
-    return NextResponse.json({ predictions });
+    if (predictions.length > 0) {
+      setCachedPredictions(cacheKey, predictions);
+    }
+
+    const res = NextResponse.json({ predictions });
+    res.headers.set('Cache-Control', 'public, max-age=300, s-maxage=3600, stale-while-revalidate=86400');
+    return res;
   } catch (err: unknown) {
     return NextResponse.json(
       { error: err instanceof Error ? err.message : 'Unexpected error' },

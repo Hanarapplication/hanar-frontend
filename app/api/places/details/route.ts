@@ -1,6 +1,28 @@
 import { NextResponse } from 'next/server';
 import { getClientIp, isRateLimited } from '@/lib/rateLimit';
 
+const DETAILS_CACHE_TTL_MS = 30 * 60 * 1000;
+const DETAILS_CACHE_MAX = 300;
+const detailsCache = new Map<string, { ts: number; payload: Record<string, unknown> }>();
+
+function getCachedDetails(placeId: string): Record<string, unknown> | null {
+  const entry = detailsCache.get(placeId);
+  if (!entry) return null;
+  if (Date.now() - entry.ts >= DETAILS_CACHE_TTL_MS) {
+    detailsCache.delete(placeId);
+    return null;
+  }
+  return entry.payload;
+}
+
+function setCachedDetails(placeId: string, payload: Record<string, unknown>) {
+  if (detailsCache.size >= DETAILS_CACHE_MAX) {
+    const oldestKey = detailsCache.keys().next().value;
+    if (oldestKey !== undefined) detailsCache.delete(oldestKey);
+  }
+  detailsCache.set(placeId, { ts: Date.now(), payload });
+}
+
 function parseAddressComponents(components: Array<{ long_name: string; short_name: string; types: string[] }>) {
   let streetNumber = '';
   let route = '';
@@ -36,6 +58,13 @@ export async function GET(req: Request) {
       return NextResponse.json({ error: 'Missing place_id' }, { status: 400 });
     }
 
+    const cached = getCachedDetails(placeId);
+    if (cached) {
+      const res = NextResponse.json(cached);
+      res.headers.set('Cache-Control', 'public, max-age=300, s-maxage=3600, stale-while-revalidate=86400');
+      return res;
+    }
+
     const apiKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
     if (!apiKey) {
       return NextResponse.json({ error: 'Places API not configured' }, { status: 503 });
@@ -66,11 +95,16 @@ export async function GET(req: Request) {
     const lat = location?.lat != null ? Number(location.lat) : undefined;
     const lng = location?.lng != null ? Number(location.lng) : undefined;
 
-    return NextResponse.json({
+    const payload = {
       formatted_address: formatted,
       ...parsed,
       ...(lat != null && lng != null ? { lat, lng } : {}),
-    });
+    };
+    setCachedDetails(placeId, payload);
+
+    const response = NextResponse.json(payload);
+    response.headers.set('Cache-Control', 'public, max-age=300, s-maxage=3600, stale-while-revalidate=86400');
+    return response;
   } catch (err: unknown) {
     return NextResponse.json(
       { error: err instanceof Error ? err.message : 'Unexpected error' },
