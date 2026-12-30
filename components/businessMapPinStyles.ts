@@ -20,8 +20,70 @@ export const BUSINESS_MAP_PIN_CSS = `
 }
 
 @keyframes hanar-pin-pulse {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(124, 58, 237, 0.45); }
-  50% { box-shadow: 0 0 0 6px rgba(124, 58, 237, 0); }
+  0%, 100% {
+    box-shadow:
+      0 0 0 3px #ffffff,
+      0 0 0 6px rgba(219, 39, 119, 0.35),
+      0 18px 40px rgba(15, 23, 42, 0.24);
+  }
+  50% {
+    box-shadow:
+      0 0 0 3px #ffffff,
+      0 0 0 10px rgba(219, 39, 119, 0),
+      0 22px 46px rgba(190, 24, 93, 0.22);
+  }
+}
+
+@keyframes hanar-pin-pulse-premium {
+  0%, 100% {
+    box-shadow:
+      0 0 0 3px #ffffff,
+      0 0 0 6px rgba(234, 179, 8, 0.55),
+      0 18px 42px rgba(161, 98, 7, 0.28);
+  }
+  50% {
+    box-shadow:
+      0 0 0 3px #ffffff,
+      0 0 0 11px rgba(234, 179, 8, 0),
+      0 22px 48px rgba(161, 98, 7, 0.32);
+  }
+}
+
+@keyframes hanar-orbit-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes hanar-orbit-spin-reverse {
+  from { transform: rotate(360deg); }
+  to { transform: rotate(0deg); }
+}
+
+@keyframes hanar-sonar-ping {
+  0% {
+    opacity: 0.72;
+    transform: scale(0.55);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.24);
+  }
+}
+
+@keyframes hanar-avatar-breathe {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.03); }
+}
+
+@keyframes hanar-label-rise {
+  0% {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.92);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(-18px) scale(1);
+  }
 }
 
 .hanar-business-map-pin {
@@ -52,7 +114,8 @@ export const BUSINESS_MAP_PIN_CSS = `
 }
 
 .hanar-business-map-pin--selected {
-  z-index: 120;
+  z-index: 9999;
+  isolation: isolate;
   animation: hanar-pin-pop-selected 0.38s cubic-bezier(0.34, 1.56, 0.64, 1) both;
 }
 
@@ -117,22 +180,33 @@ export const BUSINESS_MAP_PIN_CSS = `
 .hanar-business-map-pin--selected .hanar-business-map-pin__label-box {
   position: relative;
   z-index: 4;
-  transform: translateY(-16px);
+  transform: translateY(-18px);
+  animation: hanar-label-rise 0.36s cubic-bezier(0.22, 1, 0.36, 1) 0.05s both;
 }
 
 .hanar-business-map-pin--selected .hanar-business-map-pin__name {
-  max-width: 210px;
-  padding: 4px 12px;
+  max-width: 220px;
+  padding: 5px 14px;
   font-size: 13px;
   font-weight: 700;
-  background: #0f172a;
+  letter-spacing: -0.01em;
+  background: rgba(15, 23, 42, 0.88);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   color: #fff;
-  border-color: #0f172a;
-  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.28);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  box-shadow:
+    0 10px 26px rgba(15, 23, 42, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
 }
 
 .hanar-business-map-pin--selected .hanar-business-map-pin__meta {
   display: block;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border-color: rgba(15, 23, 42, 0.08);
+  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.12);
 }
 
 .hanar-business-map-pin__logo-wrap {
@@ -157,16 +231,28 @@ export const BUSINESS_MAP_PIN_CSS = `
 .hanar-business-map-pin--selected .hanar-business-map-pin__logo-wrap {
   width: 104px;
   height: 104px;
-  border-width: 4px;
-  border-color: #0f172a;
+  padding: 3px;
+  border: none;
+  background: linear-gradient(135deg, #db2777 0%, #8b5cf6 50%, #0d9488 100%);
   box-shadow:
-    0 0 0 5px rgba(15, 23, 42, 0.1),
-    0 18px 40px rgba(15, 23, 42, 0.28);
-  animation: hanar-pin-pulse 1.8s ease-in-out 0.35s infinite;
+    0 0 0 3px #ffffff,
+    0 0 0 6px rgba(219, 39, 119, 0.28),
+    0 18px 42px rgba(15, 23, 42, 0.26);
+  animation:
+    hanar-pin-pulse 2.2s ease-in-out 0.3s infinite,
+    hanar-avatar-breathe 3.6s ease-in-out 0.4s infinite;
+}
+
+.hanar-business-map-pin--selected .hanar-business-map-pin__logo-wrap img {
+  border-radius: 999px;
 }
 
 .hanar-business-map-pin--premium {
   z-index: 20;
+}
+
+.hanar-business-map-pin--premium.hanar-business-map-pin--selected {
+  z-index: 9999;
 }
 
 .hanar-business-map-pin--premium:not(.hanar-business-map-pin--selected) .hanar-business-map-pin__logo-wrap {
@@ -178,8 +264,14 @@ export const BUSINESS_MAP_PIN_CSS = `
 }
 
 .hanar-business-map-pin--premium.hanar-business-map-pin--selected .hanar-business-map-pin__logo-wrap {
-  border-color: #7c3aed;
-  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.22);
+  background: linear-gradient(135deg, #f59e0b 0%, #fde047 50%, #d97706 100%);
+  box-shadow:
+    0 0 0 3px #ffffff,
+    0 0 0 6px rgba(234, 179, 8, 0.42),
+    0 18px 42px rgba(161, 98, 7, 0.28);
+  animation:
+    hanar-pin-pulse-premium 2.2s ease-in-out 0.3s infinite,
+    hanar-avatar-breathe 3.6s ease-in-out 0.4s infinite;
 }
 
 .hanar-business-map-pin__logo-wrap img {
@@ -207,26 +299,36 @@ export const BUSINESS_MAP_PIN_CSS = `
 }
 
 .hanar-business-map-pin--selected .hanar-business-map-pin__tail {
-  border-top-color: #0f172a;
+  border-top-color: #be185d;
+  filter: drop-shadow(0 3px 5px rgba(190, 24, 93, 0.32));
+}
+
+.hanar-business-map-pin--premium.hanar-business-map-pin--selected .hanar-business-map-pin__tail {
+  border-top-color: #d97706;
+  filter: drop-shadow(0 3px 5px rgba(217, 119, 6, 0.35));
 }
 
 @keyframes hanar-radial-ring-in {
   0% {
     opacity: 0;
-    transform: translate(-50%, 50%) scale(0.45);
+    transform: translate(-50%, 50%) scale(0.38) rotate(-18deg);
+  }
+  70% {
+    opacity: 1;
+    transform: translate(-50%, 50%) scale(1.03) rotate(2deg);
   }
   100% {
     opacity: 1;
-    transform: translate(-50%, 50%) scale(1);
+    transform: translate(-50%, 50%) scale(1) rotate(0deg);
   }
 }
 
 @keyframes hanar-radial-btn-in {
   0% {
     opacity: 0;
-    transform: translate(-50%, -50%) scale(0.3);
+    transform: translate(calc(-50% + var(--from-x, 0px)), calc(-50% + var(--from-y, 0px))) scale(0.25);
   }
-  70% {
+  68% {
     opacity: 1;
     transform: translate(-50%, -50%) scale(1.1);
   }
@@ -240,8 +342,8 @@ export const BUSINESS_MAP_PIN_CSS = `
   position: absolute;
   left: 50%;
   bottom: 60px;
-  width: 244px;
-  height: 244px;
+  width: 256px;
+  height: 256px;
   transform: translate(-50%, 50%);
   border-radius: 999px;
   pointer-events: none;
@@ -253,147 +355,408 @@ export const BUSINESS_MAP_PIN_CSS = `
 .hanar-business-map-pin--selected .hanar-pin-radial {
   opacity: 1;
   visibility: visible;
-  animation: hanar-radial-ring-in 0.26s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: hanar-radial-ring-in 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .hanar-pin-radial__ring {
   position: absolute;
   left: 50%;
   bottom: 60px;
-  width: 244px;
-  height: 244px;
+  width: 256px;
+  height: 256px;
   transform: translate(-50%, 50%);
   border-radius: 999px;
-  border: 2px solid rgba(15, 23, 42, 0.08);
-  background: radial-gradient(circle at 50% 42%, #ffffff 0%, rgba(255, 255, 255, 0.98) 70%, rgba(248, 250, 252, 0.96) 100%);
-  backdrop-filter: blur(10px);
+  border: 1.5px solid rgba(255, 255, 255, 0.72);
+  background: radial-gradient(
+    circle at 50% 38%,
+    rgba(255, 255, 255, 0.9) 0%,
+    rgba(248, 250, 252, 0.8) 62%,
+    rgba(241, 245, 249, 0.7) 100%
+  );
+  backdrop-filter: blur(20px) saturate(165%);
+  -webkit-backdrop-filter: blur(20px) saturate(165%);
   box-shadow:
-    0 24px 60px rgba(15, 23, 42, 0.22),
-    0 4px 14px rgba(15, 23, 42, 0.08),
-    inset 0 1px 0 rgba(255, 255, 255, 1);
+    0 24px 64px rgba(15, 23, 42, 0.2),
+    0 6px 18px rgba(190, 24, 93, 0.1),
+    inset 0 1px 1px rgba(255, 255, 255, 0.92),
+    inset 0 -1px 12px rgba(15, 23, 42, 0.05);
   pointer-events: none;
   opacity: 0;
   visibility: hidden;
   z-index: 1;
+  overflow: visible;
+}
+
+/* Rotating gradient arc around the outer rim */
+.hanar-pin-radial__ring::before {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border-radius: 999px;
+  padding: 2.5px;
+  background: conic-gradient(
+    from 0deg,
+    rgba(219, 39, 119, 0.85) 0deg 68deg,
+    rgba(139, 92, 246, 0.75) 68deg 128deg,
+    rgba(13, 148, 136, 0.18) 128deg 210deg,
+    rgba(219, 39, 119, 0.08) 210deg 360deg
+  );
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+  opacity: 0;
+}
+
+.hanar-business-map-pin--premium .hanar-pin-radial__ring::before {
+  background: conic-gradient(
+    from 0deg,
+    rgba(245, 158, 11, 0.92) 0deg 80deg,
+    rgba(253, 224, 71, 0.85) 80deg 145deg,
+    rgba(217, 119, 6, 0.18) 145deg 240deg,
+    rgba(245, 158, 11, 0.08) 240deg 360deg
+  );
+}
+
+/* Expanding sonar pulse on selection */
+.hanar-pin-radial__ring::after {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  border-radius: 999px;
+  border: 2px solid rgba(219, 39, 119, 0.45);
+  pointer-events: none;
+  opacity: 0;
+}
+
+.hanar-business-map-pin--premium .hanar-pin-radial__ring::after {
+  border-color: rgba(234, 179, 8, 0.55);
+}
+
+/* Subtle dashed inner orbit track */
+.hanar-pin-radial__orbit {
+  position: absolute;
+  inset: 34px;
+  border-radius: 999px;
+  border: 1.5px dashed rgba(15, 23, 42, 0.16);
+  pointer-events: none;
 }
 
 .hanar-business-map-pin--selected .hanar-pin-radial__ring {
   opacity: 1;
   visibility: visible;
   pointer-events: auto;
-  animation: hanar-radial-ring-in 0.26s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: hanar-radial-ring-in 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.hanar-business-map-pin--selected .hanar-pin-radial__ring::before {
+  opacity: 1;
+  animation: hanar-orbit-spin 8s linear infinite;
+}
+
+.hanar-business-map-pin--selected .hanar-pin-radial__ring::after {
+  animation: hanar-sonar-ping 2.4s cubic-bezier(0.16, 1, 0.3, 1) 0.12s infinite;
+}
+
+.hanar-business-map-pin--selected .hanar-pin-radial__orbit {
+  animation: hanar-orbit-spin-reverse 26s linear infinite;
+}
+
+@keyframes hanar-btn-squircle-in {
+  0% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--from-x, 0px)), calc(-50% + var(--from-y, 0px))) scale(0.28) rotate(-14deg);
+  }
+  65% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.08) rotate(3deg);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1) rotate(0deg);
+  }
+}
+
+@keyframes hanar-btn-float {
+  0%, 100% {
+    margin-top: 0px;
+  }
+  50% {
+    margin-top: -4px;
+  }
+}
+
+@keyframes hanar-btn-shimmer {
+  0%, 62% {
+    transform: translateX(-140%) skewX(-22deg);
+    opacity: 0;
+  }
+  70% {
+    opacity: 0.7;
+  }
+  100% {
+    transform: translateX(180%) skewX(-22deg);
+    opacity: 0;
+  }
+}
+
+@keyframes hanar-icon-compass {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(-12deg); }
+  55% { transform: rotate(10deg); }
+  80% { transform: rotate(-4deg); }
+}
+
+@keyframes hanar-icon-ring {
+  0%, 72%, 100% { transform: rotate(0deg); }
+  76% { transform: rotate(-16deg); }
+  80% { transform: rotate(14deg); }
+  84% { transform: rotate(-12deg); }
+  88% { transform: rotate(10deg); }
+  92% { transform: rotate(-4deg); }
 }
 
 .hanar-pin-radial__btn {
   position: absolute;
-  width: 56px;
-  height: 56px;
-  padding: 0 4px;
-  border-radius: 999px;
+  width: 64px;
+  height: 58px;
+  padding: 5px 4px 4px;
+  border-radius: 18px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 3px;
-  border: 2px solid rgba(255, 255, 255, 0.95);
-  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.18);
+  background: var(--btn-bg, #0f172a);
+  backdrop-filter: blur(14px) saturate(160%);
+  -webkit-backdrop-filter: blur(14px) saturate(160%);
+  border: 1.5px solid rgba(255, 255, 255, 0.42);
+  box-shadow:
+    0 12px 26px var(--btn-glow-strong, rgba(15, 23, 42, 0.24)),
+    0 4px 10px var(--btn-glow, rgba(15, 23, 42, 0.14)),
+    inset 0 1px 1px rgba(255, 255, 255, 0.42);
+  color: #ffffff;
   cursor: pointer;
   pointer-events: auto;
   text-decoration: none;
   font: 700 8.5px/1 system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
   letter-spacing: 0.015em;
   white-space: nowrap;
+  overflow: hidden;
   transform: translate(-50%, -50%);
-  transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.16s ease, filter 0.16s ease;
+  transition:
+    transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1),
+    filter 0.22s ease,
+    border-color 0.22s ease,
+    box-shadow 0.24s ease;
   z-index: 2;
 }
 
+/* Sweeping diagonal glass sheen */
+.hanar-pin-radial__btn::after {
+  content: '';
+  position: absolute;
+  inset: -4px auto -4px 0;
+  width: 36%;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.5) 50%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  pointer-events: none;
+  opacity: 0;
+}
+
 .hanar-business-map-pin--selected .hanar-pin-radial__btn {
-  animation: hanar-radial-btn-in 0.32s cubic-bezier(0.34, 1.45, 0.64, 1) both;
+  animation:
+    hanar-btn-squircle-in 0.44s cubic-bezier(0.22, 1.4, 0.36, 1) var(--btn-delay, 0.04s) both,
+    hanar-btn-float 3.2s ease-in-out var(--float-delay, 0.6s) infinite;
 }
 
-.hanar-pin-radial__btn:hover {
-  transform: translate(-50%, -50%) scale(1.1);
-  filter: brightness(1.04);
+.hanar-business-map-pin--selected .hanar-pin-radial__btn:not(.hanar-pin-radial__btn--disabled):not(.hanar-pin-radial__btn--close)::after {
+  animation: hanar-btn-shimmer 4.2s ease-in-out var(--shimmer-delay, 0.9s) infinite;
 }
 
-.hanar-pin-radial__btn:active {
-  transform: translate(-50%, -50%) scale(0.94);
+.hanar-pin-radial__icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45);
+  transition:
+    transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1),
+    background 0.22s ease;
 }
 
 .hanar-pin-radial__btn svg {
-  width: 17px;
-  height: 17px;
+  width: 15px;
+  height: 15px;
   display: block;
+  transition: transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
-.hanar-pin-radial__btn span {
+.hanar-pin-radial__label {
   display: block;
-  max-width: 50px;
+  max-width: 56px;
   overflow: hidden;
   text-overflow: ellipsis;
+  color: #ffffff;
+  text-shadow: 0 1px 2px rgba(15, 23, 42, 0.18);
+}
+
+.hanar-pin-radial__btn:not(.hanar-pin-radial__btn--disabled):hover {
+  transform: translate(-50%, -50%) scale(1.12) translateY(-3px);
+  filter: brightness(1.08) saturate(1.1);
+  border-color: rgba(255, 255, 255, 0.85);
+  box-shadow:
+    0 18px 34px var(--btn-glow-strong, rgba(15, 23, 42, 0.3)),
+    0 6px 14px rgba(15, 23, 42, 0.18),
+    inset 0 1px 1px rgba(255, 255, 255, 0.55);
+}
+
+.hanar-pin-radial__btn:not(.hanar-pin-radial__btn--disabled):hover .hanar-pin-radial__icon {
+  background: rgba(255, 255, 255, 0.32);
+  transform: scale(1.08);
+}
+
+.hanar-pin-radial__btn:not(.hanar-pin-radial__btn--disabled):active {
+  transform: translate(-50%, -50%) scale(0.92);
 }
 
 /* Directions — bottom-left */
 .hanar-pin-radial__btn--directions {
-  left: 70px;
-  top: 196px;
-  background: linear-gradient(135deg, #0d9488 0%, #0f766e 100%);
-  color: #ffffff;
-  box-shadow: 0 10px 22px rgba(13, 148, 136, 0.34);
-  animation-delay: 0.03s !important;
+  left: 78px;
+  top: 210px;
+  --from-x: 50px;
+  --from-y: -82px;
+  --btn-delay: 0.05s;
+  --float-delay: 0.65s;
+  --shimmer-delay: 0.9s;
+  --btn-bg: linear-gradient(145deg, #2dd4bf 0%, #0d9488 55%, #0f766e 100%);
+  --btn-glow: rgba(13, 148, 136, 0.28);
+  --btn-glow-strong: rgba(13, 148, 136, 0.45);
+}
+
+.hanar-business-map-pin--selected .hanar-pin-radial__btn--directions svg {
+  animation: hanar-icon-compass 3.4s ease-in-out 0.8s infinite;
+}
+
+.hanar-pin-radial__btn--directions:hover svg {
+  transform: translate(1px, -1px) scale(1.12);
 }
 
 /* View profile — right */
 .hanar-pin-radial__btn--profile {
-  left: 210px;
-  top: 112px;
-  background: linear-gradient(135deg, #ec4899 0%, #db2777 100%);
-  color: #ffffff;
-  box-shadow: 0 10px 22px rgba(219, 39, 119, 0.34);
-  animation-delay: 0.07s !important;
+  left: 222px;
+  top: 120px;
+  --from-x: -94px;
+  --from-y: 8px;
+  --btn-delay: 0.1s;
+  --float-delay: 1.15s;
+  --shimmer-delay: 1.5s;
+  --btn-bg: linear-gradient(145deg, #fb7185 0%, #e11d48 55%, #be185d 100%);
+  --btn-glow: rgba(190, 24, 93, 0.28);
+  --btn-glow-strong: rgba(190, 24, 93, 0.45);
+}
+
+.hanar-pin-radial__btn--profile:hover svg {
+  transform: scale(1.14);
 }
 
 /* Call — bottom-right */
 .hanar-pin-radial__btn--call {
-  left: 174px;
-  top: 196px;
-  background: linear-gradient(135deg, #16a34a 0%, #15803d 100%);
-  color: #ffffff;
-  box-shadow: 0 10px 22px rgba(22, 163, 74, 0.32);
-  animation-delay: 0.11s !important;
+  left: 178px;
+  top: 210px;
+  --from-x: -50px;
+  --from-y: -82px;
+  --btn-delay: 0.15s;
+  --float-delay: 1.65s;
+  --shimmer-delay: 2.1s;
+  --btn-bg: linear-gradient(145deg, #4ade80 0%, #16a34a 55%, #15803d 100%);
+  --btn-glow: rgba(22, 163, 74, 0.28);
+  --btn-glow-strong: rgba(22, 163, 74, 0.42);
+}
+
+.hanar-business-map-pin--selected .hanar-pin-radial__btn--call:not(.hanar-pin-radial__btn--disabled) svg {
+  animation: hanar-icon-ring 3.8s ease-in-out 1.1s infinite;
 }
 
 .hanar-pin-radial__btn--disabled {
-  background: #f1f5f9;
-  color: #94a3b8;
-  border-color: #e2e8f0;
-  box-shadow: 0 4px 10px rgba(15, 23, 42, 0.08);
+  background: linear-gradient(145deg, #e2e8f0 0%, #cbd5e1 100%);
+  color: #64748b;
+  border-color: rgba(255, 255, 255, 0.7);
+  box-shadow: 0 4px 10px rgba(15, 23, 42, 0.1);
   cursor: not-allowed;
   pointer-events: none;
 }
 
-/* Close — left */
-.hanar-pin-radial__btn--close {
-  left: 34px;
-  top: 112px;
-  width: 50px;
-  height: 50px;
-  background: #f8fafc;
-  color: #475569;
-  border-color: #e2e8f0;
-  box-shadow: 0 8px 18px rgba(15, 23, 42, 0.12);
-  animation-delay: 0.13s !important;
+.hanar-pin-radial__btn--disabled .hanar-pin-radial__icon {
+  background: rgba(100, 116, 139, 0.15);
+  color: #64748b;
 }
 
-.hanar-pin-radial__btn--close:hover {
-  background: #f1f5f9;
-  color: #0f172a;
+.hanar-pin-radial__btn--disabled .hanar-pin-radial__label {
+  color: #64748b;
+  text-shadow: none;
+}
+
+/* Close — left */
+.hanar-pin-radial__btn--close {
+  left: 30px;
+  top: 120px;
+  --from-x: 98px;
+  --from-y: 8px;
+  --btn-delay: 0.2s;
+  --float-delay: 2.1s;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  gap: 0;
+  border-radius: 999px;
+  --btn-bg: linear-gradient(145deg, #475569 0%, #1e293b 65%, #0f172a 100%);
+  --btn-glow: rgba(15, 23, 42, 0.18);
+  --btn-glow-strong: rgba(15, 23, 42, 0.34);
+}
+
+.hanar-pin-radial__btn--close .hanar-pin-radial__icon {
+  background: transparent;
+  box-shadow: none;
+}
+
+.hanar-pin-radial__btn--close .hanar-pin-radial__label {
+  display: none;
+}
+
+.hanar-pin-radial__btn--close:hover svg {
+  transform: rotate(90deg) scale(1.1);
 }
 
 .hanar-pin-radial__btn--close svg {
-  width: 15px;
-  height: 15px;
+  width: 16px;
+  height: 16px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hanar-business-map-pin--selected,
+  .hanar-business-map-pin--selected .hanar-business-map-pin__logo-wrap,
+  .hanar-business-map-pin--selected .hanar-business-map-pin__label-box,
+  .hanar-business-map-pin--selected .hanar-pin-radial,
+  .hanar-business-map-pin--selected .hanar-pin-radial__ring,
+  .hanar-business-map-pin--selected .hanar-pin-radial__ring::before,
+  .hanar-business-map-pin--selected .hanar-pin-radial__ring::after,
+  .hanar-business-map-pin--selected .hanar-pin-radial__orbit,
+  .hanar-business-map-pin--selected .hanar-pin-radial__btn,
+  .hanar-business-map-pin--selected .hanar-pin-radial__btn::after,
+  .hanar-business-map-pin--selected .hanar-pin-radial__btn svg {
+    animation: none !important;
+  }
 }
 
 .hanar-business-map-pin--selected .hanar-business-map-pin__card {

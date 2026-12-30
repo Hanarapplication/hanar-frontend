@@ -59,7 +59,7 @@ function buildRadialMenuHtml(
   labels?: BusinessPinOverlayLabels
 ) {
   const directionsLabel = escapeHtml(labels?.openInMaps || 'Directions');
-  const profileLabel = escapeHtml(labels?.viewProfile || 'View profile');
+  const profileLabel = escapeHtml(labels?.viewProfile || 'View page');
   const callLabel = escapeHtml(labels?.call || 'Call');
   const closeLabel = escapeHtml(labels?.close || 'Close');
   const directionsUrl = `https://www.google.com/maps/dir/?api=1&destination=${biz.lat},${biz.lon}`;
@@ -67,16 +67,18 @@ function buildRadialMenuHtml(
   const safeHref = profileHref ? escapeHtml(profileHref) : '#';
 
   const callBtn = phone
-    ? `<a href="tel:${escapeHtml(phone)}" class="hanar-pin-radial__btn hanar-pin-radial__btn--call" title="${callLabel}" aria-label="${callLabel}" data-radial-action="call">${ICON_PHONE}<span>${callLabel}</span></a>`
-    : `<span class="hanar-pin-radial__btn hanar-pin-radial__btn--call hanar-pin-radial__btn--disabled" title="${callLabel}" aria-disabled="true">${ICON_PHONE}<span>${callLabel}</span></span>`;
+    ? `<a href="tel:${escapeHtml(phone)}" class="hanar-pin-radial__btn hanar-pin-radial__btn--call" title="${callLabel}" aria-label="${callLabel}" data-radial-action="call"><span class="hanar-pin-radial__icon">${ICON_PHONE}</span><span class="hanar-pin-radial__label">${callLabel}</span></a>`
+    : `<span class="hanar-pin-radial__btn hanar-pin-radial__btn--call hanar-pin-radial__btn--disabled" title="${callLabel}" aria-disabled="true"><span class="hanar-pin-radial__icon">${ICON_PHONE}</span><span class="hanar-pin-radial__label">${callLabel}</span></span>`;
 
   return `
-    <div class="hanar-pin-radial__ring" aria-hidden="true"></div>
+    <div class="hanar-pin-radial__ring" aria-hidden="true">
+      <span class="hanar-pin-radial__orbit"></span>
+    </div>
     <div class="hanar-pin-radial" data-radial-menu>
-      <a href="${escapeHtml(directionsUrl)}" target="_blank" rel="noopener noreferrer" class="hanar-pin-radial__btn hanar-pin-radial__btn--directions" title="${directionsLabel}" aria-label="${directionsLabel}" data-radial-action="directions">${ICON_DIRECTIONS}<span>${directionsLabel}</span></a>
-      <a href="${safeHref}" class="hanar-pin-radial__btn hanar-pin-radial__btn--profile" title="${profileLabel}" aria-label="${profileLabel}" data-radial-action="profile">${ICON_PROFILE}<span>${profileLabel}</span></a>
+      <a href="${escapeHtml(directionsUrl)}" target="_blank" rel="noopener noreferrer" class="hanar-pin-radial__btn hanar-pin-radial__btn--directions" title="${directionsLabel}" aria-label="${directionsLabel}" data-radial-action="directions"><span class="hanar-pin-radial__icon">${ICON_DIRECTIONS}</span><span class="hanar-pin-radial__label">${directionsLabel}</span></a>
+      <a href="${safeHref}" class="hanar-pin-radial__btn hanar-pin-radial__btn--profile" title="${profileLabel}" aria-label="${profileLabel}" data-radial-action="profile"><span class="hanar-pin-radial__icon">${ICON_PROFILE}</span><span class="hanar-pin-radial__label">${profileLabel}</span></a>
       ${callBtn}
-      <button type="button" class="hanar-pin-radial__btn hanar-pin-radial__btn--close" title="${closeLabel}" aria-label="${closeLabel}" data-radial-action="close">${ICON_CLOSE}<span>${closeLabel}</span></button>
+      <button type="button" class="hanar-pin-radial__btn hanar-pin-radial__btn--close" title="${closeLabel}" aria-label="${closeLabel}" data-radial-action="close"><span class="hanar-pin-radial__icon">${ICON_CLOSE}</span><span class="hanar-pin-radial__label">${closeLabel}</span></button>
     </div>
   `;
 }
@@ -112,7 +114,15 @@ export function createBusinessPinOverlay(
     setSelected(selected: boolean) {
       this.selected = selected;
       if (!this.div) return;
+      const panes = this.getPanes();
+      const targetPane = selected ? panes?.floatPane : panes?.overlayMouseTarget;
+      if (targetPane && this.div.parentElement !== targetPane) {
+        targetPane.appendChild(this.div);
+      }
       this.div.classList.toggle('hanar-business-map-pin--selected', selected);
+      if (selected) {
+        this.requestDraw();
+      }
     }
 
     updateBusiness(next: BusinessMapPinData) {
@@ -289,7 +299,9 @@ export function createBusinessPinOverlay(
         }
       });
 
-      this.getPanes()?.overlayMouseTarget.appendChild(this.div);
+      const panes = this.getPanes();
+      const targetPane = this.selected ? panes?.floatPane : panes?.overlayMouseTarget;
+      targetPane?.appendChild(this.div);
     }
 
     draw() {
