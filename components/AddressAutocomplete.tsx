@@ -42,7 +42,7 @@ type AddressAutocompleteProps = {
   onBlur?: () => void;
 };
 
-const DEBOUNCE_MS = 180;
+const DEBOUNCE_MS = 100;
 const DROPDOWN_GAP_PX = 4;
 const CLIENT_CACHE_MAX = 100;
 const CLIENT_CACHE_TTL_MS = 5 * 60 * 1000;

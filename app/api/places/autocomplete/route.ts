@@ -60,7 +60,7 @@ export async function GET(req: Request) {
     const input = searchParams.get('input')?.trim();
     const types = searchParams.get('types') || 'geocode'; // geocode = addresses + places; (cities) = cities only
 
-    if (!input || input.length < 2) {
+    if (!input || input.length < 1) {
       return NextResponse.json({ predictions: [] }, { status: 200 });
     }
 

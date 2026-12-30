@@ -2461,6 +2461,7 @@ function BusinessesPageContent() {
                     : t(effectiveLang, 'Search location...')
                 }
                 mode="locality"
+                minLength={1}
                 dropdownPlacement="under-search"
                 className="min-w-0 flex-1"
                 inputClassName="w-full border-0 bg-transparent px-0 py-2.5 text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-0 dark:text-slate-100 dark:placeholder:text-slate-500"
