@@ -1,0 +1,1191 @@
+[
+  {
+    "title": "How do you help kids keep their heritage language alive when living abroad?",
+    "body": "At home they hear both languages, but since starting school they mostly reply in English.",
+    "authorIndex": 32,
+    "language": "en",
+    "tags": [
+      "culture",
+      "family",
+      "bilingual",
+      "parenting",
+      "question",
+      "en"
+    ],
+    "comments": [
+      {
+        "body": "Stick to one parent/one language consistently if you can.",
+        "authorIndex": 0
+      },
+      {
+        "body": "Weekend heritage schools and video calls with grandparents make a huge difference.",
+        "authorIndex": 8
+      },
+      {
+        "body": "Make it fun with cartoons, music, and cooking together in the home language.",
+        "authorIndex": 16
+      }
+    ],
+    "likeCount": 18
+  },
+  {
+    "title": "كيف تتأكد من أن مستشار الهجرة أو المحامي حقيقي وليس محتالاً؟",
+    "body": "كثرت الإعلانات على مواقع التواصل عن «ضمان الفيزا» وأخشى الوقوع في الاحتيال.",
+    "authorIndex": 34,
+    "language": "ar",
+    "tags": [
+      "scams",
+      "safety",
+      "immigration",
+      "community",
+      "question",
+      "ar"
+    ],
+    "comments": [
+      {
+        "body": "لا يوجد أي محامي يستطيع ضمان نتيجة الفيزا أو اللجوء.",
+        "authorIndex": 2
+      },
+      {
+        "body": "تحقق من رقم الترخيص في نقابة المحامين أو السجل الحكومي الرسمي.",
+        "authorIndex": 10
+      },
+      {
+        "body": "لا تدفع نقداً بدون عقد رسمي مكتوب وإيصالات واضحة.",
+        "authorIndex": 18
+      }
+    ],
+    "likeCount": 19
+  },
+  {
+    "title": "¿Cómo celebran las tradiciones y fiestas de su país viviendo en el extranjero?",
+    "body": "Quiero que mis hijos no pierdan la conexión con nuestra cultura.",
+    "authorIndex": 232,
+    "language": "es",
+    "tags": [
+      "culture",
+      "traditions",
+      "family",
+      "community",
+      "question",
+      "es"
+    ],
+    "comments": [
+      {
+        "body": "Nos reunimos con otras familias latinas para hacer comida típica y música.",
+        "authorIndex": 100
+      },
+      {
+        "body": "Les explicamos a sus amigos del colegio sobre nuestras fiestas.",
+        "authorIndex": 101
+      },
+      {
+        "body": "Creamos pequeños rituales en casa para cada fecha especial.",
+        "authorIndex": 102
+      }
+    ],
+    "likeCount": 20
+  },
+  {
+    "title": "在国外怎么避免假冒移民局、税务局或领事馆的诈骗电话？",
+    "body": "最近接到说我签证出问题的自动语音电话，听起来很吓人。",
+    "authorIndex": 36,
+    "language": "zh",
+    "tags": [
+      "scams",
+      "safety",
+      "immigration",
+      "tips",
+      "question",
+      "zh"
+    ],
+    "comments": [
+      {
+        "body": "官方机构一般不会通过电话威胁立刻逮捕或要求礼品卡转账。",
+        "authorIndex": 4
+      },
+      {
+        "body": "直接挂断，然后自己去官网查找官方电话核实。",
+        "authorIndex": 12
+      },
+      {
+        "body": "千万不要在陌生来电里透露护照号、SSN或银行卡信息。",
+        "authorIndex": 20
+      }
+    ],
+    "likeCount": 21
+  },
+  {
+    "title": "وقتی در کشور جدید دلتنگ خانواده و فرهنگ خود می‌شوید چه کار می‌کنید؟",
+    "body": "سال اول است که دور از خانه هستم و روزهای تعطیل سخت‌تر می‌گذرد.",
+    "authorIndex": 39,
+    "language": "fa",
+    "tags": [
+      "culture",
+      "community",
+      "homesickness",
+      "life",
+      "question",
+      "fa"
+    ],
+    "comments": [
+      {
+        "body": "با گروه‌های فرهنگی محلی آشنا شوید و در برنامه‌ها شرکت کنید.",
+        "authorIndex": 7
+      },
+      {
+        "body": "یک روتین تماس ویدیویی منظم با خانواده بگذارید.",
+        "authorIndex": 15
+      },
+      {
+        "body": "پختن غذای خانگی و ساختن دوستی‌های جدید خیلی کمک می‌کند.",
+        "authorIndex": 23
+      }
+    ],
+    "likeCount": 22
+  },
+  {
+    "title": "Yurt dışında çocuklarımıza kendi dilimizi ve kültürümüzü nasıl sevdirebiliriz?",
+    "body": "Okul başlayınca Türkçe konuşmak istememeye başladılar.",
+    "authorIndex": 38,
+    "language": "tr",
+    "tags": [
+      "culture",
+      "family",
+      "bilingual",
+      "parenting",
+      "question",
+      "tr"
+    ],
+    "comments": [
+      {
+        "body": "Evde Türkçe kitap, şarkı ve çizgi filmleri günlük rutine ekleyin.",
+        "authorIndex": 6
+      },
+      {
+        "body": "Aynı yaştaki Türk ailelerle buluşmalar çok işe yarıyor.",
+        "authorIndex": 14
+      },
+      {
+        "body": "Hata yaptıklarında düzeltmek yerine konuşmalarını teşvik edin.",
+        "authorIndex": 22
+      }
+    ],
+    "likeCount": 23
+  },
+  {
+    "title": "Как находить друзей не только внутри своей диаспоры, но и среди местных?",
+    "body": "Хочется лучше интегрироваться и практиковать язык.",
+    "authorIndex": 33,
+    "language": "ru",
+    "tags": [
+      "community",
+      "social",
+      "integration",
+      "life",
+      "question",
+      "ru"
+    ],
+    "comments": [
+      {
+        "body": "Клубы по интересам: спорт, бег, настольные игры, походы.",
+        "authorIndex": 1
+      },
+      {
+        "body": "Волонтерство на выходных помогает быстро влиться в сообщество.",
+        "authorIndex": 9
+      },
+      {
+        "body": "Не бойтесь пригласить соседа или коллегу на кофе.",
+        "authorIndex": 17
+      }
+    ],
+    "likeCount": 24
+  },
+  {
+    "title": "해외에서 한국 식재료와 양념을 알뜰하게 구하는 노하우가 있을까요?",
+    "body": "일반 마트엔 없는 게 많고, 아시안 마트도 가격 차이가 크더라고요.",
+    "authorIndex": 35,
+    "language": "ko",
+    "tags": [
+      "culture",
+      "food",
+      "groceries",
+      "tips",
+      "question",
+      "ko"
+    ],
+    "comments": [
+      {
+        "body": "쌀·간장·고추장처럼 오래 두고 먹는 건 세일 때 쟁여두세요.",
+        "authorIndex": 3
+      },
+      {
+        "body": "온라인 배송이나 냉동 식재료도 의외로 가성비가 좋습니다.",
+        "authorIndex": 11
+      },
+      {
+        "body": "동네 한인 커뮤니티에서 공동구매 정보도 공유해요.",
+        "authorIndex": 19
+      }
+    ],
+    "likeCount": 25
+  },
+  {
+    "title": "海外で日本の味や行事を子どもたちにどう伝えていますか？",
+    "body": "お正月や七夕など、現地では感じにくい季節感があります。",
+    "authorIndex": 37,
+    "language": "ja",
+    "tags": [
+      "culture",
+      "traditions",
+      "family",
+      "community",
+      "question",
+      "ja"
+    ],
+    "comments": [
+      {
+        "body": "手巻き寿司や節分など、一緒に作れる行事は子どもも喜びます。",
+        "authorIndex": 5
+      },
+      {
+        "body": "日本語の絵本や補習校のイベントも良いきっかけになります。",
+        "authorIndex": 13
+      },
+      {
+        "body": "現地の友達を招いて紹介すると子ども自身も誇りに思うようです。",
+        "authorIndex": 21
+      }
+    ],
+    "likeCount": 26
+  },
+  {
+    "title": "Comment reconnaître une arnaque de \"faux consultant en immigration\" ?",
+    "body": "Certaines pages promettent un visa garanti contre paiement rapide.",
+    "authorIndex": 233,
+    "language": "fr",
+    "tags": [
+      "scams",
+      "safety",
+      "immigration",
+      "community",
+      "question",
+      "fr"
+    ],
+    "comments": [
+      {
+        "body": "Vérifiez toujours l'enregistrement officiel (avocat ou consultant agréé).",
+        "authorIndex": 103
+      },
+      {
+        "body": "Méfiez-vous des demandes de paiement par virement instantané ou crypto.",
+        "authorIndex": 104
+      },
+      {
+        "body": "Exigez un contrat écrit avant de partager vos documents personnels.",
+        "authorIndex": 105
+      }
+    ],
+    "likeCount": 27
+  },
+  {
+    "title": "Wie feiert ihr kulturelle Feste aus der Heimat im neuen Land?",
+    "body": "Manchmal fühlt es sich seltsam an, wenn niemand um einen herum das Fest kennt.",
+    "authorIndex": 234,
+    "language": "de",
+    "tags": [
+      "culture",
+      "traditions",
+      "community",
+      "life",
+      "question",
+      "de"
+    ],
+    "comments": [
+      {
+        "body": "Wir laden Nachbarn und Freunde ein — fast alle freuen sich über neues Essen!",
+        "authorIndex": 106
+      },
+      {
+        "body": "Lokale Kulturvereine organisieren oft tolle gemeinsame Feste.",
+        "authorIndex": 107
+      },
+      {
+        "body": "Kleine Dekoration zu Hause macht für Kinder einen großen Unterschied.",
+        "authorIndex": 108
+      }
+    ],
+    "likeCount": 28
+  },
+  {
+    "title": "Qual è il miglior modo per trovare negozi con ingredienti del proprio paese?",
+    "body": "Mi mancano alcuni prodotti tipici che al supermercato non esistono.",
+    "authorIndex": 235,
+    "language": "it",
+    "tags": [
+      "culture",
+      "food",
+      "groceries",
+      "community",
+      "question",
+      "it"
+    ],
+    "comments": [
+      {
+        "body": "Cerca mercati etnici e gruppi locali su social/Hanar.",
+        "authorIndex": 109
+      },
+      {
+        "body": "Molti negozi spediscono anche prodotti secchi in tutto il paese.",
+        "authorIndex": 110
+      },
+      {
+        "body": "Chiedi nei ristoranti della tua comunità dove fanno la spesa.",
+        "authorIndex": 111
+      }
+    ],
+    "likeCount": 29
+  },
+  {
+    "title": "Como lidar com a saudade no primeiro ano morando em outro país?",
+    "body": "Tem dias em que tudo parece mais difícil e longe de casa.",
+    "authorIndex": 236,
+    "language": "pt",
+    "tags": [
+      "community",
+      "homesickness",
+      "life",
+      "support",
+      "question",
+      "pt"
+    ],
+    "comments": [
+      {
+        "body": "É completamente normal passar por altos e baixos no primeiro ano.",
+        "authorIndex": 112
+      },
+      {
+        "body": "Crie pequenas rotinas novas que te façam gostar do seu bairro.",
+        "authorIndex": 113
+      },
+      {
+        "body": "Mantenha contato com a família, mas também saia para conhecer pessoas novas.",
+        "authorIndex": 114
+      }
+    ],
+    "likeCount": 30
+  },
+  {
+    "title": "Jak wychowywać dziecko dwujęzycznie za granicą bez presji?",
+    "body": "Martwię się, że dziecko zacznie mieszać oba języki.",
+    "authorIndex": 237,
+    "language": "pl",
+    "tags": [
+      "culture",
+      "family",
+      "bilingual",
+      "parenting",
+      "question",
+      "pl"
+    ],
+    "comments": [
+      {
+        "body": "Mieszanie języków na początku jest naturalne — nie zniechęcaj się.",
+        "authorIndex": 115
+      },
+      {
+        "body": "Czytajcie razem polskie książki każdego wieczoru.",
+        "authorIndex": 116
+      },
+      {
+        "body": "Sobota w polskiej szkole to świetny kontakt z rówieśnikami.",
+        "authorIndex": 117
+      }
+    ],
+    "likeCount": 31
+  },
+  {
+    "title": "Unde găsiți grupuri locale pentru voluntariat și socializare?",
+    "body": "Lucrez remote și vreau să cunosc oameni noi în oraș.",
+    "authorIndex": 238,
+    "language": "ro",
+    "tags": [
+      "community",
+      "social",
+      "volunteering",
+      "newcomer",
+      "question",
+      "ro"
+    ],
+    "comments": [
+      {
+        "body": "Bibliotecile locale, centrele comunitare și aplicații ca Meetup sunt excelente.",
+        "authorIndex": 118
+      },
+      {
+        "body": "Voluntariatul la bănci de alimente sau evenimente locale leagă prietenii rapid.",
+        "authorIndex": 119
+      },
+      {
+        "body": "Începe cu ceva mic o dată pe săptămână.",
+        "authorIndex": 120
+      }
+    ],
+    "likeCount": 32
+  },
+  {
+    "title": "Πώς μπορώ να διατηρήσω την ελληνική γλώσσα στα παιδιά μου στο εξωτερικό;",
+    "body": "Στο σχολείο μιλούν μόνο τη γλώσσα της χώρας.",
+    "authorIndex": 121,
+    "language": "el",
+    "tags": [
+      "culture",
+      "family",
+      "bilingual",
+      "parenting",
+      "question",
+      "el"
+    ],
+    "comments": [
+      {
+        "body": "Μιλάμε σταθερά ελληνικά στο σπίτι και βλέπουμε ελληνικές παιδικές σειρές.",
+        "authorIndex": 122
+      },
+      {
+        "body": "Οι βιντεοκλήσεις με παππούδες βοηθούν πολύ.",
+        "authorIndex": 123
+      },
+      {
+        "body": "Ένα ελληνικό σχολείο το Σαββατοκύριακο κάνει μεγάλη διαφορά.",
+        "authorIndex": 206
+      }
+    ],
+    "likeCount": 33
+  },
+  {
+    "title": "איך מזהים הודעות phishing שמתחזות לרשויות הגירה או משטרה?",
+    "body": "קיבלתי SMS שמאיים בבעיות בוויזה אם לא אלחץ על קישור.",
+    "authorIndex": 124,
+    "language": "he",
+    "tags": [
+      "scams",
+      "safety",
+      "community",
+      "tips",
+      "question",
+      "he"
+    ],
+    "comments": [
+      {
+        "body": "רשויות רשמיות לא מאיימות בהודעת SMS ולא מבקשות תשלום דרך קישור חשוד.",
+        "authorIndex": 125
+      },
+      {
+        "body": "אל תלחצו על הקישור — בדקו ישירות באתר הממשלתי הרשמי.",
+        "authorIndex": 126
+      },
+      {
+        "body": "שתפו בקהילה כדי להזהיר גם אחרים.",
+        "authorIndex": 207
+      }
+    ],
+    "likeCount": 34
+  },
+  {
+    "title": "विदेश में दिवाली, होली या ईद जैसे त्योहार बच्चों के साथ कैसे मनाते हैं?",
+    "body": "चाहता हूँ कि बच्चे अपनी जड़ों और संस्कृति से जुड़े रहें।",
+    "authorIndex": 239,
+    "language": "hi",
+    "tags": [
+      "culture",
+      "traditions",
+      "family",
+      "community",
+      "question",
+      "hi"
+    ],
+    "comments": [
+      {
+        "body": "पड़ोस के परिवारों को बुलाकर छोटी potluck पार्टी रखें।",
+        "authorIndex": 127
+      },
+      {
+        "body": "घर सजाएं और बच्चों के साथ मिठाई या पकवान बनाएं।",
+        "authorIndex": 128
+      },
+      {
+        "body": "स्थानीय cultural associations के कार्यक्रमों में जरूर जाएं।",
+        "authorIndex": 129
+      }
+    ],
+    "likeCount": 35
+  },
+  {
+    "title": "নতুন দেশে এসে প্রথম দিকের একাকিত্ব কীভাবে কাটানো যায়?",
+    "body": "পরিবার থেকে দূরে থাকায় প্রথম বছরটা একটু কঠিন লাগছে।",
+    "authorIndex": 240,
+    "language": "bn",
+    "tags": [
+      "community",
+      "homesickness",
+      "social",
+      "life",
+      "question",
+      "bn"
+    ],
+    "comments": [
+      {
+        "body": "সপ্তাহে অন্তত একদিন community meetup বা hobby group-এ যান।",
+        "authorIndex": 130
+      },
+      {
+        "body": "নিজের শহরের স্থানীয় সাংস্কৃতিক সংগঠনের সাথে যুক্ত হন।",
+        "authorIndex": 131
+      },
+      {
+        "body": "नियमित ব্যায়াম और बाहरी वॉक मन को काफी হালকা রাখে।",
+        "authorIndex": 132
+      }
+    ],
+    "likeCount": 36
+  },
+  {
+    "title": "புதிய நாட்டில் நமது பாரம்பரிய உணவுப் பொருட்கள் எங்கே கிடைக்கும்?",
+    "body": "சமையலுக்கு வேண்டிய மசாலா மற்றும் அரிசி வகைகள் தேடுகிறேன்.",
+    "authorIndex": 241,
+    "language": "ta",
+    "tags": [
+      "culture",
+      "food",
+      "groceries",
+      "community",
+      "question",
+      "ta"
+    ],
+    "comments": [
+      {
+        "body": "உள்ளூர் Indian/Asian grocery கடைகளை முதலில் பார்க்கவும்.",
+        "authorIndex": 133
+      },
+      {
+        "body": "மொத்தமாக வாங்கினால் விலை குறைவாக கிடைக்கும்.",
+        "authorIndex": 134
+      },
+      {
+        "body": "அக்கம்பக்கத்து குடும்பங்களிடம் எந்த கடை fresh என்று கேட்டுத் தெரிந்துகொள்ளலாம்.",
+        "authorIndex": 135
+      }
+    ],
+    "likeCount": 18
+  },
+  {
+    "title": "ਵਿਦੇਸ਼ ਵਿੱਚ immigration scams ਤੋਂ ਕਿਵੇਂ ਬਚੀਏ?",
+    "body": "ਬਹੁਤ ਸਾਰੇ ਲੋਕ ਸੋਸ਼ਲ ਮੀਡੀਆ ਤੇ ਗਾਰੰਟੀ ਨਾਲ visa ਲਗਵਾਉਣ ਦੇ ਦਾਅਵੇ ਕਰਦੇ ਹਨ।",
+    "authorIndex": 242,
+    "language": "pa",
+    "tags": [
+      "scams",
+      "safety",
+      "immigration",
+      "community",
+      "question",
+      "pa"
+    ],
+    "comments": [
+      {
+        "body": "ਕੋਈ ਵੀ lawyer ਜਾਂ consultant visa ਦੀ 100% guarantee ਨਹੀਂ ਦੇ ਸਕਦਾ।",
+        "authorIndex": 136
+      },
+      {
+        "body": "ਸਰਕਾਰੀ ਵੈੱਬਸਾਈਟ ਤੇ consultant ਦਾ license number ਜ਼ਰੂਰ check ਕਰੋ।",
+        "authorIndex": 137
+      },
+      {
+        "body": "ਲਿਖਤੀ contract ਤੋਂ ਬਿਨਾਂ ਕਦੇ ਵੀ cash payment ਨਾ ਕਰੋ।",
+        "authorIndex": 138
+      }
+    ],
+    "likeCount": 19
+  },
+  {
+    "title": "پردیس میں بچوں کو اپنی مادری زبان کیسے سکھائی جائے؟",
+    "body": "اسکول کے بعد بچے زیادہ تر مقامی زبان ہی بولتے ہیں۔",
+    "authorIndex": 243,
+    "language": "ur",
+    "tags": [
+      "culture",
+      "family",
+      "bilingual",
+      "parenting",
+      "question",
+      "ur"
+    ],
+    "comments": [
+      {
+        "body": "گھر میں مستقل طور پر اپنی زبان بولنے کا ماحول بنائیں۔",
+        "authorIndex": 139
+      },
+      {
+        "body": "دادی نانی کے ساتھ باقاعدہ ویڈیو کالز مدد دیتی ہیں۔",
+        "authorIndex": 140
+      },
+      {
+        "body": "کہانیاں اور cartoons کے ذریعے زبان سیکھنا آسان ہوتا ہے۔",
+        "authorIndex": 141
+      }
+    ],
+    "likeCount": 20
+  },
+  {
+    "title": "په نوي هېواد کې د کلتوري او ټولنیزو پروګرامونو ګټه څه ده؟",
+    "body": "غواړم خپلې کورنۍ ته د ملګرتیا او ملاتړ یوه ښه شبکه جوړه کړم.",
+    "authorIndex": 142,
+    "language": "ps",
+    "tags": [
+      "culture",
+      "community",
+      "family",
+      "support",
+      "question",
+      "ps"
+    ],
+    "comments": [
+      {
+        "body": "د ماشومانو لپاره د خپلې ژبې او کلتور ژوندي ساتلو ښه لار ده.",
+        "authorIndex": 143
+      },
+      {
+        "body": "د کار، کور او ښوونځي په اړه ګټورې تجربې شریکېږي.",
+        "authorIndex": 144
+      },
+      {
+        "body": "له یوازېتوب څخه د خلاصون غوره وسیله ده.",
+        "authorIndex": 213
+      }
+    ],
+    "likeCount": 21
+  },
+  {
+    "title": "Li welatên nû em çawa dikarin cejnên xwe bi zarokan re pîroz bikin?",
+    "body": "Em dixwazin zarokên me girêdana xwe bi çanda me re biparêzin.",
+    "authorIndex": 244,
+    "language": "ku",
+    "tags": [
+      "culture",
+      "traditions",
+      "family",
+      "community",
+      "question",
+      "ku"
+    ],
+    "comments": [
+      {
+        "body": "Bi malbatên civakê re li hev kom bibin û xwarinên kevneşopî çêkin.",
+        "authorIndex": 145
+      },
+      {
+        "body": "Mûzîk û çîrokên kurdî bixin nav jiyana rojane.",
+        "authorIndex": 146
+      },
+      {
+        "body": "Hevalên wan ên dibistanê jî carinan dawet bikin.",
+        "authorIndex": 147
+      }
+    ],
+    "likeCount": 22
+  },
+  {
+    "title": "Bagaimana cara tetap dekat dengan komunitas tanpa menutup diri dari warga lokal?",
+    "body": "Saya ingin punya teman dari berbagai latar belakang.",
+    "authorIndex": 245,
+    "language": "id",
+    "tags": [
+      "community",
+      "social",
+      "integration",
+      "life",
+      "question",
+      "id"
+    ],
+    "comments": [
+      {
+        "body": "Ikut klub hobi lokal seperti olahraga, memasak, atau kelas bahasa.",
+        "authorIndex": 148
+      },
+      {
+        "body": "Ajak tetangga atau rekan kerja mengobrol santai.",
+        "authorIndex": 149
+      },
+      {
+        "body": "Menjadi relawan juga cara bagus untuk belajar budaya setempat.",
+        "authorIndex": 150
+      }
+    ],
+    "likeCount": 23
+  },
+  {
+    "title": "Macam mana nak elak penipuan telefon yang menyamar sebagai pihak imigresen?",
+    "body": "Baru-baru ini ada panggilan kata dokumen saya bermasalah.",
+    "authorIndex": 151,
+    "language": "ms",
+    "tags": [
+      "scams",
+      "safety",
+      "immigration",
+      "tips",
+      "question",
+      "ms"
+    ],
+    "comments": [
+      {
+        "body": "Letak telefon dan semak sendiri melalui laman web rasmi.",
+        "authorIndex": 152
+      },
+      {
+        "body": "Jangan sekali-kali beri maklumat peribadi atau bayar melalui pautan pelik.",
+        "authorIndex": 153
+      },
+      {
+        "body": "Agensi kerajaan biasanya hantar surat rasmi, bukan ugut melalui telefon.",
+        "authorIndex": 216
+      }
+    ],
+    "likeCount": 24
+  },
+  {
+    "title": "Làm sao giúp con sinh ra ở nước ngoài vẫn nói được tiếng Việt?",
+    "body": "Các bé hiểu nhưng ngại trả lời bằng tiếng Việt.",
+    "authorIndex": 246,
+    "language": "vi",
+    "tags": [
+      "culture",
+      "family",
+      "bilingual",
+      "parenting",
+      "question",
+      "vi"
+    ],
+    "comments": [
+      {
+        "body": "Bố mẹ kiên trì nói tiếng Việt ở nhà mỗi ngày.",
+        "authorIndex": 154
+      },
+      {
+        "body": "Cho bé gọi video với ông bà và nghe truyện thiếu nhi tiếng Việt.",
+        "authorIndex": 155
+      },
+      {
+        "body": "Kết bạn với các gia đình Việt có con cùng lứa tuổi.",
+        "authorIndex": 156
+      }
+    ],
+    "likeCount": 25
+  },
+  {
+    "title": "มีวิธีหาเพื่อนใหม่ในต่างแดนสำหรับคนทำงานที่บ้านไหม?",
+    "body": "อยู่คนเดียวแล้วรู้สึกเหงามากในช่วงปีแรก",
+    "authorIndex": 157,
+    "language": "th",
+    "tags": [
+      "community",
+      "social",
+      "homesickness",
+      "life",
+      "question",
+      "th"
+    ],
+    "comments": [
+      {
+        "body": "ลองเข้ากลุ่มงานอดิเรกหรือออกกำลังกายแถวบ้าน",
+        "authorIndex": 158
+      },
+      {
+        "body": "ไปงานเทศกาลชุมชนหรืองานอาสาสมัครสุดสัปดาห์",
+        "authorIndex": 159
+      },
+      {
+        "body": "ทักทายเพื่อนบ้านหรือร้านกาแฟประจำบ่อยๆ จะช่วยให้สนิทง่ายขึ้น",
+        "authorIndex": 218
+      }
+    ],
+    "likeCount": 26
+  },
+  {
+    "title": "နိုင်ငံခြားမှာ မိမိရိုးရာအစားအစာ ချက်ပြုတ်ဖို့ ပစ္စည်းတွေ ဘယ်မှာရှာရမလဲ?",
+    "body": "အိမ်လွမ်းတဲ့အခါ ကိုယ့်ရိုးရာဟင်းလျာ ချက်စားချင်လို့ပါ။",
+    "authorIndex": 160,
+    "language": "my",
+    "tags": [
+      "culture",
+      "food",
+      "groceries",
+      "community",
+      "question",
+      "my"
+    ],
+    "comments": [
+      {
+        "body": "အာရှဆိုင် (Asian grocery) တွေမှာ အများကြီး ဝယ်လို့ရပါတယ်။",
+        "authorIndex": 161
+      },
+      {
+        "body": "အခြောက်အခြမ်းတွေကို တစ်ခါတည်း စုဝယ်ထားရင် ပိုသက်သာတယ်။",
+        "authorIndex": 162
+      },
+      {
+        "body": "ဒေသခံအသိုင်းအဝိုင်း group တွေမှာ ဆိုင်ကောင်းလေးတွေ မေးကြည့်နိုင်ပါတယ်။",
+        "authorIndex": 219
+      }
+    ],
+    "likeCount": 27
+  },
+  {
+    "title": "विदेशमा नक्कली एजेन्ट वा ठगीबाट बच्न के जाँच्नुपर्छ?",
+    "body": "केही विज्ञापनहरूले छिट्टै भिसा दिलाइदिने वाचा गर्छन्।",
+    "authorIndex": 163,
+    "language": "ne",
+    "tags": [
+      "scams",
+      "safety",
+      "immigration",
+      "community",
+      "question",
+      "ne"
+    ],
+    "comments": [
+      {
+        "body": "कसैले पनि भिसाको १००% ग्यारेन्टी दिन सक्दैन।",
+        "authorIndex": 164
+      },
+      {
+        "body": "वकील वा सल्लाहकारको आधिकारिक दर्ता नम्बर जाँच्नुहोस्।",
+        "authorIndex": 165
+      },
+      {
+        "body": "लिखित सम्झौता बिना कहिल्यै पैसा नपठाउनुहोस्।",
+        "authorIndex": 220
+      }
+    ],
+    "likeCount": 28
+  },
+  {
+    "title": "በውጭ ሀገር ሆነው ባህላዊ በዓላትን ከልጆች ጋር እንዴት ያከብራሉ?",
+    "body": "ልጆቼ ባህላችንን እና ቋንቋችንን እንዲወዱ እፈልጋለሁ።",
+    "authorIndex": 247,
+    "language": "am",
+    "tags": [
+      "culture",
+      "traditions",
+      "family",
+      "community",
+      "question",
+      "am"
+    ],
+    "comments": [
+      {
+        "body": "ከሌሎች ቤተሰቦች ጋር ተሰብስቦ ባህላዊ ምግብ ማዘጋጀት ደስ ይላል።",
+        "authorIndex": 166
+      },
+      {
+        "body": "ቤትን ማስጌጥ እና ታሪኮችን ማጋራት ትልቅ ትዝታ ይፈጥራል።",
+        "authorIndex": 167
+      },
+      {
+        "body": "የማህበረሰቡ በዓል ፕሮግራሞች ላይ መሳተፍም ጥሩ ነው።",
+        "authorIndex": 168
+      }
+    ],
+    "likeCount": 29
+  },
+  {
+    "title": "Sidee loo ilaaliyaa luqadda hooyo marka carruurtu ku korayaan qurbaha?",
+    "body": "Guriga way ku fahmaan laakiin dibadda ayey afka kale doorbidaan.",
+    "authorIndex": 248,
+    "language": "so",
+    "tags": [
+      "culture",
+      "family",
+      "bilingual",
+      "parenting",
+      "question",
+      "so"
+    ],
+    "comments": [
+      {
+        "body": "Guriga si joogto ah ugula hadal afka hooyo.",
+        "authorIndex": 169
+      },
+      {
+        "body": "Wicitaannada maqalka iyo muuqaalka ee ehelka aad ayey u caawiyaan.",
+        "authorIndex": 170
+      },
+      {
+        "body": "U aqri sheekooyin oo u raadi saaxiibbo isku dhaqan ah.",
+        "authorIndex": 171
+      }
+    ],
+    "likeCount": 30
+  },
+  {
+    "title": "Jinsi ya kukabiliana na upweke mwaka wa kwanza ugenini?",
+    "body": "Mara nyingine nakumbuka nyumbani sana hasa mwishoni mwa wiki.",
+    "authorIndex": 172,
+    "language": "sw",
+    "tags": [
+      "community",
+      "homesickness",
+      "social",
+      "life",
+      "question",
+      "sw"
+    ],
+    "comments": [
+      {
+        "body": "Jiunge na vikundi vya jamii au michezo ya karibu.",
+        "authorIndex": 173
+      },
+      {
+        "body": "Weka ratiba ya kuzungumza na familia yako nyumbani.",
+        "authorIndex": 174
+      },
+      {
+        "body": "Kujitolea katika matukio ya mtaani hukusaidia kupata marafiki wapya.",
+        "authorIndex": 223
+      }
+    ],
+    "likeCount": 31
+  },
+  {
+    "title": "Yaya ake gane yaudara (scam) a harkar visa ko aiki a ƙasashen waje?",
+    "body": "Na ga tallace-tallace da yawa suna alƙawarin visa cikin gaggawa.",
+    "authorIndex": 175,
+    "language": "ha",
+    "tags": [
+      "scams",
+      "safety",
+      "immigration",
+      "community",
+      "question",
+      "ha"
+    ],
+    "comments": [
+      {
+        "body": "Babu wanda zai iya ba da garantin samun visa 100%.",
+        "authorIndex": 176
+      },
+      {
+        "body": "Bincika lasisin lauya ko wakili a shafin gwamnati.",
+        "authorIndex": 177
+      },
+      {
+        "body": "Kada ka biya kuɗi ba tare da rubutacciyar yarjejeniya ba.",
+        "authorIndex": 224
+      }
+    ],
+    "likeCount": 32
+  },
+  {
+    "title": "Ինչպե՞ս են օտար երկրում գտնում նոր ընկերներ և համայնք։",
+    "body": "Նոր եմ տեղափոխվել և ուզում եմ ավելի շատ շփվել։",
+    "authorIndex": 178,
+    "language": "hy",
+    "tags": [
+      "community",
+      "social",
+      "newcomer",
+      "life",
+      "question",
+      "hy"
+    ],
+    "comments": [
+      {
+        "body": "Մասնակցեք տեղական միջոցառումների և կամավորական ծրագրերի։",
+        "authorIndex": 179
+      },
+      {
+        "body": "Փնտրեք հետաքրքրությունների ակումբներ՝ սպորտ, երաժշտություն, գրքեր։",
+        "authorIndex": 180
+      },
+      {
+        "body": "Մի վախեցեք առաջինը խոսել հարևանների կամ գործընկերների հետ։",
+        "authorIndex": 225
+      }
+    ],
+    "likeCount": 33
+  },
+  {
+    "title": "როგორ ვასწავლოთ ბავშვებს მშობლიური ენა საზღვარგარეთ ცხოვრებისას?",
+    "body": "სკოლაში სულ ადგილობრივ ენაზე საუბრობენ.",
+    "authorIndex": 181,
+    "language": "ka",
+    "tags": [
+      "culture",
+      "family",
+      "bilingual",
+      "parenting",
+      "question",
+      "ka"
+    ],
+    "comments": [
+      {
+        "body": "სახლში ყოველდღიურად ესაუბრეთ მშობლიურ ენაზე.",
+        "authorIndex": 182
+      },
+      {
+        "body": "წაიკითხეთ ზღაპრები და მოუსმინეთ სიმღერებს ერთად.",
+        "authorIndex": 183
+      },
+      {
+        "body": "შაბათ-კვირის სკოლები და ოჯახური შეხვედრები ძალიან ეხმარება.",
+        "authorIndex": 226
+      }
+    ],
+    "likeCount": 34
+  },
+  {
+    "title": "Шетелде тұрып жалғыздық пен сағынышты қалай жеңуге болады?",
+    "body": "Алғашқы жылы мереке күндері қатты қиын болады екен.",
+    "authorIndex": 184,
+    "language": "kk",
+    "tags": [
+      "community",
+      "homesickness",
+      "social",
+      "life",
+      "question",
+      "kk"
+    ],
+    "comments": [
+      {
+        "body": "Жергілікті қауымдастық іс-шараларына қатысыңыз.",
+        "authorIndex": 185
+      },
+      {
+        "body": "Қызығушылық бойынша клубтарға жазылыңыз.",
+        "authorIndex": 186
+      },
+      {
+        "body": "Отбасыңызбен тұрақты видеоқоңырау жасап тұрыңыз.",
+        "authorIndex": 227
+      }
+    ],
+    "likeCount": 35
+  },
+  {
+    "title": "Xaricdə yaşayanda uşaqlara ana dilini necə qoruyub saxlamaq olar?",
+    "body": "Məktəbə başlayandan sonra başqa dildə danışmağa üstünlük verirlər.",
+    "authorIndex": 187,
+    "language": "az",
+    "tags": [
+      "culture",
+      "family",
+      "bilingual",
+      "parenting",
+      "question",
+      "az"
+    ],
+    "comments": [
+      {
+        "body": "Evdə davamlı olaraq ana dilində ünsiyyət qurun.",
+        "authorIndex": 188
+      },
+      {
+        "body": "Kitablar, cizgi filmləri və nənə-baba ilə söhbətlər çox faydalıdır.",
+        "authorIndex": 189
+      },
+      {
+        "body": "Eyni yaşda uşağı olan ailələrlə görüşün.",
+        "authorIndex": 228
+      }
+    ],
+    "likeCount": 36
+  },
+  {
+    "title": "Chet elda soxta immigratsiya agentlaridan qanday himoyalanish mumkin?",
+    "body": "Ijtimoiy tarmoqlarda «kafolatlangan viza» reklamalari juda ko‘p.",
+    "authorIndex": 190,
+    "language": "uz",
+    "tags": [
+      "scams",
+      "safety",
+      "immigration",
+      "community",
+      "question",
+      "uz"
+    ],
+    "comments": [
+      {
+        "body": "Hech kim vizani 100% kafolatlay olmaydi.",
+        "authorIndex": 191
+      },
+      {
+        "body": "Advokat yoki konsultantning rasmiy litsenziyasini tekshiring.",
+        "authorIndex": 192
+      },
+      {
+        "body": "Yozma shartnomasiz hech qachon pul to‘lamang.",
+        "authorIndex": 229
+      }
+    ],
+    "likeCount": 18
+  },
+  {
+    "title": "Як зберігати власні традиції та знайомити з ними нових сусідів?",
+    "body": "Хочеться не втрачати зв’язок із домом, але й дружити з місцевими.",
+    "authorIndex": 249,
+    "language": "uk",
+    "tags": [
+      "culture",
+      "traditions",
+      "community",
+      "life",
+      "question",
+      "uk"
+    ],
+    "comments": [
+      {
+        "body": "Запрошуйте сусідів на святкові страви — це завжди зближує.",
+        "authorIndex": 193
+      },
+      {
+        "body": "Беріть участь у місцевих культурних фестивалях.",
+        "authorIndex": 194
+      },
+      {
+        "body": "Створюйте теплі сімейні традиції вдома.",
+        "authorIndex": 195
+      }
+    ],
+    "likeCount": 19
+  },
+  {
+    "title": "چەتئەلدە ئۆز مەدەنىيىتىمىز ۋە ئانا تىلىمىزنى بالىلارغا قانداق ئۆگىتىمىز؟",
+    "body": "مەكتەپتە باشقا تىلدا سۆزلەشكەچكە ئۆيدىمۇ ئۇنتۇپ قېلىشىدىن ئەنسىرەيمەن.",
+    "authorIndex": 196,
+    "language": "ug",
+    "tags": [
+      "culture",
+      "family",
+      "bilingual",
+      "parenting",
+      "question",
+      "ug"
+    ],
+    "comments": [
+      {
+        "body": "ئۆيدە ھەر كۈنى ئانا تىلدا پاراڭلىشىشنى داۋاملاشتۇرۇڭ.",
+        "authorIndex": 197
+      },
+      {
+        "body": "ھېكايە كىتابلىرى، ناخشا ۋە قېرىنداشلار بىلەن سىنلىق سۆزلىشىش كۆپ ياردەم قىلىدۇ.",
+        "authorIndex": 198
+      },
+      {
+        "body": "مەھەللىدىكى باشقا ئائىلىلەر بىلەن پائالىيەت ئۆتكۈزۈپ تۇرۇڭ.",
+        "authorIndex": 231
+      }
+    ],
+    "likeCount": 20
+  }
+]

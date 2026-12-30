@@ -48,7 +48,7 @@ function seedToast(message: string, type: 'success' | 'error') {
 }
 
 const SEED_FILES = [
-  'public/data/community_seed.json — profiles (200) + optional base posts',
+  'public/data/community_seed.json — profiles (250) + optional base posts',
   'public/data/community_seed_immigrant_posts.json — array of posts with title, body, authorIndex, language, tags, comments, likeCount',
   'public/data/community_seed_all_languages_questions.json — 41 question posts (one per app language)',
   'public/data/community_seed_all_languages_questions_batch2.json — batch 2 (41 posts)',
@@ -56,6 +56,10 @@ const SEED_FILES = [
   'public/data/community_seed_all_languages_questions_batch4.json — batch 4 (41 posts, 4 comments each)',
   'public/data/community_seed_all_languages_questions_batch5.json — batch 5: Texas welcoming cities (41 posts)',
   'public/data/community_seed_all_languages_questions_batch6.json — batch 6: first job in Texas (41 posts)',
+  'public/data/community_seed_batch7_usa_immigration.json — batch 7: USA immigration & newcomer life (41 posts, varied questions)',
+  'public/data/community_seed_batch8_canada_newcomers.json — batch 8: Canada immigration & newcomer life (41 posts, varied questions)',
+  'public/data/community_seed_batch9_europe_immigration.json — batch 9: Europe immigration & bureaucracy (41 posts, varied questions)',
+  'public/data/community_seed_batch10_cultural_community.json — batch 10: cultural & community life (41 posts, varied questions)',
   'public/data/seed_author_indices_by_language.json — authorIndex lookup by language code',
   'public/data/AI_GENERATION_PROMPT.md — copy-paste brief for ChatGPT / other AI to generate new batches',
 ];

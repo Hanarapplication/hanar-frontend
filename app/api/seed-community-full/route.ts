@@ -10,7 +10,7 @@
  * 5. community_comment_likes + update likes on comments
  *
  * Creates real Auth users (email: username@seed.local) so profiles.id satisfies FK.
- * Re-running reuses existing seed users. Supports up to 200 profiles (seed_001–seed_200).
+ * Re-running reuses existing seed users. Supports up to 250 profiles (seed_001–seed_250).
  *
  * maxDuration 60s (Vercel Hobby limit). For large seeds, run from local or upgrade to Pro (up to 300s).
  */
